@@ -1,0 +1,42 @@
+{
+  "name": "Documento",
+  "type": "object",
+  "properties": {
+    "processo_id": {
+      "type": "string"
+    },
+    "cliente_id": {
+      "type": "string"
+    },
+    "nome": {
+      "type": "string"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "cnh",
+        "crlv",
+        "crv",
+        "comprovante_residencia",
+        "nota_fiscal",
+        "contrato",
+        "procuracao",
+        "outro"
+      ],
+      "default": "outro"
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "tamanho_kb": {
+      "type": "number"
+    },
+    "observacoes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nome",
+    "file_url"
+  ]
+}

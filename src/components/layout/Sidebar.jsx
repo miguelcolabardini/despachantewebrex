@@ -2,7 +2,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
-  Settings, ChevronRight, Zap, BarChart3
+  Settings, ChevronRight, Zap, BarChart3,
+  ClipboardList, CalendarDays, FolderOpen, Search
 } from 'lucide-react';
 
 const navItems = [
@@ -11,6 +12,10 @@ const navItems = [
   { icon: Users, label: 'Clientes', path: '/clientes' },
   { icon: Car, label: 'Veículos', path: '/veiculos' },
   { icon: CreditCard, label: 'Financeiro', path: '/financeiro' },
+  { icon: ClipboardList, label: 'Orçamentos', path: '/orcamentos' },
+  { icon: CalendarDays, label: 'Agendamentos', path: '/agendamentos' },
+  { icon: FolderOpen, label: 'Documentos', path: '/documentos' },
+  { icon: Search, label: 'Consulta Veículo', path: '/consulta-veiculo' },
   { icon: BarChart3, label: 'Relatórios', path: '/relatorios' },
   { icon: Settings, label: 'Configurações', path: '/configuracoes' },
 ];

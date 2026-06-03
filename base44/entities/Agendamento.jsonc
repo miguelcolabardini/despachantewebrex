@@ -1,0 +1,45 @@
+{
+  "name": "Agendamento",
+  "type": "object",
+  "properties": {
+    "titulo": {
+      "type": "string"
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "cliente_id": {
+      "type": "string"
+    },
+    "processo_id": {
+      "type": "string"
+    },
+    "data_hora": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "reuniao",
+        "entrega",
+        "vistoria",
+        "prazo",
+        "outro"
+      ],
+      "default": "outro"
+    },
+    "concluido": {
+      "type": "boolean",
+      "default": false
+    },
+    "lembrete_minutos": {
+      "type": "number",
+      "default": 60
+    }
+  },
+  "required": [
+    "titulo",
+    "data_hora"
+  ]
+}

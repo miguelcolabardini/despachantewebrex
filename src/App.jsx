@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -15,6 +15,10 @@ import ProcessoDetalhe from '@/pages/ProcessoDetalhe';
 import Financeiro from '@/pages/Financeiro';
 import Relatorios from '@/pages/Relatorios';
 import Configuracoes from '@/pages/Configuracoes';
+import Orcamentos from '@/pages/Orcamentos';
+import Agendamentos from '@/pages/Agendamentos';
+import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
+import Documentos from '@/pages/Documentos';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -45,6 +49,10 @@ const AuthenticatedApp = () => {
         <Route path="/processos/novo" element={<ProcessoNovo />} />
         <Route path="/processos/:id" element={<ProcessoDetalhe />} />
         <Route path="/financeiro" element={<Financeiro />} />
+        <Route path="/orcamentos" element={<Orcamentos />} />
+        <Route path="/agendamentos" element={<Agendamentos />} />
+        <Route path="/documentos" element={<Documentos />} />
+        <Route path="/consulta-veiculo" element={<ConsultaVeiculo />} />
         <Route path="/relatorios" element={<Relatorios />} />
         <Route path="/configuracoes" element={<Configuracoes />} />
       </Route>
