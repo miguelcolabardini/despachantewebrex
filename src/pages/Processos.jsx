@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import PageHeader from '@/components/shared/PageHeader';
+import StatusBadge from '@/components/shared/StatusBadge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Search, FileText, Calendar, User } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+
+const STATUS_OPTIONS = [
+  { value: 'todos', label: 'Todos os status' },
+  { value: 'aguardando_docs', label: 'Aguardando Docs' },
+  { value: 'em_andamento', label: 'Em Andamento' },
+  { value: 'aguardando_taxas', label: 'Aguardando Taxas' },
+  { value: 'finalizado', label: 'Finalizado' },
+  { value: 'cancelado', label: 'Cancelado' },
+];
+
+export default function Processos() {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('todos');
+
+  const { data: processos = [], isLoading } = useQuery({
+    queryKey: ['processos'],
+    queryFn: () => base44.entities.Processo.list('-created_date', 500),
+  });
+
+  const { data: clientes = [] } = useQuery({
+    queryKey: ['clientes'],
+    queryFn: () => base44.entities.Cliente.list(),
+  });
+
+  const { data: tiposServico = [] } = useQuery({
+    queryKey: ['tipos_servico'],
+    queryFn: () => base44.entities.TipoServico.list(),
+  });
+
+  const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
+  const servicoMap = Object.fromEntries(tiposServico.map(t => [t.id, t.nome]));
+
+  const filtered = processos.filter(p => {
+    const matchSearch =
+      p.numero?.includes(search) ||
+      clienteMap[p.cliente_id]?.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = statusFilter === 'todos' || p.status === statusFilter;
+    return matchSearch && matchStatus;
+  });
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto">
+      <PageHeader
+        title="Processos"
+        subtitle={`${processos.length} processos cadastrados`}
+        action={
+          <Link to="/processos/novo">
+            <Button className="gap-2"><Plus className="w-4 h-4" /> Novo Processo</Button>
+          </Link>
+        }
+      />
+
+      <div className="flex gap-3 mb-5">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Buscar por número ou cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Kanban-style stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+        {STATUS_OPTIONS.filter(o => o.value !== 'todos').slice(0, 4).map(o => (
+          <button
+            key={o.value}
+            onClick={() => setStatusFilter(statusFilter === o.value ? 'todos' : o.value)}
+            className={`text-left p-3 rounded-lg border transition-all ${statusFilter === o.value ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-muted/50'}`}
+          >
+            <p className="text-2xl font-bold text-foreground">{processos.filter(p => p.status === o.value).length}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{o.label}</p>
+          </button>
+        ))}
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">
+          {[...Array(5)].map((_, i) => <div key={i} className="h-20 bg-muted animate-pulse rounded-xl" />)}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-16 text-muted-foreground">
+          <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
+          <p className="font-medium">Nenhum processo encontrado</p>
+          <Link to="/processos/novo"><Button variant="link" className="text-primary mt-2">Abrir novo processo</Button></Link>
+        </div>
+      ) : (
+        <div className="bg-card rounded-xl border border-border shadow-sm divide-y divide-border">
+          {filtered.map(p => (
+            <Link key={p.id} to={`/processos/${p.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-muted/40 transition-colors">
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <FileText className="w-4 h-4 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground">#{p.numero || p.id.slice(-6).toUpperCase()}</span>
+                  <StatusBadge status={p.status} />
+                </div>
+                <div className="flex items-center gap-3 mt-0.5">
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <User className="w-3 h-3" />{clienteMap[p.cliente_id] || 'Cliente não encontrado'}
+                  </span>
+                  {servicoMap[p.tipo_servico_id] && (
+                    <span className="text-xs text-muted-foreground">• {servicoMap[p.tipo_servico_id]}</span>
+                  )}
+                </div>
+              </div>
+              <div className="text-right flex-shrink-0">
+                {p.valor_cobrado && (
+                  <p className="text-sm font-semibold text-foreground">
+                    R$ {p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </p>
+                )}
+                {p.prazo_estimado && (
+                  <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 justify-end">
+                    <Calendar className="w-3 h-3" />
+                    {format(parseISO(p.prazo_estimado), 'dd/MM/yyyy')}
+                  </p>
+                )}
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

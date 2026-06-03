@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import PageHeader from '@/components/shared/PageHeader';
+import StatusBadge from '@/components/shared/StatusBadge';
+import KpiCard from '@/components/shared/KpiCard';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search } from 'lucide-react';
+import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { toast } from 'sonner';
+
+export default function Financeiro() {
+  const qc = useQueryClient();
+  const [statusFilter, setStatusFilter] = useState('todos');
+  const [search, setSearch] = useState('');
+  const hoje = new Date();
+
+  const { data: cobrancas = [], isLoading } = useQuery({
+    queryKey: ['cobrancas'],
+    queryFn: () => base44.entities.Cobranca.list('-created_date', 500),
+  });
+
+  const { data: clientes = [] } = useQuery({
+    queryKey: ['clientes'],
+    queryFn: () => base44.entities.Cliente.list(),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Cobranca.update(id, data),
+    onSuccess: () => { qc.invalidateQueries(['cobrancas']); toast.success('Cobrança atualizada!'); },
+  });
+
+  const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
+
+  const mesAtual = format(hoje, 'yyyy-MM');
+  const receitaMes = cobrancas
+    .filter(c => c.status === 'pago' && c.data_pagamento?.startsWith(mesAtual))
+    .reduce((acc, c) => acc + (c.valor || 0), 0);
+
+  const totalPendente = cobrancas.filter(c => c.status === 'pendente').reduce((acc, c) => acc + (c.valor || 0), 0);
+  const totalVencido = cobrancas.filter(c => c.status === 'vencido').reduce((acc, c) => acc + (c.valor || 0), 0);
+  const totalPago = cobrancas.filter(c => c.status === 'pago').reduce((acc, c) => acc + (c.valor || 0), 0);
+
+  const filtered = cobrancas.filter(c => {
+    const matchStatus = statusFilter === 'todos' || c.status === statusFilter;
+    const matchSearch = !search ||
+      clienteMap[c.cliente_id]?.toLowerCase().includes(search.toLowerCase()) ||
+      c.descricao?.toLowerCase().includes(search.toLowerCase());
+    return matchStatus && matchSearch;
+  });
+
+  function marcarPago(c) {
+    updateMutation.mutate({ id: c.id, data: { status: 'pago', data_pagamento: format(hoje, 'yyyy-MM-dd') } });
+  }
+
+  function cancelar(c) {
+    updateMutation.mutate({ id: c.id, data: { status: 'cancelado' } });
+  }
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto">
+      <PageHeader title="Financeiro" subtitle="Gestão de cobranças e receitas" />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <KpiCard title="Receita do Mês" value={`R$ ${receitaMes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} icon={TrendingUp} color="green" />
+        <KpiCard title="Total Recebido" value={`R$ ${totalPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} icon={CheckCircle} color="blue" />
+        <KpiCard title="Em Aberto" value={`R$ ${totalPendente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} icon={CreditCard} color="orange" />
+        <KpiCard title="Vencido" value={`R$ ${totalVencido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} icon={AlertCircle} color="red" />
+      </div>
+
+      <div className="flex gap-3 mb-5 flex-wrap">
+        <div className="relative flex-1 min-w-48">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Buscar por cliente ou descrição..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos</SelectItem>
+            <SelectItem value="pendente">Pendentes</SelectItem>
+            <SelectItem value="pago">Pagos</SelectItem>
+            <SelectItem value="vencido">Vencidos</SelectItem>
+            <SelectItem value="cancelado">Cancelados</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">{[...Array(5)].map((_, i) => <div key={i} className="h-16 bg-muted animate-pulse rounded-xl" />)}</div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-16 text-muted-foreground">
+          <CreditCard className="w-10 h-10 mx-auto mb-3 opacity-30" />
+          <p className="font-medium">Nenhuma cobrança encontrada</p>
+        </div>
+      ) : (
+        <div className="bg-card rounded-xl border border-border shadow-sm divide-y divide-border">
+          {filtered.map(c => (
+            <div key={c.id} className="flex items-center gap-4 px-5 py-4 flex-wrap">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-sm font-semibold text-foreground">{c.descricao || 'Cobrança'}</p>
+                  <StatusBadge status={c.status} />
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {clienteMap[c.cliente_id] || '—'}
+                  {c.vencimento && ` • Venc: ${format(parseISO(c.vencimento), 'dd/MM/yyyy')}`}
+                  {c.data_pagamento && ` • Pago em: ${format(parseISO(c.data_pagamento), 'dd/MM/yyyy')}`}
+                </p>
+              </div>
+              <p className="text-base font-bold text-foreground flex-shrink-0">
+                R$ {c.valor?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </p>
+              {c.status === 'pendente' && (
+                <div className="flex gap-2 flex-shrink-0">
+                  <Button size="sm" variant="outline" className="text-green-600 border-green-200 hover:bg-green-50 h-8 text-xs" onClick={() => marcarPago(c)}>
+                    ✓ Pago
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-muted-foreground h-8 text-xs" onClick={() => cancelar(c)}>
+                    Cancelar
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

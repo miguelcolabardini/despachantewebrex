@@ -1,0 +1,39 @@
+{
+  "name": "Veiculo",
+  "type": "object",
+  "properties": {
+    "cliente_id": {
+      "type": "string",
+      "description": "ID do cliente propriet\u00e1rio"
+    },
+    "placa": {
+      "type": "string"
+    },
+    "renavam": {
+      "type": "string"
+    },
+    "chassi": {
+      "type": "string"
+    },
+    "ano": {
+      "type": "number"
+    },
+    "modelo": {
+      "type": "string"
+    },
+    "marca": {
+      "type": "string"
+    },
+    "cor": {
+      "type": "string"
+    },
+    "observacoes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "cliente_id",
+    "placa",
+    "modelo"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "name": "Processo",
+  "type": "object",
+  "properties": {
+    "numero": {
+      "type": "string",
+      "description": "N\u00famero sequencial do processo"
+    },
+    "cliente_id": {
+      "type": "string"
+    },
+    "veiculo_id": {
+      "type": "string"
+    },
+    "tipo_servico_id": {
+      "type": "string"
+    },
+    "responsavel_id": {
+      "type": "string",
+      "description": "ID do usu\u00e1rio respons\u00e1vel"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "aguardando_docs",
+        "em_andamento",
+        "aguardando_taxas",
+        "finalizado",
+        "cancelado"
+      ],
+      "default": "aguardando_docs"
+    },
+    "prazo_estimado": {
+      "type": "string",
+      "format": "date"
+    },
+    "valor_cobrado": {
+      "type": "number"
+    },
+    "observacoes": {
+      "type": "string"
+    },
+    "historico": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "status_anterior": {
+            "type": "string"
+          },
+          "status_novo": {
+            "type": "string"
+          },
+          "observacao": {
+            "type": "string"
+          },
+          "usuario": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "documentos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "recebido": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "cliente_id",
+    "tipo_servico_id"
+  ]
+}

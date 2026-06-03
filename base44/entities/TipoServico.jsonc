@@ -1,0 +1,48 @@
+{
+  "name": "TipoServico",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string"
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "preco_padrao": {
+      "type": "number"
+    },
+    "prazo_dias": {
+      "type": "number",
+      "description": "Prazo estimado em dias"
+    },
+    "documentos_necessarios": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Lista de documentos necess\u00e1rios para este servi\u00e7o"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": true
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "transferencia",
+        "emplacamento",
+        "licenciamento",
+        "ipva",
+        "multa",
+        "recall",
+        "baixa",
+        "crlv_crv",
+        "outro"
+      ]
+    }
+  },
+  "required": [
+    "nome",
+    "preco_padrao"
+  ]
+}

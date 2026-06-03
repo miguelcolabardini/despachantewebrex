@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import PageHeader from '@/components/shared/PageHeader';
+import StatusBadge from '@/components/shared/StatusBadge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { format, parseISO, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { BarChart3, FileText, CreditCard } from 'lucide-react';
+
+const COLORS = ['#2563EB', '#16a34a', '#f59e0b', '#ef4444', '#8b5cf6'];
+
+export default function Relatorios() {
+  const hoje = new Date();
+  const [dataInicio, setDataInicio] = useState(format(startOfMonth(hoje), 'yyyy-MM-dd'));
+  const [dataFim, setDataFim] = useState(format(endOfMonth(hoje), 'yyyy-MM-dd'));
+  const [statusFilter, setStatusFilter] = useState('todos');
+
+  const { data: processos = [] } = useQuery({ queryKey: ['processos'], queryFn: () => base44.entities.Processo.list('-created_date', 1000) });
+  const { data: cobrancas = [] } = useQuery({ queryKey: ['cobrancas'], queryFn: () => base44.entities.Cobranca.list('-created_date', 1000) });
+  const { data: tiposServico = [] } = useQuery({ queryKey: ['tipos_servico'], queryFn: () => base44.entities.TipoServico.list() });
+  const { data: clientes = [] } = useQuery({ queryKey: ['clientes'], queryFn: () => base44.entities.Cliente.list() });
+
+  const servicoMap = Object.fromEntries(tiposServico.map(t => [t.id, t.nome]));
+  const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
+
+  const processosFiltrados = processos.filter(p => {
+    const data = p.created_date ? parseISO(p.created_date) : null;
+    const matchData = !data || (data >= parseISO(dataInicio) && data <= parseISO(dataFim));
+    const matchStatus = statusFilter === 'todos' || p.status === statusFilter;
+    return matchData && matchStatus;
+  });
+
+  // Processos por tipo de serviço
+  const porTipo = tiposServico.map(t => ({
+    nome: t.nome,
+    total: processos.filter(p => p.tipo_servico_id === t.id).length,
+  })).filter(x => x.total > 0).sort((a, b) => b.total - a.total);
+
+  // Receita por mês
+  const meses = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() - 5 + i, 1);
+    const key = format(d, 'yyyy-MM');
+    const label = format(d, 'MMM/yy', { locale: ptBR });
+    const recebido = cobrancas
+      .filter(c => c.status === 'pago' && c.data_pagamento?.startsWith(key))
+      .reduce((acc, c) => acc + (c.valor || 0), 0);
+    return { mes: label, recebido };
+  });
+
+  // Status dos processos
+  const statusData = [
+    { name: 'Aguardando Docs', value: processos.filter(p => p.status === 'aguardando_docs').length },
+    { name: 'Em Andamento', value: processos.filter(p => p.status === 'em_andamento').length },
+    { name: 'Aguardando Taxas', value: processos.filter(p => p.status === 'aguardando_taxas').length },
+    { name: 'Finalizado', value: processos.filter(p => p.status === 'finalizado').length },
+    { name: 'Cancelado', value: processos.filter(p => p.status === 'cancelado').length },
+  ].filter(x => x.value > 0);
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto">
+      <PageHeader title="Relatórios" subtitle="Visão analítica do seu escritório" />
+
+      {/* Filtros */}
+      <div className="bg-card rounded-xl border border-border p-4 shadow-sm mb-6 flex flex-wrap gap-4">
+        <div>
+          <Label className="text-xs">Data início</Label>
+          <Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} className="mt-1 w-40" />
+        </div>
+        <div>
+          <Label className="text-xs">Data fim</Label>
+          <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="mt-1 w-40" />
+        </div>
+        <div>
+          <Label className="text-xs">Status</Label>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="mt-1 w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              <SelectItem value="aguardando_docs">Aguardando Docs</SelectItem>
+              <SelectItem value="em_andamento">Em Andamento</SelectItem>
+              <SelectItem value="aguardando_taxas">Aguardando Taxas</SelectItem>
+              <SelectItem value="finalizado">Finalizado</SelectItem>
+              <SelectItem value="cancelado">Cancelado</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        {/* Receita mensal */}
+        <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
+          <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-primary" /> Receita Mensal
+          </h2>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={meses}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
+              <Tooltip formatter={v => [`R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 'Recebido']} />
+              <Bar dataKey="recebido" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Status dos processos */}
+        <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
+          <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-primary" /> Processos por Status
+          </h2>
+          {statusData.length === 0 ? (
+            <div className="flex items-center justify-center h-48 text-muted-foreground text-sm">Sem dados</div>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <PieChart>
+                <Pie data={statusData} cx="50%" cy="50%" outerRadius={80} dataKey="value" label={({ name, percent }) => `${(percent * 100).toFixed(0)}%`}>
+                  {statusData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                </Pie>
+                <Legend />
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+
+      {/* Serviços mais solicitados */}
+      <div className="bg-card rounded-xl border border-border p-5 shadow-sm mb-6">
+        <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
+          <FileText className="w-4 h-4 text-primary" /> Serviços Mais Solicitados
+        </h2>
+        {porTipo.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-8">Nenhum processo cadastrado ainda.</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={180}>
+            <BarChart data={porTipo} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis type="number" tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="nome" tick={{ fontSize: 11 }} width={130} />
+              <Tooltip />
+              <Bar dataKey="total" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+
+      {/* Tabela de processos */}
+      <div className="bg-card rounded-xl border border-border shadow-sm">
+        <div className="px-5 py-4 border-b border-border">
+          <h2 className="text-sm font-semibold">Processos no Período ({processosFiltrados.length})</h2>
+        </div>
+        <div className="divide-y divide-border max-h-96 overflow-y-auto">
+          {processosFiltrados.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground text-sm">Nenhum processo no período selecionado.</div>
+          ) : processosFiltrados.map(p => (
+            <div key={p.id} className="flex items-center gap-4 px-5 py-3">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium">#{p.numero || p.id.slice(-6).toUpperCase()}</p>
+                <p className="text-xs text-muted-foreground">{clienteMap[p.cliente_id] || '—'} • {servicoMap[p.tipo_servico_id] || '—'}</p>
+              </div>
+              <StatusBadge status={p.status} />
+              {p.valor_cobrado && (
+                <p className="text-sm font-semibold text-foreground flex-shrink-0">
+                  R$ {p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

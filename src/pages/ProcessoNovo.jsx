@@ -1,0 +1,174 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import PageHeader from '@/components/shared/PageHeader';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowLeft, Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { format } from 'date-fns';
+
+export default function ProcessoNovo() {
+  const navigate = useNavigate();
+  const [form, setForm] = useState({
+    cliente_id: '', veiculo_id: '', tipo_servico_id: '',
+    prazo_estimado: '', valor_cobrado: '', observacoes: '',
+  });
+  const [documentos, setDocumentos] = useState([]);
+
+  const { data: clientes = [] } = useQuery({ queryKey: ['clientes'], queryFn: () => base44.entities.Cliente.list() });
+  const { data: veiculos = [] } = useQuery({ queryKey: ['veiculos'], queryFn: () => base44.entities.Veiculo.list() });
+  const { data: tiposServico = [] } = useQuery({ queryKey: ['tipos_servico'], queryFn: () => base44.entities.TipoServico.list() });
+
+  const veiculosDoCliente = veiculos.filter(v => v.cliente_id === form.cliente_id);
+
+  function handleTipoServico(id) {
+    const ts = tiposServico.find(t => t.id === id);
+    setForm(f => ({ ...f, tipo_servico_id: id, valor_cobrado: ts?.preco_padrao?.toString() || '' }));
+    if (ts?.documentos_necessarios?.length > 0) {
+      setDocumentos(ts.documentos_necessarios.map(nome => ({ nome, recebido: false })));
+    }
+  }
+
+  const createMutation = useMutation({
+    mutationFn: async (data) => {
+      const numero = `P${Date.now().toString().slice(-6)}`;
+      const processo = await base44.entities.Processo.create({
+        ...data,
+        numero,
+        status: 'aguardando_docs',
+        valor_cobrado: data.valor_cobrado ? parseFloat(data.valor_cobrado) : undefined,
+        documentos,
+        historico: [{ data: new Date().toISOString(), status_anterior: null, status_novo: 'aguardando_docs', observacao: 'Processo criado', usuario: 'Sistema' }],
+      });
+      // Criar cobrança automática
+      if (data.valor_cobrado) {
+        await base44.entities.Cobranca.create({
+          processo_id: processo.id,
+          cliente_id: data.cliente_id,
+          descricao: `Processo #${numero}`,
+          valor: parseFloat(data.valor_cobrado),
+          status: 'pendente',
+        });
+      }
+      return processo;
+    },
+    onSuccess: (processo) => {
+      toast.success('Processo aberto com sucesso!');
+      navigate(`/processos/${processo.id}`);
+    },
+  });
+
+  return (
+    <div className="p-6 max-w-2xl mx-auto">
+      <div className="mb-6">
+        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4">
+          <ArrowLeft className="w-4 h-4" /> Voltar
+        </button>
+        <PageHeader title="Novo Processo" subtitle="Preencha os dados para abrir um novo processo" />
+      </div>
+
+      <div className="bg-card rounded-xl border border-border p-6 shadow-sm space-y-5">
+        <div>
+          <Label>Cliente *</Label>
+          <Select value={form.cliente_id} onValueChange={v => setForm(f => ({ ...f, cliente_id: v, veiculo_id: '' }))}>
+            <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o cliente" /></SelectTrigger>
+            <SelectContent>
+              {clientes.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {form.cliente_id && (
+          <div>
+            <Label>Veículo</Label>
+            <Select value={form.veiculo_id} onValueChange={v => setForm(f => ({ ...f, veiculo_id: v }))}>
+              <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o veículo (opcional)" /></SelectTrigger>
+              <SelectContent>
+                {veiculosDoCliente.map(v => (
+                  <SelectItem key={v.id} value={v.id}>{v.placa} — {v.marca} {v.modelo}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        <div>
+          <Label>Tipo de Serviço *</Label>
+          <Select value={form.tipo_servico_id} onValueChange={handleTipoServico}>
+            <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o serviço" /></SelectTrigger>
+            <SelectContent>
+              {tiposServico.map(t => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label>Valor (R$)</Label>
+            <Input type="number" value={form.valor_cobrado} onChange={e => setForm(f => ({ ...f, valor_cobrado: e.target.value }))} placeholder="0,00" className="mt-1" />
+          </div>
+          <div>
+            <Label>Prazo Estimado</Label>
+            <Input type="date" value={form.prazo_estimado} onChange={e => setForm(f => ({ ...f, prazo_estimado: e.target.value }))} className="mt-1" />
+          </div>
+        </div>
+
+        <div>
+          <Label>Observações</Label>
+          <Textarea value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} className="mt-1 h-24 resize-none" placeholder="Informações adicionais sobre o processo..." />
+        </div>
+
+        {/* Documentos */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <Label>Checklist de Documentos</Label>
+            <button
+              onClick={() => setDocumentos(d => [...d, { nome: '', recebido: false }])}
+              className="text-xs text-primary hover:underline flex items-center gap-1"
+            >
+              <Plus className="w-3 h-3" /> Adicionar
+            </button>
+          </div>
+          {documentos.length === 0 && (
+            <p className="text-xs text-muted-foreground">Nenhum documento. Selecione um tipo de serviço para preenchimento automático.</p>
+          )}
+          <div className="space-y-2">
+            {documentos.map((doc, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <Input
+                  value={doc.nome}
+                  onChange={e => {
+                    const novo = [...documentos];
+                    novo[i] = { ...doc, nome: e.target.value };
+                    setDocumentos(novo);
+                  }}
+                  placeholder="Nome do documento"
+                  className="flex-1 h-8 text-sm"
+                />
+                <button onClick={() => setDocumentos(documentos.filter((_, idx) => idx !== i))} className="text-muted-foreground hover:text-destructive">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex gap-3 pt-2">
+          <Button variant="outline" onClick={() => navigate(-1)} className="flex-1">Cancelar</Button>
+          <Button
+            onClick={() => createMutation.mutate(form)}
+            disabled={!form.cliente_id || !form.tipo_servico_id || createMutation.isPending}
+            className="flex-1"
+          >
+            {createMutation.isPending ? 'Criando...' : 'Abrir Processo'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
