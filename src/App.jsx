@@ -19,6 +19,7 @@ import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
 import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
 import Documentos from '@/pages/Documentos';
+import ChatCliente from '@/pages/ChatCliente';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -56,6 +57,7 @@ const AuthenticatedApp = () => {
         <Route path="/relatorios" element={<Relatorios />} />
         <Route path="/configuracoes" element={<Configuracoes />} />
       </Route>
+      <Route path="/chat-cliente" element={<ChatCliente />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
