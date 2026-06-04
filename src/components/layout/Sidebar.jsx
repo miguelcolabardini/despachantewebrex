@@ -7,17 +7,17 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
-  { icon: FileText, label: 'Processos', path: '/processos' },
-  { icon: Users, label: 'Clientes', path: '/clientes' },
-  { icon: Car, label: 'Veículos', path: '/veiculos' },
-  { icon: CreditCard, label: 'Financeiro', path: '/financeiro' },
-  { icon: ClipboardList, label: 'Orçamentos', path: '/orcamentos' },
-  { icon: CalendarDays, label: 'Agendamentos', path: '/agendamentos' },
-  { icon: FolderOpen, label: 'Documentos', path: '/documentos' },
-  { icon: Search, label: 'Consulta Veículo', path: '/consulta-veiculo' },
-  { icon: BarChart3, label: 'Relatórios', path: '/relatorios' },
-  { icon: Settings, label: 'Configurações', path: '/configuracoes' },
+  { icon: LayoutDashboard, label: 'Dashboard', path: '/app' },
+  { icon: FileText, label: 'Processos', path: '/app/processos' },
+  { icon: Users, label: 'Clientes', path: '/app/clientes' },
+  { icon: Car, label: 'Veículos', path: '/app/veiculos' },
+  { icon: CreditCard, label: 'Financeiro', path: '/app/financeiro' },
+  { icon: ClipboardList, label: 'Orçamentos', path: '/app/orcamentos' },
+  { icon: CalendarDays, label: 'Agendamentos', path: '/app/agendamentos' },
+  { icon: FolderOpen, label: 'Documentos', path: '/app/documentos' },
+  { icon: Search, label: 'Consulta Veículo', path: '/app/consulta-veiculo' },
+  { icon: BarChart3, label: 'Relatórios', path: '/app/relatorios' },
+  { icon: Settings, label: 'Configurações', path: '/app/configuracoes' },
 ];
 
 export default function Sidebar({ collapsed, onToggle }) {
@@ -53,7 +53,7 @@ export default function Sidebar({ collapsed, onToggle }) {
       {/* Nav */}
       <nav className="flex-1 py-4 px-2 space-y-1">
         {navItems.map(({ icon: Icon, label, path }) => {
-          const active = location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
+          const active = location.pathname === path || (path !== '/app' && location.pathname.startsWith(path));
           return (
             <Link
               key={path}

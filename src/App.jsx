@@ -1,11 +1,12 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import AppLayout from '@/components/layout/AppLayout';
+import LandingPage from '@/pages/LandingPage';
 import Dashboard from '@/pages/Dashboard';
 import Clientes from '@/pages/Clientes';
 import Veiculos from '@/pages/Veiculos';
@@ -42,22 +43,35 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
-      <Route element={<AppLayout />}>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/clientes" element={<Clientes />} />
-        <Route path="/veiculos" element={<Veiculos />} />
-        <Route path="/processos" element={<Processos />} />
-        <Route path="/processos/novo" element={<ProcessoNovo />} />
-        <Route path="/processos/:id" element={<ProcessoDetalhe />} />
-        <Route path="/financeiro" element={<Financeiro />} />
-        <Route path="/orcamentos" element={<Orcamentos />} />
-        <Route path="/agendamentos" element={<Agendamentos />} />
-        <Route path="/documentos" element={<Documentos />} />
-        <Route path="/consulta-veiculo" element={<ConsultaVeiculo />} />
-        <Route path="/relatorios" element={<Relatorios />} />
-        <Route path="/configuracoes" element={<Configuracoes />} />
+      {/* Landing page pública */}
+      <Route path="/" element={<LandingPage />} />
+
+      {/* Sistema principal em /app */}
+      <Route path="/app" element={<AppLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="clientes" element={<Clientes />} />
+        <Route path="veiculos" element={<Veiculos />} />
+        <Route path="processos" element={<Processos />} />
+        <Route path="processos/novo" element={<ProcessoNovo />} />
+        <Route path="processos/:id" element={<ProcessoDetalhe />} />
+        <Route path="financeiro" element={<Financeiro />} />
+        <Route path="orcamentos" element={<Orcamentos />} />
+        <Route path="agendamentos" element={<Agendamentos />} />
+        <Route path="documentos" element={<Documentos />} />
+        <Route path="consulta-veiculo" element={<ConsultaVeiculo />} />
+        <Route path="relatorios" element={<Relatorios />} />
+        <Route path="configuracoes" element={<Configuracoes />} />
       </Route>
+
+      {/* Chat cliente (sem layout do app) */}
       <Route path="/chat-cliente" element={<ChatCliente />} />
+
+      {/* Redirect legacy paths */}
+      <Route path="/clientes" element={<Navigate to="/app/clientes" replace />} />
+      <Route path="/veiculos" element={<Navigate to="/app/veiculos" replace />} />
+      <Route path="/processos" element={<Navigate to="/app/processos" replace />} />
+      <Route path="/financeiro" element={<Navigate to="/app/financeiro" replace />} />
+
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

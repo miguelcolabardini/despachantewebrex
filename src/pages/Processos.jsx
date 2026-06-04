@@ -56,7 +56,7 @@ export default function Processos() {
         title="Processos"
         subtitle={`${processos.length} processos cadastrados`}
         action={
-          <Link to="/processos/novo">
+          <Link to="/app/processos/novo">
             <Button className="gap-2"><Plus className="w-4 h-4" /> Novo Processo</Button>
           </Link>
         }
@@ -99,12 +99,12 @@ export default function Processos() {
         <div className="text-center py-16 text-muted-foreground">
           <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="font-medium">Nenhum processo encontrado</p>
-          <Link to="/processos/novo"><Button variant="link" className="text-primary mt-2">Abrir novo processo</Button></Link>
+          <Link to="/app/processos/novo"><Button variant="link" className="text-primary mt-2">Abrir novo processo</Button></Link>
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border shadow-sm divide-y divide-border">
           {filtered.map(p => (
-            <Link key={p.id} to={`/processos/${p.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-muted/40 transition-colors">
+            <Link key={p.id} to={`/app/processos/${p.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-muted/40 transition-colors">
               <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                 <FileText className="w-4 h-4 text-primary" />
               </div>

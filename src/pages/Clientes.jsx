@@ -124,7 +124,7 @@ export default function Clientes() {
                   </p>
                 )}
               </div>
-              <Link to={`/clientes/${c.id}`} className="mt-4 flex items-center gap-1 text-xs text-primary font-medium hover:underline">
+              <Link to={`/app/clientes/${c.id}`} className="mt-4 flex items-center gap-1 text-xs text-primary font-medium hover:underline">
                 <Car className="w-3 h-3" /> Ver veículos e processos
               </Link>
             </div>

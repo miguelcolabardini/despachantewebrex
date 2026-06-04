@@ -59,7 +59,7 @@ export default function ProcessoNovo() {
     },
     onSuccess: (processo) => {
       toast.success('Processo aberto com sucesso!');
-      navigate(`/processos/${processo.id}`);
+      navigate(`/app/processos/${processo.id}`);
     },
   });
 

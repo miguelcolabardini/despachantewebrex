@@ -66,7 +66,7 @@ export default function Dashboard() {
         title="Dashboard"
         subtitle={`Bem-vindo! Hoje é ${format(hoje, "EEEE, d 'de' MMMM", { locale: ptBR })}`}
         action={
-          <Link to="/processos/novo">
+          <Link to="/app/processos/novo">
             <Button className="gap-2">
               <Plus className="w-4 h-4" /> Novo Processo
             </Button>
@@ -137,7 +137,7 @@ export default function Dashboard() {
           ) : (
             <div className="space-y-3">
               {processosVencendo.slice(0, 4).map(p => (
-                <Link key={p.id} to={`/processos/${p.id}`} className="block">
+                <Link key={p.id} to={`/app/processos/${p.id}`} className="block">
                   <div className="flex items-center justify-between p-3 rounded-lg bg-orange-50 border border-orange-100 hover:bg-orange-100 transition-colors">
                     <div>
                       <p className="text-xs font-semibold text-orange-800">#{p.numero || p.id.slice(-6)}</p>
@@ -159,7 +159,7 @@ export default function Dashboard() {
       <div className="mt-6 bg-card rounded-xl border border-border shadow-sm">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h2 className="text-sm font-semibold text-foreground">Processos Recentes</h2>
-          <Link to="/processos">
+          <Link to="/app/processos">
             <Button variant="ghost" size="sm" className="text-primary text-xs">Ver todos</Button>
           </Link>
         </div>
@@ -167,11 +167,11 @@ export default function Dashboard() {
           {processosRecentes.length === 0 && (
             <div className="py-12 text-center text-muted-foreground text-sm">
               Nenhum processo cadastrado ainda.{' '}
-              <Link to="/processos/novo" className="text-primary underline">Criar primeiro processo</Link>
+              <Link to="/app/processos/novo" className="text-primary underline">Criar primeiro processo</Link>
             </div>
           )}
           {processosRecentes.map(p => (
-            <Link key={p.id} to={`/processos/${p.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/40 transition-colors">
+            <Link key={p.id} to={`/app/processos/${p.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/40 transition-colors">
               <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                 <FileText className="w-4 h-4 text-primary" />
               </div>
