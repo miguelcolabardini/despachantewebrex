@@ -21,6 +21,7 @@ import Agendamentos from '@/pages/Agendamentos';
 import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
 import Documentos from '@/pages/Documentos';
 import ChatCliente from '@/pages/ChatCliente';
+import NovoOrcamento from '@/pages/NovoOrcamento';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -56,6 +57,8 @@ const AuthenticatedApp = () => {
         <Route path="processos/:id" element={<ProcessoDetalhe />} />
         <Route path="financeiro" element={<Financeiro />} />
         <Route path="orcamentos" element={<Orcamentos />} />
+        <Route path="orcamentos/novo" element={<NovoOrcamento />} />
+        <Route path="orcamentos/:id" element={<NovoOrcamento />} />
         <Route path="agendamentos" element={<Agendamentos />} />
         <Route path="documentos" element={<Documentos />} />
         <Route path="consulta-veiculo" element={<ConsultaVeiculo />} />

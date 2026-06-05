@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Search, FileText, Calendar, User } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import WhatsAppActions from '@/components/processos/WhatsAppActions';
 
 const STATUS_OPTIONS = [
   { value: 'todos', label: 'Todos os status' },
@@ -103,40 +104,52 @@ export default function Processos() {
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border shadow-sm divide-y divide-border">
-          {filtered.map(p => (
-            <Link key={p.id} to={`/app/processos/${p.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-muted/40 transition-colors">
-              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <FileText className="w-4 h-4 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-foreground">#{p.numero || p.id.slice(-6).toUpperCase()}</span>
-                  <StatusBadge status={p.status} />
+          {filtered.map(p => {
+            const cliente = clientes.find(c => c.id === p.cliente_id);
+            const tipoServico = servicoMap[p.tipo_servico_id];
+            return (
+            <div key={p.id} className="flex items-center gap-4 px-5 py-4 hover:bg-muted/40 transition-colors">
+              <Link to={`/app/processos/${p.id}`} className="flex items-center gap-4 flex-1 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-4 h-4 text-primary" />
                 </div>
-                <div className="flex items-center gap-3 mt-0.5">
-                  <span className="text-xs text-muted-foreground flex items-center gap-1">
-                    <User className="w-3 h-3" />{clienteMap[p.cliente_id] || 'Cliente não encontrado'}
-                  </span>
-                  {servicoMap[p.tipo_servico_id] && (
-                    <span className="text-xs text-muted-foreground">• {servicoMap[p.tipo_servico_id]}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-foreground">#{p.numero || p.id.slice(-6).toUpperCase()}</span>
+                    <StatusBadge status={p.status} />
+                  </div>
+                  <div className="flex items-center gap-3 mt-0.5">
+                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                      <User className="w-3 h-3" />{clienteMap[p.cliente_id] || 'Cliente não encontrado'}
+                    </span>
+                    {tipoServico && (
+                      <span className="text-xs text-muted-foreground">• {tipoServico}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  {p.valor_cobrado && (
+                    <p className="text-sm font-semibold text-foreground">
+                      R$ {p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </p>
+                  )}
+                  {p.prazo_estimado && (
+                    <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 justify-end">
+                      <Calendar className="w-3 h-3" />
+                      {format(parseISO(p.prazo_estimado), 'dd/MM/yyyy')}
+                    </p>
                   )}
                 </div>
-              </div>
-              <div className="text-right flex-shrink-0">
-                {p.valor_cobrado && (
-                  <p className="text-sm font-semibold text-foreground">
-                    R$ {p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                  </p>
-                )}
-                {p.prazo_estimado && (
-                  <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 justify-end">
-                    <Calendar className="w-3 h-3" />
-                    {format(parseISO(p.prazo_estimado), 'dd/MM/yyyy')}
-                  </p>
-                )}
-              </div>
-            </Link>
-          ))}
+              </Link>
+              <WhatsAppActions
+                cliente={cliente}
+                tipoServico={tipoServico}
+                placa={null}
+                valor={p.valor_cobrado}
+              />
+            </div>
+            );
+          })}
         </div>
       )}
     </div>

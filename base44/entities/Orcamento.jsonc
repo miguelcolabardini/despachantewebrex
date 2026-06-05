@@ -2,25 +2,49 @@
   "name": "Orcamento",
   "type": "object",
   "properties": {
-    "numero": {
-      "type": "string"
+    "numero_orcamento": {
+      "type": "number",
+      "description": "N\u00famero sequencial do or\u00e7amento"
     },
-    "cliente_id": {
-      "type": "string"
-    },
-    "status": {
-      "type": "string",
-      "enum": [
-        "rascunho",
-        "enviado",
-        "aprovado",
-        "recusado"
-      ],
-      "default": "rascunho"
-    },
-    "validade": {
+    "data": {
       "type": "string",
       "format": "date"
+    },
+    "ficha": {
+      "type": "string"
+    },
+    "operador": {
+      "type": "string"
+    },
+    "placa": {
+      "type": "string"
+    },
+    "marca_modelo": {
+      "type": "string"
+    },
+    "renavam": {
+      "type": "string"
+    },
+    "chassis": {
+      "type": "string"
+    },
+    "pgu_registro": {
+      "type": "string"
+    },
+    "nome_cliente": {
+      "type": "string"
+    },
+    "endereco": {
+      "type": "string"
+    },
+    "cidade": {
+      "type": "string"
+    },
+    "fone": {
+      "type": "string"
+    },
+    "contato": {
+      "type": "string"
     },
     "itens": {
       "type": "array",
@@ -30,13 +54,7 @@
           "descricao": {
             "type": "string"
           },
-          "quantidade": {
-            "type": "number"
-          },
-          "valor_unitario": {
-            "type": "number"
-          },
-          "total": {
+          "valor": {
             "type": "number"
           }
         }
@@ -51,9 +69,17 @@
     },
     "observacoes": {
       "type": "string"
+    },
+    "empresa_id": {
+      "type": "string"
+    },
+    "assinatura_cliente": {
+      "type": "string",
+      "description": "Imagem da assinatura em base64"
     }
   },
   "required": [
-    "cliente_id"
+    "placa",
+    "nome_cliente"
   ]
 }
