@@ -1,0 +1,29 @@
+{
+  "name": "ModeloMensagem",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "Nome identificador do modelo"
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "cobranca",
+        "status",
+        "boas_vindas",
+        "documentos",
+        "outro"
+      ],
+      "default": "outro"
+    },
+    "mensagem": {
+      "type": "string",
+      "description": "Texto da mensagem com vari\u00e1veis entre chaves, ex: {nome_cliente}"
+    }
+  },
+  "required": [
+    "nome",
+    "mensagem"
+  ]
+}

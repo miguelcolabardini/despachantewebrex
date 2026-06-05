@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, Settings, Package } from 'lucide-react';
+import { Plus, Pencil, Trash2, Settings, Package, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
+import ModelosMensagem from '@/components/configuracoes/ModelosMensagem';
 
 const CATEGORIAS = [
   { value: 'transferencia', label: 'Transferência' },
@@ -27,6 +28,7 @@ const emptyForm = { nome: '', descricao: '', preco_padrao: '', prazo_dias: '', c
 
 export default function Configuracoes() {
   const qc = useQueryClient();
+  const [aba, setAba] = useState('servicos');
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
@@ -85,9 +87,27 @@ export default function Configuracoes() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      <PageHeader title="Configurações" subtitle="Gerencie os tipos de serviços e tabela de preços" />
+      <PageHeader title="Configurações" subtitle="Gerencie serviços e modelos de mensagem" />
 
-      <div className="bg-card rounded-xl border border-border shadow-sm">
+      {/* Abas */}
+      <div className="flex gap-1 mb-6 bg-muted p-1 rounded-lg w-fit">
+        <button
+          onClick={() => setAba('servicos')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${aba === 'servicos' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+        >
+          <Package className="w-4 h-4" /> Tipos de Serviço
+        </button>
+        <button
+          onClick={() => setAba('modelos')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${aba === 'modelos' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+        >
+          <MessageSquare className="w-4 h-4" /> Modelos WhatsApp
+        </button>
+      </div>
+
+      {aba === 'modelos' && <ModelosMensagem />}
+
+      {aba === 'servicos' && <div className="bg-card rounded-xl border border-border shadow-sm">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-2">
             <Package className="w-4 h-4 text-primary" />
@@ -137,7 +157,7 @@ export default function Configuracoes() {
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
