@@ -7,7 +7,49 @@ import KpiCard from '@/components/shared/KpiCard';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search } from 'lucide-react';
+import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search, Download, Sheet } from 'lucide-react';
+
+function exportarFinanceiroCSV(filtered, clienteMap) {
+  const header = ['Cliente', 'Descrição', 'Valor', 'Status', 'Vencimento', 'Pago em'];
+  const rows = filtered.map(c => [
+    clienteMap[c.cliente_id] || '—',
+    c.descricao || '—',
+    c.valor ? `R$ ${c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
+    c.status,
+    c.vencimento || '—',
+    c.data_pagamento || '—',
+  ]);
+  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'financeiro.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportarFinanceiroPDF(filtered, clienteMap) {
+  import('jspdf').then(({ default: jsPDF }) => {
+    const doc = new jsPDF();
+    doc.setFontSize(16); doc.text('Relatório Financeiro', 14, 18);
+    doc.setFontSize(9);
+    let y = 30;
+    doc.setFont(undefined, 'bold');
+    ['Cliente', 'Descrição', 'Valor', 'Status', 'Vencimento'].forEach((h, i) => doc.text(h, 14 + i * 38, y));
+    doc.setFont(undefined, 'normal'); y += 6;
+    filtered.forEach(c => {
+      if (y > 280) { doc.addPage(); y = 18; }
+      const row = [
+        (clienteMap[c.cliente_id] || '—').slice(0, 18),
+        (c.descricao || '—').slice(0, 18),
+        c.valor ? `R$ ${c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
+        c.status,
+        c.vencimento || '—',
+      ];
+      row.forEach((v, i) => doc.text(v, 14 + i * 38, y));
+      y += 7;
+    });
+    doc.save('financeiro.pdf');
+  });
+}
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -71,6 +113,16 @@ export default function Financeiro() {
         <KpiCard title="Vencido" value={`R$ ${totalVencido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} icon={AlertCircle} color="red" />
       </div>
 
+      <div className="flex gap-3 mb-5 flex-wrap items-center justify-between">
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroCSV(filtered, clienteMap)}>
+            <Sheet className="w-3.5 h-3.5" /> Exportar Excel
+          </Button>
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroPDF(filtered, clienteMap)}>
+            <Download className="w-3.5 h-3.5" /> Exportar PDF
+          </Button>
+        </div>
+      </div>
       <div className="flex gap-3 mb-5 flex-wrap">
         <div className="relative flex-1 min-w-48">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

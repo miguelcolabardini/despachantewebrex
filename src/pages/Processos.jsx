@@ -7,7 +7,49 @@ import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Search, FileText, Calendar, User } from 'lucide-react';
+import { Plus, Search, FileText, Calendar, User, Download, Sheet } from 'lucide-react';
+
+function exportarProcessosCSV(filtered, clienteMap, servicoMap) {
+  const header = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor', 'Prazo'];
+  const rows = filtered.map(p => [
+    `#${p.numero || p.id.slice(-6).toUpperCase()}`,
+    clienteMap[p.cliente_id] || '—',
+    servicoMap[p.tipo_servico_id] || '—',
+    p.status,
+    p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
+    p.prazo_estimado || '—',
+  ]);
+  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'processos.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportarProcessosPDF(filtered, clienteMap, servicoMap) {
+  import('jspdf').then(({ default: jsPDF }) => {
+    const doc = new jsPDF();
+    doc.setFontSize(16); doc.text('Lista de Processos', 14, 18);
+    doc.setFontSize(9);
+    let y = 30;
+    doc.setFont(undefined, 'bold');
+    ['Número', 'Cliente', 'Serviço', 'Status', 'Valor'].forEach((h, i) => doc.text(h, 14 + i * 38, y));
+    doc.setFont(undefined, 'normal'); y += 6;
+    filtered.forEach(p => {
+      if (y > 280) { doc.addPage(); y = 18; }
+      const row = [
+        `#${p.numero || p.id.slice(-6).toUpperCase()}`,
+        (clienteMap[p.cliente_id] || '—').slice(0, 18),
+        (servicoMap[p.tipo_servico_id] || '—').slice(0, 18),
+        p.status,
+        p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
+      ];
+      row.forEach((v, i) => doc.text(v, 14 + i * 38, y));
+      y += 7;
+    });
+    doc.save('processos.pdf');
+  });
+}
 import { format, parseISO } from 'date-fns';
 import WhatsAppActions from '@/components/processos/WhatsAppActions';
 
@@ -62,6 +104,15 @@ export default function Processos() {
           </Link>
         }
       />
+
+      <div className="flex gap-2 mb-3">
+        <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarProcessosCSV(filtered, clienteMap, servicoMap)}>
+          <Sheet className="w-3.5 h-3.5" /> Exportar Excel
+        </Button>
+        <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarProcessosPDF(filtered, clienteMap, servicoMap)}>
+          <Download className="w-3.5 h-3.5" /> Exportar PDF
+        </Button>
+      </div>
 
       <div className="flex gap-3 mb-5">
         <div className="relative flex-1">

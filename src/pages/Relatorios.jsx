@@ -9,7 +9,52 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { format, parseISO, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { BarChart3, FileText, CreditCard } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { BarChart3, FileText, CreditCard, Download, Sheet } from 'lucide-react';
+
+function exportarRelatorioCSV(processosFiltrados, clienteMap, servicoMap) {
+  const header = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor', 'Prazo'];
+  const rows = processosFiltrados.map(p => [
+    `#${p.numero || p.id.slice(-6).toUpperCase()}`,
+    clienteMap[p.cliente_id] || '—',
+    servicoMap[p.tipo_servico_id] || '—',
+    p.status,
+    p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
+    p.prazo_estimado || '—',
+  ]);
+  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'relatorio.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportarRelatorioPDF(processosFiltrados, clienteMap, servicoMap) {
+  import('jspdf').then(({ default: jsPDF }) => {
+    const doc = new jsPDF();
+    doc.setFontSize(16); doc.text('Relatório de Processos', 14, 18);
+    doc.setFontSize(9);
+    const headers = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor'];
+    let y = 30;
+    doc.setFont(undefined, 'bold');
+    headers.forEach((h, i) => doc.text(h, 14 + i * 38, y));
+    doc.setFont(undefined, 'normal');
+    y += 6;
+    processosFiltrados.forEach(p => {
+      if (y > 280) { doc.addPage(); y = 18; }
+      const row = [
+        `#${p.numero || p.id.slice(-6).toUpperCase()}`,
+        (clienteMap[p.cliente_id] || '—').slice(0, 18),
+        (servicoMap[p.tipo_servico_id] || '—').slice(0, 18),
+        p.status,
+        p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
+      ];
+      row.forEach((v, i) => doc.text(v, 14 + i * 38, y));
+      y += 7;
+    });
+    doc.save('relatorio.pdf');
+  });
+}
 
 const COLORS = ['#2563EB', '#16a34a', '#f59e0b', '#ef4444', '#8b5cf6'];
 
@@ -150,8 +195,16 @@ export default function Relatorios() {
 
       {/* Tabela de processos */}
       <div className="bg-card rounded-xl border border-border shadow-sm">
-        <div className="px-5 py-4 border-b border-border">
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between flex-wrap gap-3">
           <h2 className="text-sm font-semibold">Processos no Período ({processosFiltrados.length})</h2>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarRelatorioCSV(processosFiltrados, clienteMap, servicoMap)}>
+              <Sheet className="w-3.5 h-3.5" /> Exportar Excel
+            </Button>
+            <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarRelatorioPDF(processosFiltrados, clienteMap, servicoMap)}>
+              <Download className="w-3.5 h-3.5" /> Exportar PDF
+            </Button>
+          </div>
         </div>
         <div className="divide-y divide-border max-h-96 overflow-y-auto">
           {processosFiltrados.length === 0 ? (
