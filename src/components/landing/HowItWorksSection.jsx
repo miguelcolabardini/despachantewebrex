@@ -23,33 +23,35 @@ const steps = [
 
 export default function HowItWorksSection() {
   return (
-    <section id="como-funciona" className="py-24 bg-[#f8fafc]">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <span className="text-orange-500 font-semibold text-sm uppercase tracking-widest">Como Funciona</span>
-          <h2 className="text-4xl font-bold text-[#0f1e3d] mt-2 mb-4">
+    <section id="como-funciona" className="py-28 bg-[#050d1a] relative overflow-hidden">
+      {/* Subtle background accent */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-blue-800/8 rounded-full blur-3xl" />
+
+      <div className="relative max-w-7xl mx-auto px-6">
+        <div className="text-center mb-20">
+          <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Como Funciona</span>
+          <h2 className="text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
             Simples de usar desde o primeiro dia
           </h2>
-          <p className="text-slate-500 text-lg max-w-2xl mx-auto">
+          <p className="text-slate-400 text-lg max-w-2xl mx-auto leading-relaxed">
             Em menos de 15 minutos você já tem seu escritório configurado e pronto para operar.
           </p>
         </div>
 
-        <div className="relative">
-          {/* Connecting line */}
-          <div className="hidden lg:block absolute top-10 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-orange-200 to-transparent" />
+        <div className="relative grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+          {/* Connecting line desktop */}
+          <div className="hidden lg:block absolute top-8 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-transparent via-red-600/30 to-transparent" />
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {steps.map((s, i) => (
-              <div key={i} className="relative flex flex-col items-center text-center group">
-                <div className="relative z-10 w-20 h-20 rounded-2xl bg-[#0f1e3d] flex flex-col items-center justify-center mb-6 group-hover:bg-orange-500 transition-colors shadow-lg">
-                  <span className="text-2xl font-black text-orange-400 group-hover:text-white transition-colors leading-none">{s.num}</span>
-                </div>
-                <h3 className="font-bold text-[#0f1e3d] mb-3 text-lg">{s.title}</h3>
-                <p className="text-slate-500 text-sm leading-relaxed">{s.desc}</p>
+          {steps.map((s, i) => (
+            <div key={i} className="group flex flex-col items-center text-center">
+              {/* Number circle */}
+              <div className="relative z-10 w-16 h-16 rounded-none bg-[#0d1b2e] border border-red-600/30 group-hover:bg-red-600 group-hover:border-red-600 flex items-center justify-center mb-6 transition-all duration-300 shadow-lg">
+                <span className="text-2xl font-black text-red-500 group-hover:text-white transition-colors leading-none">{s.num}</span>
               </div>
-            ))}
-          </div>
+              <h3 className="font-bold text-white mb-3 text-base leading-snug">{s.title}</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">{s.desc}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>

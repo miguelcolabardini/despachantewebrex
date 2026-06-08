@@ -1,78 +1,93 @@
-import { FileText, Users, DollarSign, Calendar, Car, BarChart3, Shield, Zap } from 'lucide-react';
-
 const features = [
   {
-    icon: FileText,
     title: 'Gestão de Processos',
     desc: 'Acompanhe cada processo do início ao fim com histórico completo, status em tempo real e alertas automáticos.',
-    color: 'bg-blue-100 text-blue-600',
+    img: 'https://images.unsplash.com/photo-1568992687947-868a62a9f521?w=600&q=80&auto=format&fit=crop',
+    label: 'Processos',
   },
   {
-    icon: Users,
     title: 'Cadastro de Clientes',
     desc: 'Base de clientes organizada com histórico de atendimentos, veículos vinculados e comunicação integrada.',
-    color: 'bg-orange-100 text-orange-600',
+    img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80&auto=format&fit=crop',
+    label: 'Clientes',
   },
   {
-    icon: DollarSign,
     title: 'Controle Financeiro',
     desc: 'Cobranças, recibos, controle de pagamentos e relatórios financeiros detalhados para o seu negócio.',
-    color: 'bg-green-100 text-green-600',
+    img: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600&q=80&auto=format&fit=crop',
+    label: 'Financeiro',
   },
   {
-    icon: Calendar,
     title: 'Agendamentos',
     desc: 'Calendário inteligente para prazos, reuniões, vistorias e entregas com lembretes automáticos.',
-    color: 'bg-purple-100 text-purple-600',
+    img: 'https://images.unsplash.com/photo-1506784365847-bbad939e9335?w=600&q=80&auto=format&fit=crop',
+    label: 'Agenda',
   },
   {
-    icon: Car,
     title: 'Consulta de Veículos',
     desc: 'Pesquise informações de veículos por placa com dados de débitos, multas e situação cadastral via IA.',
-    color: 'bg-cyan-100 text-cyan-600',
+    img: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=600&q=80&auto=format&fit=crop',
+    label: 'Veículos',
   },
   {
-    icon: BarChart3,
     title: 'Relatórios & BI',
     desc: 'Dashboards com indicadores de desempenho, receita mensal e análise completa do seu escritório.',
-    color: 'bg-indigo-100 text-indigo-600',
+    img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&q=80&auto=format&fit=crop',
+    label: 'Relatórios',
   },
   {
-    icon: Shield,
     title: 'Documentos Seguros',
     desc: 'Armazene e organize CNH, CRLV, CRV e demais documentos com acesso seguro em nuvem.',
-    color: 'bg-red-100 text-red-600',
+    img: 'https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=600&q=80&auto=format&fit=crop',
+    label: 'Documentos',
   },
   {
-    icon: Zap,
     title: 'IA para Clientes',
     desc: 'Agente virtual que responde clientes sobre status de processos e documentos pendentes automaticamente.',
-    color: 'bg-yellow-100 text-yellow-600',
+    img: 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=600&q=80&auto=format&fit=crop',
+    label: 'Inteligência Artificial',
   },
 ];
 
 export default function FeaturesSection() {
   return (
-    <section id="funcionalidades" className="py-24 bg-white">
+    <section id="funcionalidades" className="py-28 bg-[#07111f]">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <span className="text-orange-500 font-semibold text-sm uppercase tracking-widest">Funcionalidades</span>
-          <h2 className="text-4xl font-bold text-[#0f1e3d] mt-2 mb-4">
+        {/* Header */}
+        <div className="text-center mb-20">
+          <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Funcionalidades</span>
+          <h2 className="text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
             Tudo que seu escritório precisa
           </h2>
-          <p className="text-slate-500 text-lg max-w-2xl mx-auto">
+          <p className="text-slate-400 text-lg max-w-2xl mx-auto leading-relaxed">
             Uma plataforma completa desenvolvida especialmente para despachantes, com todas as ferramentas para escalar seu negócio.
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {features.map((f, i) => (
-            <div key={i} className="group p-6 rounded-2xl border border-gray-100 hover:border-orange-200 hover:shadow-lg transition-all duration-300 cursor-default">
-              <div className={`w-12 h-12 rounded-xl ${f.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                <f.icon className="h-6 w-6" />
+            <div key={i} className="group relative overflow-hidden rounded-xl border border-white/5 bg-[#0d1b2e] hover:border-red-500/30 transition-all duration-400 cursor-default">
+              {/* Image */}
+              <div className="relative h-44 overflow-hidden">
+                <img
+                  src={f.img}
+                  alt={f.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  style={{ filter: 'brightness(0.55) saturate(0.9)' }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0d1b2e] via-[#0d1b2e]/20 to-transparent" />
+                {/* Label tag */}
+                <span className="absolute top-3 left-3 bg-red-600/90 text-white text-[10px] font-bold px-2.5 py-1 uppercase tracking-wider">
+                  {f.label}
+                </span>
               </div>
-              <h3 className="font-semibold text-[#0f1e3d] mb-2">{f.title}</h3>
-              <p className="text-sm text-slate-500 leading-relaxed">{f.desc}</p>
+              {/* Text */}
+              <div className="p-5">
+                <h3 className="font-bold text-white mb-2 text-sm">{f.title}</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">{f.desc}</p>
+              </div>
+              {/* Bottom accent on hover */}
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
             </div>
           ))}
         </div>

@@ -22,7 +22,7 @@ export default function LandingPage() {
   }, [isAuthenticated, isLoadingAuth, isLoadingPublicSettings, navigate]);
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 scroll-smooth">
+    <div className="min-h-screen bg-[#050d1a] text-white scroll-smooth">
       <LandingNavbar />
       <HeroSection />
       <FeaturesSection />
