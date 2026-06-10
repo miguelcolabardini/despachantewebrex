@@ -20,7 +20,6 @@ import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
 import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
 import Documentos from '@/pages/Documentos';
-import ChatCliente from '@/pages/ChatCliente';
 import NovoOrcamento from '@/pages/NovoOrcamento';
 
 const AuthenticatedApp = () => {
@@ -65,9 +64,6 @@ const AuthenticatedApp = () => {
         <Route path="relatorios" element={<Relatorios />} />
         <Route path="configuracoes" element={<Configuracoes />} />
       </Route>
-
-      {/* Chat cliente (sem layout do app) */}
-      <Route path="/chat-cliente" element={<ChatCliente />} />
 
       {/* Redirect legacy paths */}
       <Route path="/clientes" element={<Navigate to="/app/clientes" replace />} />
