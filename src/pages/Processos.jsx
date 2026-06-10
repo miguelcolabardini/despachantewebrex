@@ -82,13 +82,21 @@ export default function Processos() {
     queryFn: () => base44.entities.TipoServico.list(),
   });
 
+  const { data: veiculos = [] } = useQuery({
+    queryKey: ['veiculos'],
+    queryFn: () => base44.entities.Veiculo.list(),
+  });
+
   const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
   const servicoMap = Object.fromEntries(tiposServico.map(t => [t.id, t.nome]));
+  const veiculoMap = Object.fromEntries(veiculos.map(v => [v.id, v.placa]));
 
   const filtered = processos.filter(p => {
-    const matchSearch =
-      p.numero?.includes(search) ||
-      clienteMap[p.cliente_id]?.toLowerCase().includes(search.toLowerCase());
+    const placa = veiculoMap[p.veiculo_id] || '';
+    const matchSearch = !search ||
+      p.numero?.toLowerCase().includes(search.toLowerCase()) ||
+      clienteMap[p.cliente_id]?.toLowerCase().includes(search.toLowerCase()) ||
+      placa.toLowerCase().includes(search.toLowerCase().replace(/[^a-z0-9]/g, ''));
     const matchStatus = statusFilter === 'todos' || p.status === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -117,7 +125,7 @@ export default function Processos() {
       <div className="flex gap-3 mb-5">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Buscar por número ou cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          <Input placeholder="Buscar por placa, número ou cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-52">
@@ -158,6 +166,7 @@ export default function Processos() {
           {filtered.map(p => {
             const cliente = clientes.find(c => c.id === p.cliente_id);
             const tipoServico = servicoMap[p.tipo_servico_id];
+            const placa = veiculoMap[p.veiculo_id];
             return (
             <div key={p.id} className="flex items-center gap-4 px-5 py-4 hover:bg-muted/40 transition-colors">
               <Link to={`/app/processos/${p.id}`} className="flex items-center gap-4 flex-1 min-w-0">
@@ -167,6 +176,9 @@ export default function Processos() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">#{p.numero || p.id.slice(-6).toUpperCase()}</span>
+                    {placa && (
+                      <span className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">{placa}</span>
+                    )}
                     <StatusBadge status={p.status} />
                   </div>
                   <div className="flex items-center gap-3 mt-0.5">
@@ -195,7 +207,7 @@ export default function Processos() {
               <WhatsAppActions
                 cliente={cliente}
                 tipoServico={tipoServico}
-                placa={null}
+                placa={placa}
                 valor={p.valor_cobrado}
               />
             </div>
