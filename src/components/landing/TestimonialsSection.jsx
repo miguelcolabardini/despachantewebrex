@@ -30,15 +30,15 @@ export default function TestimonialsSection() {
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-20">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Depoimentos</span>
-          <h2 className="text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
             Despachantes que já transformaram seus negócios
           </h2>
-          <p className="text-slate-400 text-lg">Seja um dos nossos clientes a modernizar seu despachante</p>
+          <p className="text-slate-400 text-base sm:text-lg">Seja um dos nossos clientes a modernizar seu despachante</p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
           {testimonials.map((t, i) => (
-            <div key={i} className="bg-[#0d1b2e] border border-white/5 p-8 hover:border-red-500/20 transition-colors duration-300">
+            <div key={i} className="bg-[#0d1b2e] border border-white/5 p-6 sm:p-8 hover:border-red-500/20 transition-colors duration-300">
               <div className="flex gap-1 mb-6">
                 {Array.from({ length: t.stars }).map((_, j) => (
                   <Star key={j} className="h-3.5 w-3.5 text-red-400 fill-red-400" />
@@ -66,7 +66,7 @@ export default function TestimonialsSection() {
             { val: '40h', label: 'Economizadas por mês' },
             { val: '24/7', label: 'Suporte disponível' },
           ].map((s, i) => (
-            <div key={i} className={`text-center py-10 px-6 ${i < 3 ? 'border-r border-white/5' : ''}`}>
+            <div key={i} className={`text-center py-8 md:py-10 px-4 md:px-6 border-white/5 ${i < 3 ? 'md:border-r' : ''} ${i % 2 === 0 ? 'border-r' : ''} ${i < 2 ? 'border-b md:border-b-0' : ''}`}>
               <p className="text-4xl font-black text-red-500 mb-2">{s.val}</p>
               <p className="text-xs text-slate-500 uppercase tracking-widest font-semibold">{s.label}</p>
             </div>

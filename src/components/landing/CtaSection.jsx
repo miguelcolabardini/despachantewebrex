@@ -16,10 +16,10 @@ export default function CtaSection() {
 
       <div className="relative max-w-4xl mx-auto px-6 text-center">
         <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Comece Hoje</span>
-        <h2 className="text-4xl md:text-6xl font-black text-white mt-4 mb-6 leading-tight uppercase">
+        <h2 className="text-3xl sm:text-4xl md:text-6xl font-black text-white mt-4 mb-6 leading-tight uppercase">
           Pronto para modernizar seu despachante?
         </h2>
-        <p className="text-lg text-slate-400 mb-12 max-w-2xl mx-auto leading-relaxed">
+        <p className="text-base sm:text-lg text-slate-400 mb-12 max-w-2xl mx-auto leading-relaxed">
           Seja um dos nossos clientes a modernizar seu despachante
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">

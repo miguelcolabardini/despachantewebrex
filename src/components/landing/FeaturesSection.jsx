@@ -56,10 +56,10 @@ export default function FeaturesSection() {
         {/* Header */}
         <div className="text-center mb-20">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Funcionalidades</span>
-          <h2 className="text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
             Tudo que seu escritório precisa
           </h2>
-          <p className="text-slate-400 text-lg max-w-2xl mx-auto leading-relaxed">
+          <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
             Uma plataforma completa desenvolvida especialmente para despachantes, com todas as ferramentas para escalar seu negócio.
           </p>
         </div>

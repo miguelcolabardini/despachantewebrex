@@ -30,10 +30,10 @@ export default function HowItWorksSection() {
       <div className="relative max-w-7xl mx-auto px-6">
         <div className="text-center mb-20">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Como Funciona</span>
-          <h2 className="text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
             Simples de usar desde o primeiro dia
           </h2>
-          <p className="text-slate-400 text-lg max-w-2xl mx-auto leading-relaxed">
+          <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
             Em menos de 15 minutos você já tem seu escritório configurado e pronto para operar.
           </p>
         </div>

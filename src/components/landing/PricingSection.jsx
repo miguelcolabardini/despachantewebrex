@@ -41,10 +41,10 @@ export default function PricingSection() {
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-20">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Planos</span>
-          <h2 className="text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
             Investimento que se paga rápido
           </h2>
-          <p className="text-slate-400 text-lg max-w-2xl mx-auto leading-relaxed">
+          <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
             14 dias grátis em todos os planos. Sem cartão de crédito para começar.
           </p>
         </div>
@@ -55,7 +55,7 @@ export default function PricingSection() {
               key={i}
               className={`relative rounded-none p-8 border transition-all duration-300 ${
                 p.highlighted
-                  ? 'bg-[#0d1b2e] border-red-600/50 shadow-2xl shadow-red-900/20 scale-105'
+                  ? 'bg-[#0d1b2e] border-red-600/50 shadow-2xl shadow-red-900/20 md:scale-105'
                   : 'bg-[#0a1525] border-white/8 hover:border-white/15'
               }`}
             >

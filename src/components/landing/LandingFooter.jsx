@@ -3,7 +3,7 @@ import { Zap } from 'lucide-react';
 export default function LandingFooter() {
   return (
     <footer className="bg-[#030810] text-slate-500 border-t border-white/5">
-      <div className="max-w-7xl mx-auto px-6 py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 md:py-16">
         <div className="grid md:grid-cols-4 gap-10 mb-12">
           {/* Brand */}
           <div>

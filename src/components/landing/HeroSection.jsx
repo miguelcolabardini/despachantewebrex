@@ -34,7 +34,7 @@ export default function HeroSection() {
       </div>
 
       {/* Content */}
-      <div className="relative max-w-7xl mx-auto px-6 py-32 w-full">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-24 md:py-32 w-full">
         <div className="md:ml-[40%] max-w-2xl">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-red-600/15 border border-red-500/25 rounded-full px-4 py-1.5 mb-8">
@@ -43,7 +43,7 @@ export default function HeroSection() {
           </div>
 
           {/* Headline */}
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-[1.05] tracking-tight mb-6 uppercase">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-white leading-[1.05] tracking-tight mb-6 uppercase">
             Gerencie seu{' '}
             <span className="text-red-500 underline decoration-red-500/60 underline-offset-4">
               Despachante
@@ -83,7 +83,7 @@ export default function HeroSection() {
             </Button>
           </div>
 
-          <p className="text-xs text-slate-600 mt-5 tracking-wide">Sem cartão de crédito • 14 dias grátis</p>
+          <p className="text-xs text-slate-500 mt-6 tracking-wide">Sem cartão de crédito • 14 dias grátis</p>
         </div>
       </div>
 

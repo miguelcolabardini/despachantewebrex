@@ -32,7 +32,7 @@ export default function LandingNavbar() {
           <div className="h-8 w-8 rounded bg-red-600 flex items-center justify-center">
             <Zap className="h-4 w-4 text-white" />
           </div>
-          <span className="font-black text-lg text-white tracking-tight">DespachanteWebrex</span>
+          <span className="font-black text-sm sm:text-lg text-white tracking-tight truncate max-w-[160px] sm:max-w-none">DespachanteWebrex</span>
         </div>
 
         {/* Desktop links */}
