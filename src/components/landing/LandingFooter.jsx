@@ -21,8 +21,13 @@ export default function LandingFooter() {
           <div>
             <h4 className="text-white font-bold mb-5 text-xs uppercase tracking-widest">Produto</h4>
             <ul className="space-y-3 text-sm">
-              {['Funcionalidades', 'Planos', 'Como Funciona', 'Atualizações'].map(l => (
-                <li key={l}><a href="#" className="hover:text-white transition-colors text-xs">{l}</a></li>
+              {[
+                { label: 'Funcionalidades', href: '#funcionalidades' },
+                { label: 'Planos', href: '#planos' },
+                { label: 'Como Funciona', href: '#como-funciona' },
+                { label: 'Sobre', href: '/sobre' },
+              ].map(l => (
+                <li key={l.label}><a href={l.href} className="hover:text-white transition-colors text-xs">{l.label}</a></li>
               ))}
             </ul>
           </div>
@@ -30,8 +35,13 @@ export default function LandingFooter() {
           <div>
             <h4 className="text-white font-bold mb-5 text-xs uppercase tracking-widest">Suporte</h4>
             <ul className="space-y-3 text-sm">
-              {['Central de Ajuda', 'Documentação', 'Status do Sistema', 'Contato'].map(l => (
-                <li key={l}><a href="#" className="hover:text-white transition-colors text-xs">{l}</a></li>
+              {[
+                { label: 'Central de Ajuda', href: '#' },
+                { label: 'Documentação', href: '#' },
+                { label: 'Status do Sistema', href: '#' },
+                { label: 'Contato', href: '/contato' },
+              ].map(l => (
+                <li key={l.label}><a href={l.href} className="hover:text-white transition-colors text-xs">{l.label}</a></li>
               ))}
             </ul>
           </div>

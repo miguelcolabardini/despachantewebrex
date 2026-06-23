@@ -1,0 +1,24 @@
+{
+  "name": "Contato",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "assunto": {
+      "type": "string"
+    },
+    "mensagem": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nome",
+    "email",
+    "mensagem"
+  ]
+}

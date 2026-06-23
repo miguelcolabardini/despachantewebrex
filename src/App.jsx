@@ -21,6 +21,8 @@ import Agendamentos from '@/pages/Agendamentos';
 import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
 import Documentos from '@/pages/Documentos';
 import NovoOrcamento from '@/pages/NovoOrcamento';
+import Sobre from '@/pages/Sobre';
+import Contato from '@/pages/Contato';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -45,6 +47,8 @@ const AuthenticatedApp = () => {
     <Routes>
       {/* Landing page pública */}
       <Route path="/" element={<LandingPage />} />
+      <Route path="/sobre" element={<Sobre />} />
+      <Route path="/contato" element={<Contato />} />
 
       {/* Sistema principal em /app */}
       <Route path="/app" element={<AppLayout />}>

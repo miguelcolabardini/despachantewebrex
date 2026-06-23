@@ -7,7 +7,8 @@ const links = [
   { label: 'Funcionalidades', href: '#funcionalidades' },
   { label: 'Como Funciona', href: '#como-funciona' },
   { label: 'Planos', href: '#planos' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'Sobre', href: '/sobre' },
+  { label: 'Contato', href: '/contato' },
 ];
 
 export default function LandingNavbar() {
