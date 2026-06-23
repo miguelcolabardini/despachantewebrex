@@ -12,7 +12,7 @@ export default function Sobre() {
             <div className="h-8 w-8 rounded bg-red-600 flex items-center justify-center">
               <Zap className="h-4 w-4 text-white" />
             </div>
-            <span className="font-black text-lg tracking-tight">DespachaFácil</span>
+            <span className="font-black text-lg tracking-tight">DespachanteWebrex</span>
           </Link>
           <Link to="/">
             <Button variant="ghost" className="text-slate-400 hover:text-white text-xs">← Voltar</Button>
@@ -24,13 +24,13 @@ export default function Sobre() {
         <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-8">
           Sobre a{' '}
           <span className="bg-gradient-to-r from-red-500 to-red-400 bg-clip-text text-transparent">
-            DespachaFácil
+            DespachanteWebrex
           </span>
         </h1>
 
         <div className="prose prose-invert max-w-none space-y-6 text-slate-300 leading-relaxed">
           <p className="text-lg font-medium text-white">
-            A DespachaFácil é a plataforma completa para despachantes modernos que querem
+            A DespachanteWebrex é a plataforma completa para despachantes modernos que querem
             simplificar operações, organizar processos e escalar seus negócios com inteligência.
           </p>
 
@@ -43,7 +43,7 @@ export default function Sobre() {
           </p>
 
           <p>
-            Com a DespachaFácil, você gerencia <strong>clientes e veículos</strong> com ficha
+            Com a DespachanteWebrex, você gerencia <strong>clientes e veículos</strong> com ficha
             completa, cria <strong>orçamentos profissionais</strong> em segundos, acompanha o
             <strong>status de cada processo</strong> em tempo real, controla
             <strong>documentos pendentes e recebidos</strong>, emite
@@ -113,7 +113,7 @@ export default function Sobre() {
 
       {/* Footer mínima */}
       <footer className="border-t border-white/5 bg-[#050d1a] py-6 text-center">
-        <p className="text-xs text-slate-500">© 2026 DespachaFácil. Todos os direitos reservados.</p>
+        <p className="text-xs text-slate-500">© 2026 DespachanteWebrex. Todos os direitos reservados.</p>
       </footer>
     </div>
   );

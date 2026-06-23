@@ -5,7 +5,7 @@ const testimonials = [
     name: 'Ricardo Almeida',
     role: 'Despachante Autônomo — SP',
     avatar: 'RA',
-    text: 'O DespachaFácil transformou meu escritório. Antes eu perdia processos no papel, hoje tudo está organizado e meus clientes adoram receber atualizações em tempo real.',
+    text: 'O DespachanteWebrex transformou meu escritório. Antes eu perdia processos no papel, hoje tudo está organizado e meus clientes adoram receber atualizações em tempo real.',
     stars: 5,
   },
   {
@@ -33,7 +33,7 @@ export default function TestimonialsSection() {
           <h2 className="text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
             Despachantes que já transformaram seus negócios
           </h2>
-          <p className="text-slate-400 text-lg">Mais de 500 escritórios confiam no DespachaFácil.</p>
+          <p className="text-slate-400 text-lg">Seja um dos nossos clientes a modernizar seu despachante</p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">

@@ -4,8 +4,8 @@ import { Check } from 'lucide-react';
 
 const plans = [
   {
-    name: 'Starter',
-    price: 'R$ 97',
+    name: 'Comum',
+    price: 'R$ 59,90',
     period: '/mês',
     desc: 'Ideal para despachantes autônomos',
     features: ['Até 50 processos/mês', '1 usuário', 'Clientes ilimitados', 'Controle financeiro', 'Suporte por e-mail'],
@@ -13,8 +13,8 @@ const plans = [
     highlighted: false,
   },
   {
-    name: 'Profissional',
-    price: 'R$ 197',
+    name: 'Gold',
+    price: 'R$ 189,90',
     period: '/mês',
     desc: 'Para escritórios em crescimento',
     features: ['Processos ilimitados', '3 usuários', 'Todos os módulos', 'Relatórios avançados', 'IA para clientes', 'Suporte prioritário'],
@@ -23,8 +23,8 @@ const plans = [
     badge: 'Mais popular',
   },
   {
-    name: 'Enterprise',
-    price: 'R$ 397',
+    name: 'Plus',
+    price: 'R$ 359,90',
     period: '/mês',
     desc: 'Para grandes escritórios',
     features: ['Processos ilimitados', 'Usuários ilimitados', 'API personalizada', 'Treinamento dedicado', 'SLA garantido', 'Gerente de conta'],

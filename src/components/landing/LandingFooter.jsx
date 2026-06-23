@@ -11,7 +11,7 @@ export default function LandingFooter() {
               <div className="h-8 w-8 rounded bg-red-600 flex items-center justify-center">
                 <Zap className="h-4 w-4 text-white" />
               </div>
-              <span className="font-black text-lg text-white tracking-tight">DespachaFácil</span>
+              <span className="font-black text-lg text-white tracking-tight">DespachanteWebrex</span>
             </div>
             <p className="text-sm leading-relaxed text-slate-500">
               A plataforma completa para despachantes modernos. Simplifique sua operação e cresça com inteligência.
@@ -57,7 +57,7 @@ export default function LandingFooter() {
         </div>
 
         <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-xs tracking-wide">© 2026 DespachaFácil. Todos os direitos reservados.</p>
+          <p className="text-xs tracking-wide">© 2026 DespachanteWebrex. Todos os direitos reservados.</p>
           <p className="text-xs tracking-wide">Feito com ❤️ para despachantes brasileiros</p>
         </div>
       </div>

@@ -20,7 +20,7 @@ export default function CtaSection() {
           Pronto para modernizar seu despachante?
         </h2>
         <p className="text-lg text-slate-400 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Junte-se a mais de 500 escritórios que já economizam tempo e aumentaram sua receita com o DespachaFácil.
+          Seja um dos nossos clientes a modernizar seu despachante
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button

@@ -4,7 +4,7 @@ import { ChevronDown, Plus, Minus } from 'lucide-react';
 const faqs = [
   {
     q: 'Preciso de cartão de crédito para testar?',
-    a: 'Não! Você pode testar o DespachaFácil por 14 dias completamente grátis, sem precisar cadastrar nenhum método de pagamento.',
+    a: 'Não! Você pode testar o DespachanteWebrex por 14 dias completamente grátis, sem precisar cadastrar nenhum método de pagamento.',
   },
   {
     q: 'Posso importar meus dados de planilhas?',
@@ -12,7 +12,7 @@ const faqs = [
   },
   {
     q: 'O sistema funciona em dispositivos móveis?',
-    a: 'Sim! O DespachaFácil é totalmente responsivo e funciona perfeitamente em celulares e tablets, sem precisar instalar nada.',
+    a: 'Sim! O DespachanteWebrex é totalmente responsivo e funciona perfeitamente em celulares e tablets, sem precisar instalar nada.',
   },
   {
     q: 'Como funciona o agente de IA para clientes?',

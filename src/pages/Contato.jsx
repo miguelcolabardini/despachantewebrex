@@ -41,7 +41,7 @@ export default function Contato() {
             <div className="h-8 w-8 rounded bg-red-600 flex items-center justify-center">
               <Zap className="h-4 w-4 text-white" />
             </div>
-            <span className="font-black text-lg tracking-tight">DespachaFácil</span>
+            <span className="font-black text-lg tracking-tight">DespachanteWebrex</span>
           </Link>
           <Link to="/">
             <Button variant="ghost" className="text-slate-400 hover:text-white text-xs">← Voltar</Button>
@@ -54,7 +54,7 @@ export default function Contato() {
           Fale <span className="bg-gradient-to-r from-red-500 to-red-400 bg-clip-text text-transparent">Conosco</span>
         </h1>
         <p className="text-slate-400 mb-12 max-w-xl">
-          Tem dúvidas sobre a plataforma, sugestões ou quer saber como a DespachaFácil pode ajudar seu escritório? Envie uma mensagem.
+          Tem dúvidas sobre a plataforma, sugestões ou quer saber como a DespachanteWebrex pode ajudar seu escritório? Envie uma mensagem.
         </p>
 
         <div className="grid md:grid-cols-5 gap-12">
@@ -145,7 +145,7 @@ export default function Contato() {
                 <Mail className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-sm font-medium text-white">Email</p>
-                  <p className="text-sm text-slate-400">contato@despachafacil.com.br</p>
+                  <p className="text-sm text-slate-400">contato@despachantewebrex.com.br</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -168,7 +168,7 @@ export default function Contato() {
       </main>
 
       <footer className="border-t border-white/5 bg-[#050d1a] py-6 text-center">
-        <p className="text-xs text-slate-500">© 2026 DespachaFácil. Todos os direitos reservados.</p>
+        <p className="text-xs text-slate-500">© 2026 DespachanteWebrex. Todos os direitos reservados.</p>
       </footer>
     </div>
   );
