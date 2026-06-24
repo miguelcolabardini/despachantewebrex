@@ -1,0 +1,103 @@
+{
+  "name": "AssinaturaDocumento",
+  "type": "object",
+  "properties": {
+    "documento_id": {
+      "type": "string",
+      "description": "ID do documento a ser assinado"
+    },
+    "processo_id": {
+      "type": "string",
+      "description": "ID do processo vinculado"
+    },
+    "cliente_id": {
+      "type": "string",
+      "description": "ID do cliente que deve assinar"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "visualizado",
+        "assinado",
+        "recusado"
+      ],
+      "default": "pendente"
+    },
+    "assinado_em": {
+      "type": "string",
+      "description": "Data/hora da assinatura"
+    },
+    "ip_assinatura": {
+      "type": "string",
+      "description": "IP do assinante"
+    },
+    "nome_assinante": {
+      "type": "string",
+      "description": "Nome completo do assinante"
+    },
+    "cpf_assinante": {
+      "type": "string",
+      "description": "CPF do assinante"
+    },
+    "evidencia": {
+      "type": "string",
+      "description": "JSON com evid\u00eancias da assinatura (hash, navegador, IP, data/hora)"
+    }
+  },
+  "required": [
+    "documento_id",
+    "processo_id",
+    "cliente_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    }
+  }
+}

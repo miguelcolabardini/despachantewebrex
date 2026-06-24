@@ -12,7 +12,7 @@ import {
   ArrowLeft, CheckSquare, Square, Clock, User,
   Car, FileText, CreditCard, ChevronRight, Sparkles,
   CheckCircle, XCircle, AlertTriangle, Upload,
-  Paperclip, FolderOpen
+  Paperclip, FolderOpen, PenLine
 } from 'lucide-react';
 import { gerarResumoProcesso } from '@/utils/aiHelpers';
 import { format, parseISO } from 'date-fns';
@@ -48,6 +48,11 @@ export default function ProcessoDetalhe() {
   const { data: documentosEntidade = [] } = useQuery({
     queryKey: ['documentos', id],
     queryFn: () => base44.entities.Documento.filter({ processo_id: id }),
+  });
+
+  const { data: assinaturas = [] } = useQuery({
+    queryKey: ['assinaturas', id],
+    queryFn: () => base44.entities.AssinaturaDocumento.filter({ processo_id: id }),
   });
 
   const [resumoIA, setResumoIA] = useState('');
@@ -131,6 +136,28 @@ export default function ProcessoDetalhe() {
       status: 'pendente',
       obrigatorio: true,
       solicitado_em: new Date().toISOString(),
+    });
+  }
+
+  const [assinaturaDocId, setAssinaturaDocId] = useState('');
+
+  const assinaturaCreateMutation = useMutation({
+    mutationFn: (data) => base44.entities.AssinaturaDocumento.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries(['assinaturas', id]);
+      toast.success('Solicitação de assinatura criada!');
+      setAssinaturaDocId('');
+    },
+  });
+
+  function solicitarAssinatura() {
+    if (!assinaturaDocId) return;
+    const doc = docsEntidade.find(d => d.id === assinaturaDocId);
+    assinaturaCreateMutation.mutate({
+      documento_id: assinaturaDocId,
+      processo_id: id,
+      cliente_id: processo.cliente_id,
+      status: 'pendente',
     });
   }
 
@@ -527,6 +554,85 @@ export default function ProcessoDetalhe() {
                 ))}
               </div>
             )}
+          </div>
+
+          {/* ✍ Assinaturas */}
+          <div className="bg-card rounded-xl border border-border p-4 shadow-sm">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
+              <PenLine className="w-3.5 h-3.5 text-purple-500" /> Assinaturas
+            </h2>
+
+            {/* Stats */}
+            {assinaturas.length > 0 && (
+              <div className="flex gap-1.5 mb-3">
+                {assinaturas.filter(a => a.status === 'pendente').length > 0 && (
+                  <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">{assinaturas.filter(a => a.status === 'pendente').length} pend.</span>
+                )}
+                {assinaturas.filter(a => a.status === 'assinado').length > 0 && (
+                  <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">{assinaturas.filter(a => a.status === 'assinado').length} ok</span>
+                )}
+                {assinaturas.filter(a => a.status === 'recusado').length > 0 && (
+                  <span className="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full">{assinaturas.filter(a => a.status === 'recusado').length} rec.</span>
+                )}
+              </div>
+            )}
+
+            {/* Lista */}
+            {assinaturas.length > 0 && (
+              <div className="space-y-1.5 mb-3">
+                {assinaturas.map(a => {
+                  const doc = docsEntidade.find(d => d.id === a.documento_id);
+                  return (
+                    <div key={a.id} className={`text-xs p-2 rounded-lg ${
+                      a.status === 'assinado' ? 'bg-emerald-50 border border-emerald-100 text-emerald-800' :
+                      a.status === 'recusado' ? 'bg-red-50 border border-red-100 text-red-800' :
+                      'bg-purple-50 border border-purple-100 text-purple-800'
+                    }`}>
+                      <div className="flex items-center gap-1.5">
+                        {a.status === 'assinado' ? <CheckCircle className="w-3 h-3 text-emerald-500" /> :
+                         a.status === 'recusado' ? <XCircle className="w-3 h-3 text-red-500" /> :
+                         <PenLine className="w-3 h-3 text-purple-500" />}
+                        <span className="font-medium truncate">{doc?.nome || 'Documento'}</span>
+                      </div>
+                      {a.status === 'assinado' && a.assinado_em && (
+                        <p className="text-[10px] opacity-60 mt-0.5">{format(parseISO(a.assinado_em), 'dd/MM/yyyy HH:mm')}</p>
+                      )}
+                      {a.status === 'assinado' && a.nome_assinante && (
+                        <p className="text-[10px] opacity-60">{a.nome_assinante}</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Solicitar */}
+            <div className="border-t border-border pt-3">
+              <p className="text-[11px] text-muted-foreground mb-2">Solicitar assinatura de documento:</p>
+              <div className="flex gap-2">
+                <Select value={assinaturaDocId} onValueChange={setAssinaturaDocId}>
+                  <SelectTrigger className="flex-1 h-8 text-xs">
+                    <SelectValue placeholder="Selecionar documento..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {docsEntidade.filter(d => d.status === 'aprovado' || d.status === 'enviado').map(d => (
+                      <SelectItem key={d.id} value={d.id}>{d.nome}</SelectItem>
+                    ))}
+                    {docsEntidade.filter(d => d.status === 'aprovado' || d.status === 'enviado').length === 0 && (
+                      <p className="text-xs text-muted-foreground px-2 py-1">Nenhum documento disponível</p>
+                    )}
+                  </SelectContent>
+                </Select>
+                <Button
+                  size="sm"
+                  className="h-8 text-xs gap-1"
+                  onClick={solicitarAssinatura}
+                  disabled={!assinaturaDocId || assinaturaCreateMutation.isPending}
+                >
+                  <PenLine className="w-3 h-3" /> Solicitar
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

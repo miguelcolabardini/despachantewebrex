@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     }
 
     // Buscar dados relacionados
-    const [cliente, veiculo, tipoServico, cobrancas, documentos, notificacoes, users] = await Promise.all([
+    const [cliente, veiculo, tipoServico, cobrancas, documentosEntidade, notificacoes, users, assinaturas] = await Promise.all([
       processo.cliente_id ? sdk.entities.Cliente.get(processo.cliente_id).catch(() => null) : null,
       processo.veiculo_id ? sdk.entities.Veiculo.get(processo.veiculo_id).catch(() => null) : null,
       processo.tipo_servico_id ? sdk.entities.TipoServico.get(processo.tipo_servico_id).catch(() => null) : null,
@@ -37,6 +37,7 @@ Deno.serve(async (req) => {
       sdk.entities.Documento.filter({ processo_id: processo.id }).catch(() => []),
       sdk.entities.HistoricoNotificacao.filter({ processo_id: processo.id }, '-data_envio', 5).catch(() => []),
       sdk.entities.User.list().catch(() => []),
+      sdk.entities.AssinaturaDocumento.filter({ processo_id: processo.id }).catch(() => []),
     ]);
 
     const responsavel = processo.responsavel_id
@@ -47,19 +48,18 @@ Deno.serve(async (req) => {
     const empresa = await sdk.entities.ConfiguracaoEmpresa.list().catch(() => []);
     const empresaData = empresa?.length > 0 ? empresa[0] : null;
 
-    // Buscar documentos da entidade (novo fluxo)
-    const documentosEntidade = await sdk.entities.Documento.filter({ processo_id: processo.id }).catch(() => []);
-
-    // Se houver documentos da entidade, mesclar com documentos do processo
+    // Mesclar documentos do processo com a entidade Documento
     const docsChecklist = (processo.documentos || []).map(doc => {
       const entidadeDoc = documentosEntidade.find(de => de.nome === doc.nome);
       return {
+        id: entidadeDoc?.id || null,
         nome: doc.nome,
         recebido: doc.recebido || false,
         status: entidadeDoc?.status || (doc.recebido ? 'aprovado' : 'pendente'),
         motivo_rejeicao: entidadeDoc?.motivo_rejeicao || '',
         file_url: entidadeDoc?.file_url || '',
         obrigatorio: entidadeDoc?.obrigatorio !== false,
+        tipo: entidadeDoc?.tipo || 'outro',
       };
     });
 
@@ -68,14 +68,30 @@ Deno.serve(async (req) => {
       const exists = docsChecklist.find(dc => dc.nome === de.nome);
       if (!exists) {
         docsChecklist.push({
+          id: de.id,
           nome: de.nome,
           recebido: de.status === 'aprovado' || de.status === 'enviado',
           status: de.status || 'pendente',
           motivo_rejeicao: de.motivo_rejeicao || '',
           file_url: de.file_url || '',
           obrigatorio: de.obrigatorio !== false,
+          tipo: de.tipo || 'outro',
         });
       }
+    });
+
+    // Mapear assinaturas com nome do documento
+    const assinaturasMapped = (assinaturas || []).map(a => {
+      const doc = documentosEntidade.find(d => d.id === a.documento_id);
+      return {
+        id: a.id,
+        documento_id: a.documento_id,
+        documento_nome: doc?.nome || 'Documento',
+        status: a.status,
+        assinado_em: a.assinado_em,
+        motivo_rejeicao: a.motivo_rejeicao,
+        solicitado_em: a.created_date,
+      };
     });
 
     return Response.json({
@@ -87,9 +103,8 @@ Deno.serve(async (req) => {
       },
       cliente: cliente ? {
         nome: cliente.nome,
-        // Não expor CPF/CNPJ completo se CPF não foi usado para validar
         ...(cpf ? {} : { cpf_cnpj: undefined }),
-        telefone: undefined, // Não expor telefone do cliente no portal
+        telefone: undefined,
         email: undefined,
         endereco: undefined,
         observacoes: undefined,
@@ -104,13 +119,13 @@ Deno.serve(async (req) => {
         status: c.status,
         data_pagamento: c.data_pagamento,
       })),
-      documentos: documentos || [],
       notificacoes: (notificacoes || []).map(n => ({
         data_envio: n.data_envio,
         mensagem_enviada: n.mensagem_enviada,
         modo_envio: n.modo_envio,
         status_processo: n.status_processo,
       })),
+      assinaturas: assinaturasMapped,
       responsavel: responsavel ? { full_name: responsavel.full_name } : null,
       empresa: empresaData ? {
         nome_empresa: empresaData.nome_empresa,

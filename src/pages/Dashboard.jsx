@@ -10,7 +10,7 @@ import {
   FileText, Users, CreditCard, TrendingUp, Clock, CheckCircle, Plus,
   Bell, MessageSquare, Send, AlertTriangle, DollarSign, Target,
   Sparkles, ArrowRight, UserCheck, Calendar, Zap, TrendingDown,
-  UserPlus, Brain, RefreshCw
+  UserPlus, Brain, RefreshCw, PenLine
 } from 'lucide-react';
 import { format, parseISO, isAfter, subDays, addDays, differenceInDays, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -47,6 +47,11 @@ export default function Dashboard() {
   const { data: documentos = [] } = useQuery({
     queryKey: ['documentos_dash'],
     queryFn: () => base44.entities.Documento.list('-created_date', 500),
+  });
+
+  const { data: assinaturasDash = [] } = useQuery({
+    queryKey: ['assinaturas_dash'],
+    queryFn: () => base44.entities.AssinaturaDocumento.list('-created_date', 500),
   });
 
   const hoje = new Date();
@@ -197,6 +202,14 @@ export default function Dashboard() {
     return { pendentes, enviados, aprovados, rejeitados, total: documentos.length };
   }, [documentos]);
 
+  // ── Assinaturas ──
+  const assinaturasStats = useMemo(() => {
+    const pendentes = assinaturasDash.filter(a => a.status === 'pendente' || a.status === 'visualizado').length;
+    const assinadas = assinaturasDash.filter(a => a.status === 'assinado').length;
+    const recusadas = assinaturasDash.filter(a => a.status === 'recusado').length;
+    return { pendentes, assinadas, recusadas, total: assinaturasDash.length };
+  }, [assinaturasDash]);
+
   // ── Insights Automáticos ──
   const insights = useMemo(() => {
     const lista = [];
@@ -216,6 +229,8 @@ export default function Dashboard() {
     if (docsStats.pendentes > 0) lista.push(`${docsStats.pendentes} documento${docsStats.pendentes > 1 ? 's' : ''} pendente${docsStats.pendentes > 1 ? 's' : ''} aguardando envio.`);
     if (docsStats.rejeitados > 0) lista.push(`${docsStats.rejeitados} documento${docsStats.rejeitados > 1 ? 's' : ''} rejeitado${docsStats.rejeitados > 1 ? 's' : ''} — atenção necessária.`);
     if (docsStats.enviados > 0) lista.push(`${docsStats.enviados} documento${docsStats.enviados > 1 ? 's' : ''} enviado${docsStats.enviados > 1 ? 's' : ''} aguardando aprovação.`);
+    if (assinaturasStats.pendentes > 0) lista.push(`${assinaturasStats.pendentes} assinatura${assinaturasStats.pendentes > 1 ? 's' : ''} pendente${assinaturasStats.pendentes > 1 ? 's' : ''}. ✍`);
+    if (assinaturasStats.recusadas > 0) lista.push(`${assinaturasStats.recusadas} assinatura${assinaturasStats.recusadas > 1 ? 's' : ''} recusada${assinaturasStats.recusadas > 1 ? 's' : ''}.`);
     if (lista.length === 0) lista.push('Tudo em ordem! Nenhum alerta pendente no momento. 🎉');
     return lista;
   }, [resumo, prioridades, financeiro, comunicacao, leadsStats]);
@@ -453,6 +468,16 @@ export default function Dashboard() {
           <Link to="/app/documentos" className="text-xs text-primary hover:underline flex items-center gap-1">
             Ver documentos <ArrowRight className="w-3 h-3" />
           </Link>
+        </CardSection>
+
+        {/* Assinaturas */}
+        <CardSection icon={PenLine} iconColor="text-purple-600" iconBg="bg-purple-100" title="✍ Assinaturas">
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <MiniKpi label="Pendentes" value={assinaturasStats.pendentes} color="purple" />
+            <MiniKpi label="Assinadas" value={assinaturasStats.assinadas} color="green" />
+            <MiniKpi label="Recusadas" value={assinaturasStats.recusadas} color="red" />
+            <MiniKpi label="Total" value={assinaturasStats.total} color="blue" />
+          </div>
         </CardSection>
 
         {/* Desempenho */}
