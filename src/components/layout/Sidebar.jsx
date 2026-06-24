@@ -4,111 +4,183 @@ import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
   Settings, ChevronRight, Zap, BarChart3,
   ClipboardList, CalendarDays, FolderOpen, Search, Bell,
-  ExternalLink, Globe, Plug, ShieldCheck, UserCircle
+  ExternalLink, Globe, Plug, ShieldCheck, UserCircle, X
 } from 'lucide-react';
 
-const navItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/app' },
-  { icon: FileText, label: 'Processos', path: '/app/processos' },
-  { icon: Users, label: 'Clientes', path: '/app/clientes' },
-  { icon: Car, label: 'Veículos', path: '/app/veiculos' },
-  { icon: CreditCard, label: 'Financeiro', path: '/app/financeiro' },
-  { icon: ClipboardList, label: 'Orçamentos', path: '/app/orcamentos' },
-  { icon: CalendarDays, label: 'Agendamentos', path: '/app/agendamentos' },
-  { icon: FolderOpen, label: 'Documentos', path: '/app/documentos' },
-  { icon: Search, label: 'Consulta Veículo', path: '/app/consulta-veiculo' },
-  { icon: BarChart3, label: 'Relatórios', path: '/app/relatorios' },
-  { icon: Bell, label: 'Notificações', path: '/app/notificacoes' },
-  { icon: Globe, label: 'Portal', path: '/app/portal' },
-  { icon: Plug, label: 'Integrações', path: '/app/integracoes' },
-  { icon: Zap, label: 'Automações', path: '/app/automacoes' },
-  { icon: Settings, label: 'Configurações', path: '/app/configuracoes' },
-  { icon: ShieldCheck, label: 'Admin SaaS', path: '/app/admin-saas' },
+const navGroups = [
+  {
+    label: 'Visão Geral',
+    items: [
+      { icon: LayoutDashboard, label: 'Dashboard', path: '/app' },
+      { icon: CalendarDays, label: 'Agenda', path: '/app/agendamentos' },
+    ]
+  },
+  {
+    label: 'Comercial',
+    items: [
+      { icon: Users, label: 'Clientes', path: '/app/clientes' },
+      { icon: ClipboardList, label: 'Orçamentos', path: '/app/orcamentos' },
+    ]
+  },
+  {
+    label: 'Operações',
+    items: [
+      { icon: FileText, label: 'Processos', path: '/app/processos' },
+      { icon: Car, label: 'Veículos', path: '/app/veiculos' },
+      { icon: FolderOpen, label: 'Documentos', path: '/app/documentos' },
+      { icon: Search, label: 'Consulta Veículo', path: '/app/consulta-veiculo' },
+    ]
+  },
+  {
+    label: 'Financeiro',
+    items: [
+      { icon: CreditCard, label: 'Financeiro', path: '/app/financeiro' },
+      { icon: BarChart3, label: 'Relatórios', path: '/app/relatorios' },
+    ]
+  },
+  {
+    label: 'Comunicação',
+    items: [
+      { icon: Bell, label: 'Notificações', path: '/app/notificacoes' },
+      { icon: Globe, label: 'Portal', path: '/app/portal' },
+    ]
+  },
+  {
+    label: 'Automação',
+    items: [
+      { icon: Plug, label: 'Integrações', path: '/app/integracoes' },
+      { icon: Zap, label: 'Automações', path: '/app/automacoes' },
+    ]
+  },
+  {
+    label: 'Administração',
+    items: [
+      { icon: Settings, label: 'Configurações', path: '/app/configuracoes' },
+      { icon: ShieldCheck, label: 'Admin SaaS', path: '/app/admin-saas' },
+    ]
+  },
 ];
 
-export default function Sidebar({ collapsed, onToggle }) {
+export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }) {
   const location = useLocation();
 
+  const isActive = (path) => {
+    if (path === '/app') return location.pathname === '/app';
+    return location.pathname === path || location.pathname.startsWith(path + '/');
+  };
+
   return (
-    <aside className={cn(
-      'flex flex-col h-full bg-sidebar text-sidebar-foreground transition-all duration-300',
-      collapsed ? 'w-16' : 'w-60'
-    )}>
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-4 py-5 border-b border-sidebar-border">
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-          <Zap className="w-4 h-4 text-white" />
-        </div>
-        {!collapsed && (
-          <div>
-            <span className="font-bold text-white text-sm">Despachante</span>
-            <span className="font-bold text-primary text-sm">Pro</span>
-          </div>
-        )}
-        <button
-          onClick={onToggle}
-          className={cn(
-            'ml-auto w-5 h-5 text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors',
-            collapsed && 'ml-0 mx-auto'
-          )}
-        >
-          <ChevronRight className={cn('w-4 h-4 transition-transform', collapsed ? '' : 'rotate-180')} />
-        </button>
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-1 scrollbar-thin">
-        {navItems.map(({ icon: Icon, label, path }) => {
-          const active = location.pathname === path || (path !== '/app' && location.pathname.startsWith(path));
-          return (
-            <Link
-              key={path}
-              to={path}
-              className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
-                active
-                  ? 'bg-sidebar-accent text-white'
-                  : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
-              )}
-            >
-              <Icon className="w-4 h-4 flex-shrink-0" />
-              {!collapsed && <span>{label}</span>}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* Portal do Cliente link + Minha Conta */}
-      <div className="px-2 pb-2 space-y-1 border-t border-sidebar-border pt-3">
-        <Link
-          to="/app/minha-conta"
-          className={cn(
-            'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
-            location.pathname === '/app/minha-conta'
-              ? 'bg-sidebar-accent text-white'
-              : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
-          )}
-        >
-          <UserCircle className="w-4 h-4 flex-shrink-0" />
-          {!collapsed && <span>Minha Conta</span>}
-        </Link>
-        <a
-          href="/portal"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-emerald-400/70 hover:bg-emerald-500/10 hover:text-emerald-400 transition-all"
-        >
-          <ExternalLink className="w-4 h-4 flex-shrink-0" />
-          {!collapsed && <span>Portal do Cliente</span>}
-        </a>
-      </div>
-
-      {/* Bottom */}
-      {!collapsed && (
-        <div className="p-4 border-t border-sidebar-border">
-          <p className="text-xs text-sidebar-foreground/40">DespachantesPro v1.0</p>
-        </div>
+    <>
+      {/* Mobile backdrop */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"
+          onClick={onMobileClose}
+        />
       )}
-    </aside>
+
+      <aside className={cn(
+        'flex flex-col h-full bg-sidebar text-sidebar-foreground transition-all duration-300 z-50',
+        'fixed lg:relative inset-y-0 left-0',
+        mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+        collapsed ? 'w-20' : 'w-64'
+      )}>
+        {/* Logo */}
+        <div className="flex items-center gap-3 px-4 py-5 border-b border-sidebar-border h-16">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-highlight flex items-center justify-center flex-shrink-0 shadow-lg shadow-primary/30">
+            <Zap className="w-5 h-5 text-white" />
+          </div>
+          {!collapsed && (
+            <div className="flex-1 min-w-0">
+              <div className="font-bold text-white text-sm leading-tight">
+                Despacha Flow
+              </div>
+              <div className="text-[10px] text-highlight font-semibold tracking-wider uppercase">
+                Pro
+              </div>
+            </div>
+          )}
+          <button
+            onClick={onToggle}
+            className={cn(
+              'hidden lg:flex w-6 h-6 items-center justify-center rounded-md text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors',
+              collapsed && 'mx-auto'
+            )}
+          >
+            <ChevronRight className={cn('w-4 h-4 transition-transform', collapsed ? '' : 'rotate-180')} />
+          </button>
+          {/* Mobile close */}
+          <button
+            onClick={onMobileClose}
+            className="lg:hidden w-6 h-6 flex items-center justify-center text-sidebar-foreground/50 hover:text-sidebar-foreground"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto py-3 px-2 scrollbar-thin">
+          {navGroups.map((group, gi) => (
+            <div key={gi} className="mb-4">
+              {!collapsed && (
+                <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+                  {group.label}
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map(({ icon: Icon, label, path }) => {
+                  const active = isActive(path);
+                  return (
+                    <Link
+                      key={path}
+                      to={path}
+                      onClick={onMobileClose}
+                      className={cn(
+                        'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group',
+                        active
+                          ? 'bg-gradient-to-r from-primary to-primary/90 text-white shadow-md shadow-primary/20'
+                          : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                      )}
+                    >
+                      <Icon className={cn('w-[18px] h-[18px] flex-shrink-0 transition-colors', active ? 'text-white' : 'text-sidebar-foreground/50 group-hover:text-sidebar-foreground')} />
+                      {!collapsed && <span className="truncate">{label}</span>}
+                      {active && !collapsed && (
+                        <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white/80" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* Footer links */}
+        <div className="px-2 pb-3 space-y-0.5 border-t border-sidebar-border pt-3">
+          <Link
+            to="/app/minha-conta"
+            onClick={onMobileClose}
+          className={cn(
+              'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
+              isActive('/app/minha-conta')
+                ? 'bg-sidebar-accent text-white'
+                : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+            )}
+          >
+            <UserCircle className="w-[18px] h-[18px] flex-shrink-0" />
+            {!collapsed && <span>Minha Conta</span>}
+          </Link>
+          <a
+            href="/portal"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-highlight/80 hover:bg-highlight/10 hover:text-highlight transition-all"
+          >
+            <ExternalLink className="w-[18px] h-[18px] flex-shrink-0" />
+            {!collapsed && <span>Portal do Cliente</span>}
+          </a>
+        </div>
+      </aside>
+    </>
   );
 }

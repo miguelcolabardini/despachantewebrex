@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
+    --background: 210 40% 98%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
@@ -14,35 +14,42 @@
     --popover-foreground: 222 47% 11%;
     --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 32% 91%;
+    --secondary: 210 40% 96%;
     --secondary-foreground: 222 47% 11%;
-    --muted: 214 32% 95%;
+    --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
-    --accent: 214 32% 91%;
+    --accent: 210 40% 96%;
     --accent-foreground: 222 47% 11%;
+    --highlight: 189 94% 43%;
+    --highlight-foreground: 0 0% 100%;
+    --brand-dark: 225 64% 33%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
     --border: 214 32% 91%;
     --input: 214 32% 91%;
     --ring: 221 83% 53%;
     --chart-1: 221 83% 53%;
     --chart-2: 142 71% 45%;
-    --chart-3: 197 71% 52%;
-    --chart-4: 43 96% 56%;
+    --chart-3: 189 94% 43%;
+    --chart-4: 38 92% 50%;
     --chart-5: 0 84% 60%;
     --radius: 0.75rem;
     --font-heading: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --sidebar-background: 222 47% 11%;
+    --sidebar-background: 225 64% 18%;
     --sidebar-foreground: 213 31% 91%;
     --sidebar-primary: 221 83% 63%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 47% 18%;
+    --sidebar-accent: 225 64% 25%;
     --sidebar-accent-foreground: 213 31% 91%;
-    --sidebar-border: 222 47% 18%;
-    --sidebar-ring: 221 83% 53%;
+    --sidebar-border: 225 64% 28%;
+    --sidebar-ring: 221 83% 63%;
   }
 
   .dark {
@@ -60,15 +67,22 @@
     --muted-foreground: 215 16% 57%;
     --accent: 222 47% 18%;
     --accent-foreground: 213 31% 91%;
+    --highlight: 189 94% 43%;
+    --highlight-foreground: 0 0% 100%;
+    --brand-dark: 225 64% 33%;
     --destructive: 0 62% 31%;
     --destructive-foreground: 0 0% 98%;
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
     --border: 222 47% 18%;
     --input: 222 47% 18%;
     --ring: 221 83% 63%;
     --chart-1: 221 83% 63%;
     --chart-2: 142 71% 45%;
-    --chart-3: 197 71% 52%;
-    --chart-4: 43 96% 56%;
+    --chart-3: 189 94% 43%;
+    --chart-4: 38 92% 50%;
     --chart-5: 0 84% 60%;
     --sidebar-background: 222 47% 8%;
     --sidebar-foreground: 213 31% 91%;
@@ -81,14 +95,35 @@
   }
 }
 
-
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
 
   body {
-    @apply bg-background text-foreground font-body;
+    @apply bg-background text-foreground font-body antialiased;
+  }
+}
+
+@layer utilities {
+  .shadow-premium {
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px 0 rgb(0 0 0 / 0.03);
+  }
+  .shadow-premium-lg {
+    box-shadow: 0 4px 24px -2px rgb(0 0 0 / 0.06), 0 2px 8px -2px rgb(0 0 0 / 0.04);
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.2);
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.4);
   }
 }

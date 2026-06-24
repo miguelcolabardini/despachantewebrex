@@ -4,17 +4,17 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import StatusBadge from '@/components/shared/StatusBadge';
-import { ResumoItem, MiniKpi, CardSection, AlertRow, EmptyState } from '@/components/dashboard/DashboardCards';
+import DashboardKpi from '@/components/dashboard/DashboardKpi';
+import DashboardCharts from '@/components/dashboard/DashboardCharts';
+import DashboardAlerts from '@/components/dashboard/DashboardAlerts';
 import {
   FileText, Users, CreditCard, TrendingUp, Clock, CheckCircle, Plus,
-  Bell, MessageSquare, Send, AlertTriangle, DollarSign, Target,
-  Sparkles, ArrowRight, UserCheck, Calendar, Zap, TrendingDown,
-  Brain, PenLine, Globe
+  AlertTriangle, DollarSign, FolderOpen, PenLine, ArrowRight
 } from 'lucide-react';
 import { format, parseISO, isAfter, subDays, addDays, differenceInDays, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { calcularPrioridades, calcularInsightsFinanceiros, calcularInsightsExecutivos } from '@/utils/businessRules';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -23,35 +23,25 @@ export default function Dashboard() {
     queryKey: ['processos'],
     queryFn: () => base44.entities.Processo.list('-created_date', 500),
   });
-
   const { data: clientes = [] } = useQuery({
     queryKey: ['clientes'],
     queryFn: () => base44.entities.Cliente.list(),
   });
-
   const { data: cobrancas = [] } = useQuery({
     queryKey: ['cobrancas'],
     queryFn: () => base44.entities.Cobranca.list('-created_date', 500),
   });
-
-  const { data: notificacoes = [] } = useQuery({
-    queryKey: ['historico_notificacoes'],
-    queryFn: () => base44.entities.HistoricoNotificacao.list('-created_date', 500),
-  });
-
   const { data: documentos = [] } = useQuery({
     queryKey: ['documentos_dash'],
     queryFn: () => base44.entities.Documento.list('-created_date', 500),
   });
-
   const { data: assinaturasDash = [] } = useQuery({
     queryKey: ['assinaturas_dash'],
     queryFn: () => base44.entities.AssinaturaDocumento.list('-created_date', 500),
   });
-
-  const { data: acessosPortal = [] } = useQuery({
-    queryKey: ['acessos_portal_dash'],
-    queryFn: () => base44.entities.PortalAcesso.list('-created_date', 500),
+  const { data: tiposServico = [] } = useQuery({
+    queryKey: ['tipos_servico_dash'],
+    queryFn: () => base44.entities.TipoServico.list(),
   });
 
   const hoje = new Date();
@@ -60,423 +50,138 @@ export default function Dashboard() {
   const hojeStr = format(hoje, 'yyyy-MM-dd');
   const inicioMesStr = format(inicioMes, 'yyyy-MM-dd');
   const fimMesStr = format(fimMes, 'yyyy-MM-dd');
-  const semanaPassada = format(subDays(hoje, 7), 'yyyy-MM-dd');
 
-  // ── Resumo do Dia ──
-  const resumo = useMemo(() => {
-    const emAndamento = processos.filter(p => p.status === 'em_andamento').length;
-    const aguardandoDocs = processos.filter(p => p.status === 'aguardando_docs').length;
-    const aguardandoTaxas = processos.filter(p => p.status === 'aguardando_taxas').length;
-    const finalizadosSemana = processos.filter(p => {
-      if (p.status !== 'finalizado') return false;
-      const updated = p.updated_date || p.created_date;
-      return updated >= semanaPassada;
-    }).length;
-    const pendentes = notificacoes.filter(n => n.status_envio === 'pendente').length;
-    return { emAndamento, aguardandoDocs, aguardandoTaxas, finalizadosSemana, pendentes };
-  }, [processos, notificacoes, semanaPassada]);
+  const hora = hoje.getHours();
+  const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+  const nomeUsuario = user?.full_name?.split(' ')[0] || 'Despachante';
 
-  // ── Prioridades do Dia ──
-  const prioridades = useMemo(() => {
-    const seteDiasAtras = subDays(hoje, 7);
-    const processosParados = processos.filter(p => {
-      if (['finalizado', 'cancelado'].includes(p.status)) return false;
-      const updated = p.updated_date || p.created_date;
-      return updated < format(seteDiasAtras, "yyyy-MM-dd'T'HH:mm:ss");
-    });
-
-    const processosVencendo = processos.filter(p => {
-      if (!p.prazo_estimado || ['finalizado', 'cancelado'].includes(p.status)) return false;
-      const prazo = parseISO(p.prazo_estimado);
-      return isAfter(addDays(hoje, 7), prazo) && isAfter(prazo, hoje);
-    });
-
-    const processosVencidos = processos.filter(p => {
-      if (!p.prazo_estimado || ['finalizado', 'cancelado'].includes(p.status)) return false;
-      return isAfter(hoje, parseISO(p.prazo_estimado));
-    });
-
-    const cobrancasPendentes = cobrancas.filter(c => c.status === 'pendente' || c.status === 'vencido');
-
-    return { parados: processosParados, vencendo: processosVencendo, vencidos: processosVencidos, cobrancasPendentes };
-  }, [processos, cobrancas, hoje]);
-
-  // ── Financeiro Inteligente ──
-  const financeiro = useMemo(() => {
+  // ── KPIs ──
+  const kpis = useMemo(() => {
+    const ativos = processos.filter(p => !['finalizado', 'cancelado'].includes(p.status)).length;
+    const finalizados = processos.filter(p => p.status === 'finalizado').length;
+    const clientesAtivos = clientes.filter(c => c.ativo !== false).length;
     const recebidoMes = cobrancas
       .filter(c => c.status === 'pago' && c.data_pagamento >= inicioMesStr && c.data_pagamento <= fimMesStr)
       .reduce((acc, c) => acc + (c.valor || 0), 0);
 
-    const pendente = cobrancas
-      .filter(c => c.status === 'pendente' || c.status === 'vencido')
-      .reduce((acc, c) => acc + (c.valor || 0), 0);
+    const pendencias = processos.filter(p => p.status === 'aguardando_docs' || p.status === 'aguardando_taxas').length;
+    const docsPendentes = documentos.filter(d => d.status === 'pendente' || !d.status).length;
+    const assinaturasPendentes = assinaturasDash.filter(a => a.status === 'pendente' || a.status === 'visualizado').length;
+    const cobrancasVencidas = cobrancas.filter(c => c.status === 'vencido').length;
 
-    const inadimplentesIds = new Set(
-      cobrancas.filter(c => c.status === 'vencido').map(c => c.cliente_id).filter(Boolean)
-    );
+    return { ativos, finalizados, clientesAtivos, recebidoMes, pendencias, docsPendentes, assinaturasPendentes, cobrancasVencidas };
+  }, [processos, clientes, cobrancas, documentos, assinaturasDash, inicioMesStr, fimMesStr]);
 
-    const ate30dias = format(addDays(hoje, 30), 'yyyy-MM-dd');
-    const previsao = cobrancas
-      .filter(c => c.status === 'pendente' && c.vencimento && c.vencimento <= ate30dias)
-      .reduce((acc, c) => acc + (c.valor || 0), 0);
-
-    return { recebidoMes, pendente, inadimplentes: inadimplentesIds.size, previsao };
-  }, [cobrancas, inicioMesStr, fimMesStr, hoje]);
-
-  // ── Comunicação ──
-  const comunicacao = useMemo(() => {
-    const enviadasHoje = notificacoes.filter(n => {
-      const data = n.data_envio || n.created_date;
-      return data && data.startsWith(hojeStr);
+  // ── Alertas ──
+  const alertas = useMemo(() => {
+    const vencendo = processos.filter(p => {
+      if (!p.prazo_estimado || ['finalizado', 'cancelado'].includes(p.status)) return false;
+      const prazo = parseISO(p.prazo_estimado);
+      return isAfter(addDays(hoje, 7), prazo) && isAfter(prazo, hoje);
     }).length;
-
-    const pendentes = notificacoes.filter(n => n.status_envio === 'pendente').length;
-
-    const contagem = {};
-    notificacoes.forEach(n => {
-      if (n.cliente_id) contagem[n.cliente_id] = (contagem[n.cliente_id] || 0) + 1;
-    });
-    const topClientes = Object.entries(contagem)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([id, count]) => ({ nome: clientes.find(c => c.id === id)?.nome || '—', count }));
-
-    const ultima = [...notificacoes].sort((a, b) =>
-      (b.data_envio || b.created_date || '').localeCompare(a.data_envio || a.created_date || '')
-    )[0];
-
-    return { enviadasHoje, pendentes, topClientes, ultima, total: notificacoes.length };
-  }, [notificacoes, hojeStr, clientes]);
-
-  // ── Desempenho ──
-  const desempenho = useMemo(() => {
-    const ativos = processos.filter(p => !['finalizado', 'cancelado'].includes(p.status)).length;
-    const concluidosMes = processos.filter(p => {
-      if (p.status !== 'finalizado') return false;
-      const updated = p.updated_date || p.created_date;
-      return updated >= inicioMesStr && updated <= fimMesStr;
-    }).length;
-
-    const totalMes = processos.filter(p => {
-      const created = p.created_date;
-      return created >= inicioMesStr && created <= fimMesStr;
-    }).length;
-
-    const taxaConclusao = totalMes > 0 ? Math.round((concluidosMes / totalMes) * 100) : 0;
-
-    const finalizados = processos.filter(p => p.status === 'finalizado' && p.historico?.length);
-    let tempoMedio = 0;
-    if (finalizados.length > 0) {
-      let totalDias = 0;
-      finalizados.forEach(p => {
-        const inicio = p.created_date ? parseISO(p.created_date) : null;
-        const fimEntry = [...(p.historico || [])].reverse().find(h => h.status_novo === 'finalizado');
-        const fim = fimEntry?.data ? parseISO(fimEntry.data) : (p.updated_date ? parseISO(p.updated_date) : null);
-        if (inicio && fim) totalDias += differenceInDays(fim, inicio);
-      });
-      tempoMedio = Math.round(totalDias / finalizados.length);
-    }
-
-    return { ativos, concluidosMes, taxaConclusao, tempoMedio };
-  }, [processos, inicioMesStr, fimMesStr]);
-
-  // ── Documentos ──
-  const docsStats = useMemo(() => {
-    const pendentes = documentos.filter(d => d.status === 'pendente' || !d.status).length;
-    const enviados = documentos.filter(d => d.status === 'enviado').length;
-    const aprovados = documentos.filter(d => d.status === 'aprovado').length;
-    const rejeitados = documentos.filter(d => d.status === 'rejeitado').length;
-    return { pendentes, enviados, aprovados, rejeitados, total: documentos.length };
-  }, [documentos]);
-
-  // ── Assinaturas ──
-  const assinaturasStats = useMemo(() => {
-    const pendentes = assinaturasDash.filter(a => a.status === 'pendente' || a.status === 'visualizado').length;
-    const assinadas = assinaturasDash.filter(a => a.status === 'assinado').length;
-    const recusadas = assinaturasDash.filter(a => a.status === 'recusado').length;
-    return { pendentes, assinadas, recusadas, total: assinaturasDash.length };
-  }, [assinaturasDash]);
-
-  // ── Portal do Cliente ──
-  const portalStats = useMemo(() => {
-    const clientesAtivos = new Set(acessosPortal.filter(a => a.cliente_id).map(a => a.cliente_id)).size;
-    const acessos24h = acessosPortal.filter(a => {
-      const data = a.data_acesso || a.created_date;
-      return data && data >= format(subDays(hoje, 1), "yyyy-MM-dd'T'HH:mm:ss");
-    }).length;
-    const docsEnviadosHoje = documentos.filter(d => {
-      const data = d.enviado_em || d.created_date;
-      return data && data.startsWith(hojeStr);
-    }).length;
-    const assinaturasHoje = assinaturasDash.filter(a => {
-      if (a.status !== 'assinado') return false;
-      const data = a.assinado_em || a.created_date;
-      return data && data.startsWith(hojeStr);
-    }).length;
-    return { clientesAtivos, acessos24h, docsEnviadosHoje, assinaturasHoje };
-  }, [acessosPortal, documentos, assinaturasDash, hoje, hojeStr]);
-
-  // ── Insights Automáticos ──
-  const insights = useMemo(() => {
-    const lista = [];
-    if (resumo.emAndamento > 0) lista.push(`Você possui ${resumo.emAndamento} processo${resumo.emAndamento > 1 ? 's' : ''} em andamento.`);
-    if (resumo.aguardandoDocs > 0) lista.push(`${resumo.aguardandoDocs} processo${resumo.aguardandoDocs > 1 ? 's' : ''} aguardando documentos.`);
-    if (resumo.aguardandoTaxas > 0) lista.push(`${resumo.aguardandoTaxas} processo${resumo.aguardandoTaxas > 1 ? 's' : ''} aguardando taxas.`);
-    if (prioridades.parados.length > 0) lista.push(`${prioridades.parados.length} processo${prioridades.parados.length > 1 ? 's' : ''} sem atualização há mais de 7 dias.`);
-    if (prioridades.cobrancasPendentes.length > 0) lista.push(`${prioridades.cobrancasPendentes.length} cobrança${prioridades.cobrancasPendentes.length > 1 ? 's' : ''} pendente${prioridades.cobrancasPendentes.length > 1 ? 's' : ''} aguardando pagamento.`);
-    if (financeiro.inadimplentes > 0) lista.push(`${financeiro.inadimplentes} cliente${financeiro.inadimplentes > 1 ? 's' : ''} inadimplente${financeiro.inadimplentes > 1 ? 's' : ''}.`);
-    if (resumo.pendentes > 0) lista.push(`${resumo.pendentes} notificação${resumo.pendentes > 1 ? 'ões' : ''} WhatsApp pendente${resumo.pendentes > 1 ? 's' : ''} de envio.`);
-    if (comunicacao.enviadasHoje > 0) lista.push(`${comunicacao.enviadasHoje} notificação${comunicacao.enviadasHoje > 1 ? 'ões' : ''} enviada${comunicacao.enviadasHoje > 1 ? 's' : ''} hoje.`);
-    if (prioridades.vencidos.length > 0) lista.push(`${prioridades.vencidos.length} processo${prioridades.vencidos.length > 1 ? 's' : ''} com prazo vencido.`);
-    if (resumo.finalizadosSemana > 0) lista.push(`${resumo.finalizadosSemana} processo${resumo.finalizadosSemana > 1 ? 's' : ''} finalizado${resumo.finalizadosSemana > 1 ? 's' : ''} esta semana. ✅`);
-    if (docsStats.pendentes > 0) lista.push(`${docsStats.pendentes} documento${docsStats.pendentes > 1 ? 's' : ''} pendente${docsStats.pendentes > 1 ? 's' : ''} aguardando envio.`);
-    if (docsStats.rejeitados > 0) lista.push(`${docsStats.rejeitados} documento${docsStats.rejeitados > 1 ? 's' : ''} rejeitado${docsStats.rejeitados > 1 ? 's' : ''} — atenção necessária.`);
-    if (docsStats.enviados > 0) lista.push(`${docsStats.enviados} documento${docsStats.enviados > 1 ? 's' : ''} enviado${docsStats.enviados > 1 ? 's' : ''} aguardando aprovação.`);
-    if (assinaturasStats.pendentes > 0) lista.push(`${assinaturasStats.pendentes} assinatura${assinaturasStats.pendentes > 1 ? 's' : ''} pendente${assinaturasStats.pendentes > 1 ? 's' : ''}. ✍`);
-    if (assinaturasStats.recusadas > 0) lista.push(`${assinaturasStats.recusadas} assinatura${assinaturasStats.recusadas > 1 ? 's' : ''} recusada${assinaturasStats.recusadas > 1 ? 's' : ''}.`);
-    if (lista.length === 0) lista.push('Tudo em ordem! Nenhum alerta pendente no momento. 🎉');
-    return lista;
-  }, [resumo, prioridades, financeiro, comunicacao]);
+    const docsRejeitados = documentos.filter(d => d.status === 'rejeitado').length;
+    return { vencendo, docsRejeitados };
+  }, [processos, documentos, hoje]);
 
   function getClienteNome(id) {
     return clientes.find(c => c.id === id)?.nome || '—';
   }
 
-  const nomeUsuario = user?.full_name?.split(' ')[0] || 'Despachante';
-
-  // ── Insights baseados em regras de negócio (sem IA, zero créditos) ──
-  const insightsExecutivos = useMemo(() => {
-    if (!processos.length && !cobrancas.length) return [{ insight: 'Tudo em ordem! 🎉' }];
-    return calcularInsightsExecutivos({ processos, cobrancas, notificacoes, documentos, assinaturas: assinaturasDash });
-  }, [processos, cobrancas, notificacoes, documentos, assinaturasDash]);
-
-  const prioridadesRanking = useMemo(() => {
-    if (!processos.length) return [];
-    return calcularPrioridades({ processos, cobrancas, documentos, clientes });
-  }, [processos, cobrancas, documentos, clientes]);
-
-  const insightsFinanceiros = useMemo(() => {
-    if (!cobrancas.length) return [];
-    return calcularInsightsFinanceiros({ cobrancas, clientes });
-  }, [cobrancas, clientes]);
-
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      {/* ── CABEÇALHO ── */}
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto animate-fade-in">
+      {/* ── HEADER ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-wide">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
             {format(hoje, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })}
           </p>
-          <h1 className="text-2xl font-bold text-foreground mt-0.5">Bom dia, {nomeUsuario}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{saudacao}, {nomeUsuario} 👋</h1>
+          <p className="text-sm text-muted-foreground mt-1">Resumo operacional do escritório</p>
         </div>
         <Link to="/app/processos/novo">
-          <Button className="gap-2"><Plus className="w-4 h-4" /> Novo Processo</Button>
+          <Button className="gap-2 shadow-md shadow-primary/20"><Plus className="w-4 h-4" /> Novo Processo</Button>
         </Link>
       </div>
 
-      {/* ── INSIGHTS OPERACIONAIS (regras de negócio, sem IA) ── */}
-      <div className="bg-gradient-to-r from-purple-500/5 to-purple-500/10 rounded-xl border border-purple-200 p-5 mb-6">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-full bg-purple-500 flex items-center justify-center">
-              <Brain className="w-3.5 h-3.5 text-white" />
-            </div>
-            <h2 className="text-sm font-bold text-foreground">🧠 O que merece sua atenção hoje</h2>
-          </div>
-          <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Sem créditos</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {insightsExecutivos.map((item, i) => (
-            <div key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-              <span className="text-purple-500 mt-1 flex-shrink-0">•</span>
-              <span>{item.insight}</span>
-            </div>
-          ))}
-        </div>
+      {/* ── KPIs LINHA 1 ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
+        <DashboardKpi icon={FileText} label="Processos Ativos" value={kpis.ativos} color="primary" />
+        <DashboardKpi icon={CheckCircle} label="Finalizados" value={kpis.finalizados} color="success" />
+        <DashboardKpi icon={Users} label="Clientes Ativos" value={kpis.clientesAtivos} color="highlight" />
+        <DashboardKpi
+          icon={DollarSign}
+          label="Receita do Mês"
+          value={`R$ ${kpis.recebidoMes.toLocaleString('pt-BR', { minimumFractionDigits: 0 })}`}
+          color="success"
+        />
       </div>
 
-      {/* ── RESUMO DO DIA ── */}
-      <div className="bg-card rounded-xl border border-border shadow-sm p-5 mb-6">
-        <h2 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-primary" /> Resumo do Dia
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          <ResumoItem icon={FileText} label="Em andamento" value={resumo.emAndamento} color="blue" />
-          <ResumoItem icon={FileText} label="Aguardando docs" value={resumo.aguardandoDocs} color="yellow" />
-          <ResumoItem icon={DollarSign} label="Aguardando taxas" value={resumo.aguardandoTaxas} color="orange" />
-          <ResumoItem icon={CheckCircle} label="Finalizados (semana)" value={resumo.finalizadosSemana} color="green" />
-          <ResumoItem icon={Bell} label="Notif. pendentes" value={resumo.pendentes} color="purple" />
-        </div>
+      {/* ── KPIs LINHA 2 ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <DashboardKpi icon={Clock} label="Pendências" value={kpis.pendencias} sub="Aguardando docs/taxas" color="warning" />
+        <DashboardKpi icon={FolderOpen} label="Docs Pendentes" value={kpis.docsPendentes} color="warning" />
+        <DashboardKpi icon={PenLine} label="Assinaturas Pendentes" value={kpis.assinaturasPendentes} color="purple" />
+        <DashboardKpi icon={CreditCard} label="Cobranças Vencidas" value={kpis.cobrancasVencidas} color="danger" />
       </div>
 
-      {/* ── CARDS PRINCIPAIS ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* 🔥 Prioridades (regras de negócio, sem IA) */}
-        <CardSection
-          icon={Zap} iconColor="text-orange-500" iconBg="bg-orange-100"
-          title="🔥 Prioridades do Dia"
-        >
-          {prioridadesRanking.length > 0 ? (
-            <div className="space-y-2">
-              {prioridadesRanking.map((p, i) => (
-                <div key={i} className={`p-2.5 rounded-lg border text-sm ${
-                  p.urgencia === 'alta' ? 'bg-red-50 border-red-200 text-red-800' :
-                  p.urgencia === 'media' ? 'bg-orange-50 border-orange-200 text-orange-800' :
-                  'bg-blue-50 border-blue-200 text-blue-800'
-                }`}>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold bg-white/50 px-1.5 py-0.5 rounded">
-                      {i + 1}º
-                    </span>
-                    <span className="font-medium text-xs">{p.prioridade}</span>
-                    {p.urgencia === 'alta' && <span className="ml-auto text-[10px] bg-red-200 text-red-700 px-1.5 py-0.5 rounded-full font-bold">URGENTE</span>}
-                  </div>
-                  {p.motivo && <p className="text-[11px] mt-1 opacity-70">{p.motivo}</p>}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <EmptyState icon={CheckCircle} text="Nenhuma prioridade pendente. Tudo sob controle!" />
-          )}
-        </CardSection>
+      {/* ── GRÁFICOS ── */}
+      <div className="mb-6">
+        <DashboardCharts
+          processos={processos}
+          cobrancas={cobrancas}
+          clientes={clientes}
+          tiposServico={tiposServico}
+        />
+      </div>
 
-        {/* 📈 Insights Financeiros (regras de negócio, sem IA) */}
-        <CardSection icon={Brain} iconColor="text-emerald-600" iconBg="bg-emerald-100" title="📈 Insights Financeiros">
-          {insightsFinanceiros.length > 0 ? (
-            <div className="space-y-2">
-              {insightsFinanceiros.map((item, i) => (
-                <div key={i} className="flex items-start gap-2 text-sm text-foreground/80 p-2 rounded-lg bg-emerald-50/50">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
-                  <span>{item.insight}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">Nenhuma cobrança registrada ainda.</p>
-          )}
-        </CardSection>
-
-        {/* Financeiro */}
-        <CardSection icon={TrendingUp} iconColor="text-green-600" iconBg="bg-green-100" title="Financeiro Inteligente">
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <MiniKpi label="Recebido no mês" value={`R$ ${financeiro.recebidoMes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} color="green" />
-            <MiniKpi label="Pendente" value={`R$ ${financeiro.pendente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} color="orange" />
-            <MiniKpi label="Previsão 30 dias" value={`R$ ${financeiro.previsao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} color="blue" />
-            <MiniKpi label="Inadimplentes" value={financeiro.inadimplentes} color="red" suffix=" clientes" />
-          </div>
-          <Link to="/app/financeiro" className="text-xs text-primary hover:underline flex items-center gap-1">
-            Ver financeiro <ArrowRight className="w-3 h-3" />
-          </Link>
-        </CardSection>
-
-        {/* Comunicação */}
-        <CardSection icon={MessageSquare} iconColor="text-blue-600" iconBg="bg-blue-100" title="Comunicação">
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <MiniKpi label="Enviadas hoje" value={comunicacao.enviadasHoje} color="blue" />
-            <MiniKpi label="Pendentes" value={comunicacao.pendentes} color="yellow" />
-            <MiniKpi label="Total" value={comunicacao.total} color="purple" suffix=" notificações" />
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Último envio</p>
-              <p className="text-sm font-bold text-foreground truncate">
-                {comunicacao.ultima ? getClienteNome(comunicacao.ultima.cliente_id) : '—'}
-              </p>
-            </div>
-          </div>
-          {comunicacao.topClientes.length > 0 && (
-            <div className="mb-3">
-              <p className="text-xs text-muted-foreground mb-1">Mais notificados:</p>
-              {comunicacao.topClientes.map((tc, i) => (
-                <span key={i} className="text-xs text-foreground/70">
-                  {tc.nome} ({tc.count}){i < comunicacao.topClientes.length - 1 ? ', ' : ''}
-                </span>
-              ))}
-            </div>
-          )}
-          <Link to="/app/notificacoes" className="text-xs text-primary hover:underline flex items-center gap-1">
-            Ver notificações <ArrowRight className="w-3 h-3" />
-          </Link>
-        </CardSection>
-
-        {/* Documentos */}
-        <CardSection icon={FileText} iconColor="text-amber-600" iconBg="bg-amber-100" title="📁 Documentos">
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <MiniKpi label="Pendentes" value={docsStats.pendentes} color="yellow" />
-            <MiniKpi label="Enviados" value={docsStats.enviados} color="blue" />
-            <MiniKpi label="Aprovados" value={docsStats.aprovados} color="green" />
-            <MiniKpi label="Rejeitados" value={docsStats.rejeitados} color="red" />
-          </div>
-          <Link to="/app/documentos" className="text-xs text-primary hover:underline flex items-center gap-1">
-            Ver documentos <ArrowRight className="w-3 h-3" />
-          </Link>
-        </CardSection>
-
-        {/* Assinaturas */}
-        <CardSection icon={PenLine} iconColor="text-purple-600" iconBg="bg-purple-100" title="✍ Assinaturas">
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <MiniKpi label="Pendentes" value={assinaturasStats.pendentes} color="purple" />
-            <MiniKpi label="Assinadas" value={assinaturasStats.assinadas} color="green" />
-            <MiniKpi label="Recusadas" value={assinaturasStats.recusadas} color="red" />
-            <MiniKpi label="Total" value={assinaturasStats.total} color="blue" />
-          </div>
-        </CardSection>
-
-        {/* 🌐 Portal do Cliente */}
-        <CardSection icon={Globe} iconColor="text-cyan-600" iconBg="bg-cyan-100" title="🌐 Portal do Cliente">
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <MiniKpi label="Clientes ativos" value={portalStats.clientesAtivos} color="cyan" />
-            <MiniKpi label="Acessos 24h" value={portalStats.acessos24h} color="blue" />
-            <MiniKpi label="Docs enviados hoje" value={portalStats.docsEnviadosHoje} color="green" />
-            <MiniKpi label="Assinaturas hoje" value={portalStats.assinaturasHoje} color="purple" />
-          </div>
-          <Link to="/app/portal" className="text-xs text-primary hover:underline flex items-center gap-1">
-            Ver central do portal <ArrowRight className="w-3 h-3" />
-          </Link>
-        </CardSection>
-
-        {/* Desempenho */}
-        <CardSection icon={Target} iconColor="text-purple-600" iconBg="bg-purple-100" title="Desempenho">
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <MiniKpi label="Processos ativos" value={desempenho.ativos} color="blue" />
-            <MiniKpi label="Concluídos no mês" value={desempenho.concluidosMes} color="green" />
-            <MiniKpi label="Taxa de conclusão" value={`${desempenho.taxaConclusao}%`} color="purple" />
-            <MiniKpi label="Tempo médio" value={desempenho.tempoMedio} color="yellow" suffix=" dias" />
-          </div>
-        </CardSection>
+      {/* ── CENTRAL DE ALERTAS ── */}
+      <div className="mb-6">
+        <DashboardAlerts
+          vencendo={alertas.vencendo}
+          docsRejeitados={alertas.docsRejeitados}
+          assinaturasPendentes={kpis.assinaturasPendentes}
+          cobrancasVencidas={kpis.cobrancasVencidas}
+        />
       </div>
 
       {/* ── PROCESSOS RECENTES ── */}
-      <div className="bg-card rounded-xl border border-border shadow-sm mb-6">
+      <Card className="shadow-premium overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-primary" />
-            <h2 className="text-sm font-semibold">Processos Recentes</h2>
+            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+              <FileText className="w-4 h-4 text-primary" />
+            </div>
+            <h3 className="text-sm font-semibold text-foreground">Processos Recentes</h3>
           </div>
           <Link to="/app/processos">
-            <Button variant="ghost" size="sm" className="text-primary text-xs">Ver todos</Button>
+            <Button variant="ghost" size="sm" className="text-primary text-xs gap-1">
+              Ver todos <ArrowRight className="w-3 h-3" />
+            </Button>
           </Link>
         </div>
         <div className="divide-y divide-border">
           {processos.length === 0 ? (
-            <div className="py-12 text-center text-muted-foreground text-sm">
-              Nenhum processo cadastrado.{' '}
-              <Link to="/app/processos/novo" className="text-primary underline">Criar primeiro processo</Link>
+            <div className="py-12 text-center">
+              <p className="text-sm text-muted-foreground mb-2">Nenhum processo cadastrado ainda.</p>
+              <Link to="/app/processos/novo" className="text-sm text-primary hover:underline font-medium">
+                Criar primeiro processo
+              </Link>
             </div>
           ) : (
             processos.slice(0, 6).map(p => (
               <Link key={p.id} to={`/app/processos/${p.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/40 transition-colors">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                   <FileText className="w-4 h-4 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">
                     #{p.numero || (p.id || '').slice(-6).toUpperCase()}
                   </p>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Users className="w-3 h-3" />
+                  <p className="text-xs text-muted-foreground flex items-center gap-1 truncate">
+                    <Users className="w-3 h-3 flex-shrink-0" />
                     {getClienteNome(p.cliente_id)}
                     {p.prazo_estimado && (
-                      <span className="ml-2 flex items-center gap-1">
+                      <span className="ml-2 flex items-center gap-1 flex-shrink-0">
                         <Clock className="w-3 h-3" />
                         {format(parseISO(p.prazo_estimado), 'dd/MM/yyyy')}
                       </span>
@@ -488,21 +193,7 @@ export default function Dashboard() {
             ))
           )}
         </div>
-      </div>
-
-      {/* ── ASSISTENTE CONVERSACIONAL (EM BREVE) ── */}
-      <div className="bg-card rounded-xl border border-dashed border-purple-200 shadow-sm p-6 text-center">
-        <div className="flex items-center justify-center gap-3 mb-2">
-          <div className="w-9 h-9 rounded-full bg-purple-100 flex items-center justify-center">
-            <Zap className="w-5 h-5 text-purple-500" />
-          </div>
-          <p className="text-sm font-semibold text-foreground">🤖 Assistente Conversacional</p>
-          <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">Em breve</span>
-        </div>
-        <p className="text-xs text-muted-foreground max-w-md mx-auto">
-          Faça perguntas sobre seus processos, clientes e finanças. Ex: "Quais processos estão atrasados?", "Quem está inadimplente?", "Resuma o processo PROC-145."
-        </p>
-      </div>
+      </Card>
     </div>
   );
 }
