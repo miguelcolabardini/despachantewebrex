@@ -15,7 +15,10 @@
       "enum": [
         "mensagem",
         "followup",
-        "resumo"
+        "resumo",
+        "priorizacao",
+        "insight_financeiro",
+        "insight_executivo"
       ],
       "description": "Tipo de conte\u00fado em cache"
     },
