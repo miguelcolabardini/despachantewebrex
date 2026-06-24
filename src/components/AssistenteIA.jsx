@@ -7,7 +7,6 @@ import ReactMarkdown from 'react-markdown';
 const SUGESTOES = [
   'Quais processos estão atrasados?',
   'Quanto recebi este mês?',
-  'Quais leads devo contatar hoje?',
   'Quais documentos aguardam aprovação?',
   'Quais assinaturas estão pendentes?',
   'Quem acessou o portal hoje?',
@@ -114,7 +113,7 @@ export default function AssistenteIA() {
                   </div>
                   <h3 className="text-sm font-bold text-foreground mb-1">Olá! Sou seu assistente IA</h3>
                   <p className="text-xs text-muted-foreground mb-5 max-w-xs mx-auto">
-                    Posso responder sobre processos, clientes, financeiro, leads, documentos, assinaturas e portal. Tudo baseado nos dados reais do sistema.
+                    Posso responder sobre processos, clientes, financeiro, documentos, assinaturas e portal. Tudo baseado nos dados reais do sistema.
                   </p>
                   <div className="space-y-2 text-left">
                     <p className="text-xs font-semibold text-muted-foreground px-1">Sugestões:</p>
