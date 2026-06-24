@@ -1,0 +1,71 @@
+{
+  "name": "IntegracaoConfig",
+  "type": "object",
+  "properties": {
+    "integration_type": {
+      "type": "string",
+      "enum": [
+        "googledocs",
+        "googlesheets",
+        "airtable",
+        "one_drive"
+      ],
+      "description": "Tipo da integra\u00e7\u00e3o"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se a integra\u00e7\u00e3o est\u00e1 ativa"
+    },
+    "config": {
+      "type": "string",
+      "description": "JSON string com configura\u00e7\u00f5es espec\u00edficas (spreadsheet_id, base_id, pasta_id, etc.)"
+    },
+    "frequencia_sincronizacao": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "diaria",
+        "semanal",
+        "mensal"
+      ],
+      "default": "manual"
+    },
+    "ultima_sincronizacao": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "total_operacoes": {
+      "type": "number",
+      "default": 0
+    },
+    "ultimo_erro": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "integration_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -18,6 +18,8 @@ import Relatorios from '@/pages/Relatorios';
 import Configuracoes from '@/pages/Configuracoes';
 import CentralNotificacoes from '@/pages/CentralNotificacoes';
 import CentralPortal from '@/pages/CentralPortal';
+import Integracoes from '@/pages/Integracoes';
+import CentralAutomacoes from '@/pages/CentralAutomacoes';
 import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
 import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
@@ -76,6 +78,8 @@ const AuthenticatedApp = () => {
         <Route path="relatorios" element={<Relatorios />} />
         <Route path="configuracoes" element={<Configuracoes />} />
         <Route path="notificacoes" element={<CentralNotificacoes />} />
+        <Route path="integracoes" element={<Integracoes />} />
+        <Route path="automacoes" element={<CentralAutomacoes />} />
         <Route path="portal" element={<CentralPortal />} />
       </Route>
 

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
   Settings, ChevronRight, Zap, BarChart3,
   ClipboardList, CalendarDays, FolderOpen, Search, Bell,
-  ExternalLink, Globe
+  ExternalLink, Globe, Plug
 } from 'lucide-react';
 
 const navItems = [
@@ -20,6 +20,8 @@ const navItems = [
   { icon: BarChart3, label: 'Relatórios', path: '/app/relatorios' },
   { icon: Bell, label: 'Notificações', path: '/app/notificacoes' },
   { icon: Globe, label: 'Portal', path: '/app/portal' },
+  { icon: Plug, label: 'Integrações', path: '/app/integracoes' },
+  { icon: Zap, label: 'Automações', path: '/app/automacoes' },
   { icon: Settings, label: 'Configurações', path: '/app/configuracoes' },
 ];
 

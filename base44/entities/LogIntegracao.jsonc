@@ -1,0 +1,61 @@
+{
+  "name": "LogIntegracao",
+  "type": "object",
+  "properties": {
+    "integration_type": {
+      "type": "string",
+      "description": "Tipo da integra\u00e7\u00e3o (googledocs, googlesheets, airtable, one_drive)"
+    },
+    "acao": {
+      "type": "string",
+      "description": "A\u00e7\u00e3o realizada (ex: gerar_documento, sincronizar_sheets, exportar_airtable, upload_onedrive)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "sucesso",
+        "erro",
+        "aviso"
+      ],
+      "default": "sucesso"
+    },
+    "detalhes": {
+      "type": "string",
+      "description": "Detalhes ou mensagem de erro"
+    },
+    "entidade": {
+      "type": "string",
+      "description": "Entidade afetada (Processo, Cliente, Cobranca, etc.)"
+    },
+    "registro_id": {
+      "type": "string",
+      "description": "ID do registro afetado"
+    },
+    "data_evento": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "integration_type",
+    "acao"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
