@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import StatusBadge from '@/components/shared/StatusBadge';
+import NotificarCliente from '@/components/processos/NotificarCliente';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -103,6 +104,12 @@ export default function ProcessoDetalhe() {
             <div className="flex items-center gap-2 mt-2 flex-wrap">
               <StatusBadge status={processo.status} />
               {tipoServico && <span className="text-sm text-muted-foreground">• {tipoServico.nome}</span>}
+              <NotificarCliente
+                processo={processo}
+                cliente={cliente}
+                veiculo={veiculo}
+                tipoServico={tipoServico}
+              />
             </div>
           </div>
           <div className="text-right">

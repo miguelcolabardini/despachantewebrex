@@ -1,0 +1,46 @@
+{
+  "name": "HistoricoNotificacao",
+  "type": "object",
+  "properties": {
+    "processo_id": {
+      "type": "string"
+    },
+    "cliente_id": {
+      "type": "string"
+    },
+    "status_processo": {
+      "type": "string"
+    },
+    "mensagem_enviada": {
+      "type": "string"
+    },
+    "modo_envio": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "assisted"
+      ]
+    },
+    "status_envio": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "aberto",
+        "enviado",
+        "cancelado"
+      ],
+      "default": "pendente"
+    },
+    "data_envio": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "enviado_por": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "processo_id",
+    "cliente_id"
+  ]
+}

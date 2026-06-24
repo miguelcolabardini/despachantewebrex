@@ -6,9 +6,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, MessageSquare, Copy, Check } from 'lucide-react';
+import { Plus, Pencil, Trash2, MessageSquare, Copy, Check, Eye, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { replaceVariables, STATUS_LABELS } from '@/utils/whatsappHelpers';
 
 const CATEGORIAS = [
   { value: 'cobranca', label: '💰 Cobrança', color: 'bg-orange-100 text-orange-700' },
@@ -18,25 +20,44 @@ const CATEGORIAS = [
   { value: 'outro', label: '💬 Outro', color: 'bg-gray-100 text-gray-700' },
 ];
 
+const STATUS_GATILHOS = [
+  { value: '', label: 'Todos (sem gatilho específico)' },
+  ...Object.entries(STATUS_LABELS).map(([v, l]) => ({ value: v, label: l })),
+];
+
 const VARIAVEIS = [
   { var: '{nome_cliente}', desc: 'Nome do cliente' },
-  { var: '{placa}', desc: 'Placa do veículo' },
-  { var: '{servico}', desc: 'Tipo de serviço' },
-  { var: '{valor}', desc: 'Valor da cobrança' },
-  { var: '{vencimento}', desc: 'Data de vencimento' },
-  { var: '{status}', desc: 'Status do processo' },
+  { var: '{telefone}', desc: 'Telefone do cliente' },
   { var: '{numero_processo}', desc: 'Número do processo' },
+  { var: '{tipo_processo}', desc: 'Tipo de serviço' },
+  { var: '{status}', desc: 'Status do processo' },
+  { var: '{placa}', desc: 'Placa do veículo' },
+  { var: '{veiculo}', desc: 'Marca, modelo e ano' },
+  { var: '{despachante}', desc: 'Nome do despachante' },
+  { var: '{data_atual}', desc: 'Data de hoje' },
 ];
+
+const PREVIEW_DATA = {
+  nome_cliente: 'João Silva',
+  telefone: '(11) 99999-0000',
+  numero_processo: 'PROC-2026-001',
+  tipo_processo: 'Transferência de Veículo',
+  status: 'Em Andamento',
+  placa: 'ABC-1234',
+  veiculo: 'Toyota Corolla 2024',
+  despachante: 'DespachanteWebrex',
+  data_atual: new Date().toLocaleDateString('pt-BR'),
+};
 
 const MODELOS_PADRAO = [
-  { nome: 'Cobrança Pendente', categoria: 'cobranca', mensagem: 'Olá {nome_cliente}! 👋\n\nPassando para lembrar que há uma cobrança pendente referente ao serviço de *{servico}* (placa {placa}).\n\n💰 *Valor:* R$ {valor}\n📅 *Vencimento:* {vencimento}\n\nQualquer dúvida, estamos à disposição! 😊' },
-  { nome: 'Processo em Andamento', categoria: 'status', mensagem: 'Olá {nome_cliente}! 📋\n\nSeu processo *#{numero_processo}* referente à *{servico}* (placa {placa}) está em andamento.\n\nAssim que houver novidades, entraremos em contato. 😊' },
-  { nome: 'Processo Finalizado', categoria: 'status', mensagem: 'Olá {nome_cliente}! 🎉\n\nTemos uma ótima notícia! Seu processo *#{numero_processo}* de *{servico}* foi *finalizado* com sucesso!\n\nPlaca: {placa}\n\nFoi um prazer atendê-lo! ⭐' },
-  { nome: 'Aguardando Documentos', categoria: 'documentos', mensagem: 'Olá {nome_cliente}! 📄\n\nSeu processo de *{servico}* (placa {placa}) está aguardando documentação.\n\nPor favor, entre em contato para verificar os documentos necessários. Assim que recebermos, daremos continuidade ao seu processo! 😊' },
-  { nome: 'Boas-vindas', categoria: 'boas_vindas', mensagem: 'Olá {nome_cliente}! 👋\n\nBem-vindo(a) ao nosso escritório de despachante! 🚗\n\nRegistramos seu processo de *{servico}* e já estamos trabalhando nisso.\n\nQualquer dúvida, pode falar com a gente aqui mesmo pelo WhatsApp! 😊' },
+  { nome: 'Cobrança Pendente', categoria: 'cobranca', status_gatilho: 'aguardando_taxas', ativo: true, mensagem: 'Olá {nome_cliente}! 👋\n\nPassando para lembrar que há uma cobrança pendente referente ao serviço de *{tipo_processo}* (placa {placa}).\n\nQualquer dúvida, estamos à disposição! 😊' },
+  { nome: 'Processo em Andamento', categoria: 'status', status_gatilho: 'em_andamento', ativo: true, mensagem: 'Olá {nome_cliente}! 📋\n\nSeu processo *{numero_processo}* de *{tipo_processo}* está em andamento.\n\nPlaca: {placa}\n\nAssim que houver novidades, entraremos em contato. 😊' },
+  { nome: 'Processo Finalizado', categoria: 'status', status_gatilho: 'finalizado', ativo: true, mensagem: 'Olá {nome_cliente}! 🎉\n\nSeu processo *{numero_processo}* de *{tipo_processo}* foi *finalizado* com sucesso!\n\nPlaca: {placa}\n\nFoi um prazer atendê-lo! ⭐' },
+  { nome: 'Aguardando Documentos', categoria: 'documentos', status_gatilho: 'aguardando_docs', ativo: true, mensagem: 'Olá {nome_cliente}! 📄\n\nSeu processo de *{tipo_processo}* (placa {placa}) está aguardando documentação.\n\nPor favor, entre em contato para verificar os documentos necessários. Assim que recebermos, daremos continuidade! 😊' },
+  { nome: 'Boas-vindas', categoria: 'boas_vindas', status_gatilho: '', ativo: true, mensagem: 'Olá {nome_cliente}! 👋\n\nBem-vindo(a) ao nosso escritório de despachante! 🚗\n\nRegistramos seu processo de *{tipo_processo}* e já estamos trabalhando nisso.\n\nQualquer dúvida, pode falar com a gente aqui mesmo pelo WhatsApp! 😊' },
 ];
 
-const emptyForm = { nome: '', categoria: 'cobranca', mensagem: '' };
+const emptyForm = { nome: '', categoria: 'status', status_gatilho: '', mensagem: '', ativo: true };
 
 export default function ModelosMensagem() {
   const qc = useQueryClient();
@@ -45,6 +66,8 @@ export default function ModelosMensagem() {
   const [editing, setEditing] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [filterCat, setFilterCat] = useState('todos');
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewMsg, setPreviewMsg] = useState('');
 
   const { data: modelos = [], isLoading } = useQuery({
     queryKey: ['modelos_mensagem'],
@@ -75,7 +98,13 @@ export default function ModelosMensagem() {
 
   function openEdit(m) {
     setEditing(m);
-    setForm({ nome: m.nome, categoria: m.categoria, mensagem: m.mensagem });
+    setForm({
+      nome: m.nome,
+      categoria: m.categoria || 'status',
+      status_gatilho: m.status_gatilho || '',
+      mensagem: m.mensagem,
+      ativo: m.ativo !== false,
+    });
     setOpen(true);
   }
 
@@ -88,6 +117,11 @@ export default function ModelosMensagem() {
 
   function inserirVariavel(v) {
     setForm(f => ({ ...f, mensagem: f.mensagem + v }));
+  }
+
+  function preview(mensagem) {
+    setPreviewMsg(replaceVariables(mensagem, PREVIEW_DATA));
+    setPreviewOpen(true);
   }
 
   const filtered = modelos.filter(m => filterCat === 'todos' || m.categoria === filterCat);
@@ -112,7 +146,7 @@ export default function ModelosMensagem() {
         </div>
       </div>
 
-      {/* Filtro por categoria */}
+      {/* Filtro */}
       <div className="px-5 py-3 border-b border-border flex gap-2 flex-wrap">
         <button
           onClick={() => setFilterCat('todos')}
@@ -137,7 +171,7 @@ export default function ModelosMensagem() {
         <div className="py-16 text-center text-muted-foreground">
           <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="font-medium">Nenhum modelo cadastrado</p>
-          <p className="text-xs mt-1">Crie modelos para agilizar o envio de mensagens pelo WhatsApp</p>
+          <p className="text-xs mt-1">Crie modelos com variáveis dinâmicas para agilizar notificações</p>
           {modelos.length === 0 && (
             <Button variant="link" className="mt-2 text-primary text-xs" onClick={importarPadrao}>
               Importar modelos padrão
@@ -148,17 +182,27 @@ export default function ModelosMensagem() {
         <div className="divide-y divide-border">
           {filtered.map(m => {
             const cat = CATEGORIAS.find(c => c.value === m.categoria);
+            const statusLabel = m.status_gatilho ? STATUS_LABELS[m.status_gatilho] : null;
             return (
               <div key={m.id} className="px-5 py-4 hover:bg-muted/30 transition-colors">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <p className="text-sm font-semibold text-foreground">{m.nome}</p>
+                      {m.ativo === false && <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">Inativo</span>}
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cat?.color}`}>{cat?.label}</span>
+                      {statusLabel && (
+                        <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
+                          Gatilho: {statusLabel}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground whitespace-pre-line line-clamp-3">{m.mensagem}</p>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
+                    <Button size="icon" variant="ghost" className="h-8 w-8" title="Pré-visualizar" onClick={() => preview(m.mensagem)}>
+                      <Eye className="w-3.5 h-3.5" />
+                    </Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8" title="Copiar mensagem" onClick={() => copiar(m)}>
                       {copiedId === m.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </Button>
@@ -172,6 +216,7 @@ export default function ModelosMensagem() {
         </div>
       )}
 
+      {/* Modal de criação/edição */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
@@ -180,16 +225,34 @@ export default function ModelosMensagem() {
           <div className="space-y-4 py-2">
             <div>
               <Label>Nome do modelo *</Label>
-              <Input value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} placeholder="Ex: Cobrança Vencida" className="mt-1" />
+              <Input value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} placeholder="Ex: Status Atualizado" className="mt-1" />
             </div>
-            <div>
-              <Label>Categoria</Label>
-              <Select value={form.categoria} onValueChange={v => setForm({ ...form, categoria: v })}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {CATEGORIAS.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Categoria</Label>
+                <Select value={form.categoria} onValueChange={v => setForm({ ...form, categoria: v })}>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIAS.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Status Gatilho</Label>
+                <Select value={form.status_gatilho} onValueChange={v => setForm({ ...form, status_gatilho: v })}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Qualquer status" /></SelectTrigger>
+                  <SelectContent>
+                    {STATUS_GATILHOS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Ativo</p>
+                <p className="text-xs text-muted-foreground">Modelo disponível para uso</p>
+              </div>
+              <Switch checked={form.ativo} onCheckedChange={v => setForm({ ...form, ativo: v })} />
             </div>
             <div>
               <Label>Mensagem *</Label>
@@ -221,6 +284,24 @@ export default function ModelosMensagem() {
             <Button onClick={() => saveMutation.mutate(form)} disabled={!form.nome || !form.mensagem || saveMutation.isPending}>
               {saveMutation.isPending ? 'Salvando...' : 'Salvar'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de preview */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="w-4 h-4" /> Pré-visualização
+            </DialogTitle>
+          </DialogHeader>
+          <div className="bg-[#e7f3e9] rounded-lg p-4">
+            <p className="text-sm text-gray-800 whitespace-pre-line leading-relaxed">{previewMsg}</p>
+          </div>
+          <p className="text-xs text-muted-foreground">Esta é uma simulação com dados de exemplo. As variáveis serão substituídas pelos dados reais do processo.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPreviewOpen(false)}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

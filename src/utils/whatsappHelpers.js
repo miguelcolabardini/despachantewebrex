@@ -18,36 +18,96 @@ export function openWhatsApp(telefone, mensagem) {
 }
 
 /**
- * Mensagens pré-prontas para processos
+ * Gera link WhatsApp (sem abrir)
+ */
+export function gerarLinkWhatsApp(telefone, mensagem) {
+  const phone = formatPhone(telefone);
+  const text = encodeURIComponent(mensagem);
+  return `https://wa.me/${phone}?text=${text}`;
+}
+
+/**
+ * Substitui variáveis dinâmicas no template
+ * Suporta: {nome_cliente} {telefone} {numero_processo} {tipo_processo}
+ *          {status} {placa} {veiculo} {despachante} {data_atual}
+ */
+export function replaceVariables(template, data) {
+  let result = template;
+  const vars = {
+    '{nome_cliente}': data.nome_cliente || '',
+    '{telefone}': data.telefone || '',
+    '{numero_processo}': data.numero_processo || '',
+    '{tipo_processo}': data.tipo_processo || '',
+    '{status}': data.status || '',
+    '{placa}': data.placa || '',
+    '{veiculo}': data.veiculo || '',
+    '{despachante}': data.despachante || '',
+    '{data_atual}': data.data_atual || new Date().toLocaleDateString('pt-BR'),
+  };
+  for (const [key, value] of Object.entries(vars)) {
+    result = result.replaceAll(key, value);
+  }
+  return result;
+}
+
+/**
+ * Monta objeto de dados para substituição a partir das entidades
+ */
+export function buildTemplateData({ processo, cliente, veiculo, tipoServico }) {
+  return {
+    nome_cliente: cliente?.nome || 'Cliente',
+    telefone: cliente?.telefone || '',
+    numero_processo: processo?.numero || (processo?.id || '').slice(-6).toUpperCase(),
+    tipo_processo: tipoServico?.nome || 'Serviço',
+    status: STATUS_LABELS[processo?.status] || processo?.status || '',
+    placa: veiculo?.placa || '',
+    veiculo: veiculo ? `${veiculo.marca || ''} ${veiculo.modelo || ''} ${veiculo.ano || ''}`.trim() : '',
+    despachante: 'DespachanteWebrex',
+    data_atual: new Date().toLocaleDateString('pt-BR'),
+  };
+}
+
+const STATUS_LABELS = {
+  aguardando_docs: 'Aguardando Documentos',
+  em_andamento: 'Em Andamento',
+  aguardando_taxas: 'Aguardando Taxas',
+  finalizado: 'Finalizado',
+  cancelado: 'Cancelado',
+};
+
+export { STATUS_LABELS };
+
+/**
+ * Mensagens pré-prontas para processos (legado)
  */
 export const whatsappMessages = {
   cobrarDocumentos: ({ nomeCliente, tipoServico, placa }) => {
     const placaInfo = placa ? `\nPlaca: *${placa}*` : '';
-    return `Olá *${nomeCliente}*! 📄\n\nPassamos para informar que faltam documentos necessários para o andamento do seu serviço:\n*${tipoServico}*${placaInfo}\n\nPor favor, entre em contato conosco para mais informações.\n\n*GF Despachante* 🚗`;
+    return `Olá *${nomeCliente}*! 📄\n\nPassamos para informar que faltam documentos necessários para o andamento do seu serviço:\n*${tipoServico}*${placaInfo}\n\nPor favor, entre em contato conosco para mais informações.\n\n*DespachanteWebrex* 🚗`;
   },
 
   informarAndamento: ({ nomeCliente, tipoServico, placa }) => {
     const placaInfo = placa ? `\nPlaca: *${placa}*` : '';
-    return `Olá *${nomeCliente}*! 🔄\n\nSeu serviço *${tipoServico}*${placaInfo} está em andamento!\n\nAssim que houver novidades, entraremos em contato.\n\n*GF Despachante* 🚗`;
+    return `Olá *${nomeCliente}*! 🔄\n\nSeu serviço *${tipoServico}*${placaInfo} está em andamento!\n\nAssim que houver novidades, entraremos em contato.\n\n*DespachanteWebrex* 🚗`;
   },
 
   servicoConcluido: ({ nomeCliente, tipoServico, placa }) => {
     const placaInfo = placa ? `\nPlaca: *${placa}*` : '';
-    return `Excelente notícia *${nomeCliente}*! ✅\n\nSeu serviço *${tipoServico}*${placaInfo} foi concluído com sucesso!\n\nPasse em nosso escritório para retirar seus documentos.\n\n*GF Despachante* 🚗`;
+    return `Excelente notícia *${nomeCliente}*! ✅\n\nSeu serviço *${tipoServico}*${placaInfo} foi concluído com sucesso!\n\nPasse em nosso escritório para retirar seus documentos.\n\n*DespachanteWebrex* 🚗`;
   },
 
   avisoDebito: ({ nomeCliente, tipoServico, valor }) => {
     const valorFmt = valor
       ? `R$ ${Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
       : 'a combinar';
-    return `⚠️ Atenção *${nomeCliente}*!\n\nVocê possui um débito pendente:\nServiço: *${tipoServico}*\nValor: *${valorFmt}*\n\nPor favor, entre em contato conosco para regularizar sua situação.\n\n*GF Despachante* 🚗`;
+    return `⚠️ Atenção *${nomeCliente}*!\n\nVocê possui um débito pendente:\nServiço: *${tipoServico}*\nValor: *${valorFmt}*\n\nPor favor, entre em contato conosco para regularizar sua situação.\n\n*DespachanteWebrex* 🚗`;
   },
 
   solicitarRetorno: ({ nomeCliente }) => {
-    return `Olá *${nomeCliente}*! 📞\n\nTentamos entrar em contato mas não conseguimos falar com você.\n\nPor favor, retorne nossa ligação assim que possível.\n\n*GF Despachante* 🚗`;
+    return `Olá *${nomeCliente}*! 📞\n\nTentamos entrar em contato mas não conseguimos falar com você.\n\nPor favor, retorne nossa ligação assim que possível.\n\n*DespachanteWebrex* 🚗`;
   },
 
   solicitarAssinatura: ({ nomeCliente, tipoDocumento, link }) => {
-    return `Olá *${nomeCliente}*! ✍️\n\nSegue o link para assinatura digital do *${tipoDocumento}*:\n\n${link}\n\n⏰ O link expira em 7 dias. Você pode assinar direto no celular.\n\n*GF Despachante* 🚗`;
+    return `Olá *${nomeCliente}*! ✍️\n\nSegue o link para assinatura digital do *${tipoDocumento}*:\n\n${link}\n\n⏰ O link expira em 7 dias. Você pode assinar direto no celular.\n\n*DespachanteWebrex* 🚗`;
   },
 };

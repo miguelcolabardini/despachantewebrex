@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, Settings, Package, MessageSquare } from 'lucide-react';
+import ConfiguracaoWhatsApp from '@/components/configuracoes/ConfiguracaoWhatsApp';
 import { toast } from 'sonner';
 import ModelosMensagem from '@/components/configuracoes/ModelosMensagem';
 
@@ -28,7 +29,7 @@ const emptyForm = { nome: '', descricao: '', preco_padrao: '', prazo_dias: '', c
 
 export default function Configuracoes() {
   const qc = useQueryClient();
-  const [aba, setAba] = useState('servicos');
+  const [aba, setAba] = useState('whatsapp');
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
@@ -87,24 +88,31 @@ export default function Configuracoes() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      <PageHeader title="Configurações" subtitle="Gerencie serviços e modelos de mensagem" />
+      <PageHeader title="Configurações" subtitle="Gerencie WhatsApp, serviços e modelos de mensagem" />
 
       {/* Abas */}
-      <div className="flex gap-1 mb-6 bg-muted p-1 rounded-lg w-fit">
+      <div className="flex gap-1 mb-6 bg-muted p-1 rounded-lg w-fit flex-wrap">
+        <button
+          onClick={() => setAba('whatsapp')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${aba === 'whatsapp' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+        >
+          <MessageSquare className="w-4 h-4" /> WhatsApp
+        </button>
+        <button
+          onClick={() => setAba('modelos')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${aba === 'modelos' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+        >
+          <MessageSquare className="w-4 h-4" /> Modelos de Mensagem
+        </button>
         <button
           onClick={() => setAba('servicos')}
           className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${aba === 'servicos' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
         >
           <Package className="w-4 h-4" /> Tipos de Serviço
         </button>
-        <button
-          onClick={() => setAba('modelos')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${aba === 'modelos' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-        >
-          <MessageSquare className="w-4 h-4" /> Modelos WhatsApp
-        </button>
       </div>
 
+      {aba === 'whatsapp' && <ConfiguracaoWhatsApp />}
       {aba === 'modelos' && <ModelosMensagem />}
 
       {aba === 'servicos' && <div className="bg-card rounded-xl border border-border shadow-sm">

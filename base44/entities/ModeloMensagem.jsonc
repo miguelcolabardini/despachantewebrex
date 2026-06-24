@@ -17,9 +17,25 @@
       ],
       "default": "outro"
     },
+    "status_gatilho": {
+      "type": "string",
+      "enum": [
+        "aguardando_docs",
+        "aguardando_taxas",
+        "em_andamento",
+        "finalizado",
+        "cancelado",
+        ""
+      ],
+      "default": ""
+    },
     "mensagem": {
       "type": "string",
       "description": "Texto da mensagem com vari\u00e1veis entre chaves, ex: {nome_cliente}"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": true
     }
   },
   "required": [
