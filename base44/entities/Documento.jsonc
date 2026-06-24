@@ -33,11 +33,39 @@
     },
     "observacoes": {
       "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "enviado",
+        "aprovado",
+        "rejeitado"
+      ],
+      "default": "pendente"
+    },
+    "obrigatorio": {
+      "type": "boolean",
+      "default": true
+    },
+    "solicitado_em": {
+      "type": "string"
+    },
+    "enviado_em": {
+      "type": "string"
+    },
+    "validado_em": {
+      "type": "string"
+    },
+    "validado_por": {
+      "type": "string"
+    },
+    "motivo_rejeicao": {
+      "type": "string"
     }
   },
   "required": [
-    "nome",
-    "file_url"
+    "nome"
   ],
   "rls": {
     "create": {

@@ -44,6 +44,11 @@ export default function Dashboard() {
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
   });
 
+  const { data: documentos = [] } = useQuery({
+    queryKey: ['documentos_dash'],
+    queryFn: () => base44.entities.Documento.list('-created_date', 500),
+  });
+
   const hoje = new Date();
   const inicioMes = startOfMonth(hoje);
   const fimMes = endOfMonth(hoje);
@@ -183,6 +188,15 @@ export default function Dashboard() {
     return { ativos, fechados, emNegociacao, followups, leadsMes, taxaConversao };
   }, [leads, inicioMesStr, fimMesStr]);
 
+  // ── Documentos ──
+  const docsStats = useMemo(() => {
+    const pendentes = documentos.filter(d => d.status === 'pendente' || !d.status).length;
+    const enviados = documentos.filter(d => d.status === 'enviado').length;
+    const aprovados = documentos.filter(d => d.status === 'aprovado').length;
+    const rejeitados = documentos.filter(d => d.status === 'rejeitado').length;
+    return { pendentes, enviados, aprovados, rejeitados, total: documentos.length };
+  }, [documentos]);
+
   // ── Insights Automáticos ──
   const insights = useMemo(() => {
     const lista = [];
@@ -199,6 +213,9 @@ export default function Dashboard() {
     if (leadsStats.ativos.length > 0) lista.push(`${leadsStats.ativos.length} lead${leadsStats.ativos.length > 1 ? 's' : ''} ativo${leadsStats.ativos.length > 1 ? 's' : ''} no funil comercial.`);
     if (leadsStats.followups.length > 0) lista.push(`${leadsStats.followups.length} lead${leadsStats.followups.length > 1 ? 's' : ''} com follow-up pendente. 📞`);
     if (leadsStats.emNegociacao > 0) lista.push(`${leadsStats.emNegociacao} lead${leadsStats.emNegociacao > 1 ? 's' : ''} em negociação — totalizando R$ ${leads.filter(l => l.status === 'negociacao').reduce((acc, l) => acc + (l.valor_orcamento || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`);
+    if (docsStats.pendentes > 0) lista.push(`${docsStats.pendentes} documento${docsStats.pendentes > 1 ? 's' : ''} pendente${docsStats.pendentes > 1 ? 's' : ''} aguardando envio.`);
+    if (docsStats.rejeitados > 0) lista.push(`${docsStats.rejeitados} documento${docsStats.rejeitados > 1 ? 's' : ''} rejeitado${docsStats.rejeitados > 1 ? 's' : ''} — atenção necessária.`);
+    if (docsStats.enviados > 0) lista.push(`${docsStats.enviados} documento${docsStats.enviados > 1 ? 's' : ''} enviado${docsStats.enviados > 1 ? 's' : ''} aguardando aprovação.`);
     if (lista.length === 0) lista.push('Tudo em ordem! Nenhum alerta pendente no momento. 🎉');
     return lista;
   }, [resumo, prioridades, financeiro, comunicacao, leadsStats]);
@@ -422,6 +439,19 @@ export default function Dashboard() {
           )}
           <Link to="/app/notificacoes" className="text-xs text-primary hover:underline flex items-center gap-1">
             Ver notificações <ArrowRight className="w-3 h-3" />
+          </Link>
+        </CardSection>
+
+        {/* Documentos */}
+        <CardSection icon={FileText} iconColor="text-amber-600" iconBg="bg-amber-100" title="📁 Documentos">
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <MiniKpi label="Pendentes" value={docsStats.pendentes} color="yellow" />
+            <MiniKpi label="Enviados" value={docsStats.enviados} color="blue" />
+            <MiniKpi label="Aprovados" value={docsStats.aprovados} color="green" />
+            <MiniKpi label="Rejeitados" value={docsStats.rejeitados} color="red" />
+          </div>
+          <Link to="/app/documentos" className="text-xs text-primary hover:underline flex items-center gap-1">
+            Ver documentos <ArrowRight className="w-3 h-3" />
           </Link>
         </CardSection>
 

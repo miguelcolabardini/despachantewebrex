@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { ArrowLeft, Shield, Clock, MessageCircle, CheckCircle, AlertCircle, FileText, DollarSign, Car, User, Calendar, Phone, Mail, MapPin } from 'lucide-react';
+import { ArrowLeft, Shield, Clock, MessageCircle, CheckCircle, AlertCircle, FileText, DollarSign, Car, User, Calendar, Phone, Mail, MapPin, XCircle, Paperclip } from 'lucide-react';
 import moment from 'moment';
 
 const STATUS_LABELS = {
@@ -65,7 +65,6 @@ export default function PortalConsulta() {
   const [veiculo, setVeiculo] = useState(null);
   const [tipoServico, setTipoServico] = useState(null);
   const [cobrancas, setCobrancas] = useState([]);
-  const [documentos, setDocumentos] = useState([]);
   const [notificacoes, setNotificacoes] = useState([]);
   const [responsavel, setResponsavel] = useState(null);
 
@@ -94,7 +93,6 @@ export default function PortalConsulta() {
       setVeiculo(data.veiculo);
       setTipoServico(data.tipoServico);
       setCobrancas(data.cobrancas || []);
-      setDocumentos(data.documentos || []);
       setNotificacoes(data.notificacoes || []);
       setResponsavel(data.responsavel);
       setEmpresa(data.empresa);
@@ -106,8 +104,12 @@ export default function PortalConsulta() {
   }
 
   const timeline = processo ? calcularTimeline(processo.status, cobrancas, processo.documentos) : [];
-  const docsRecebidos = processo?.documentos?.filter(d => d.recebido) || [];
-  const docsPendentes = processo?.documentos?.filter(d => !d.recebido) || [];
+  const docsAprovados = (processo?.documentos || []).filter(d => d.status === 'aprovado' || (d.recebido && d.status !== 'rejeitado'));
+  const docsPendentes = (processo?.documentos || []).filter(d => d.status === 'pendente' || (!d.recebido && !d.status));
+  const docsEnviados = (processo?.documentos || []).filter(d => d.status === 'enviado');
+  const docsRejeitados = (processo?.documentos || []).filter(d => d.status === 'rejeitado');
+  const docsTotal = processo?.documentos?.length || 0;
+  const docsConcluido = docsTotal > 0 ? Math.round((docsAprovados.length / docsTotal) * 100) : 0;
   const ultimaNotificacao = notificacoes[0];
   const whatsappNumero = (empresa?.whatsapp_numero || empresa?.telefone || '').replace(/\D/g, '');
 
@@ -276,19 +278,32 @@ export default function PortalConsulta() {
 
         {/* Documentos */}
         <div className="bg-white/5 rounded-xl border border-white/10 p-5">
-          <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-blue-400" />
-            Documentos
-          </h3>
-          {(docsRecebidos.length + docsPendentes.length) === 0 ? (
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-white font-semibold text-sm flex items-center gap-2">
+              <FileText className="w-4 h-4 text-blue-400" />
+              Documentos
+            </h3>
+            {docsTotal > 0 && (
+              <div className="flex items-center gap-2">
+                <div className="w-16 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-500 rounded-full transition-all"
+                    style={{ width: `${docsConcluido}%` }}
+                  />
+                </div>
+                <span className="text-xs text-slate-400 font-medium">{docsConcluido}%</span>
+              </div>
+            )}
+          </div>
+          {docsTotal === 0 ? (
             <p className="text-slate-500 text-sm">Nenhum documento registrado.</p>
           ) : (
-            <div className="space-y-4">
-              {docsRecebidos.length > 0 && (
+            <div className="space-y-3">
+              {docsAprovados.length > 0 && (
                 <div>
-                  <p className="text-xs font-medium text-emerald-400 mb-2">✓ Recebidos</p>
+                  <p className="text-xs font-medium text-emerald-400 mb-2">✓ Aprovados ({docsAprovados.length})</p>
                   <div className="space-y-1">
-                    {docsRecebidos.map((doc, i) => (
+                    {docsAprovados.map((doc, i) => (
                       <div key={i} className="flex items-center gap-2 text-sm text-slate-300">
                         <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
                         {doc.nome}
@@ -297,29 +312,46 @@ export default function PortalConsulta() {
                   </div>
                 </div>
               )}
-              {docsPendentes.length > 0 && (
+              {docsEnviados.length > 0 && (
                 <div>
-                  <p className="text-xs font-medium text-orange-400 mb-2">⚠️ Pendentes</p>
+                  <p className="text-xs font-medium text-blue-400 mb-2">📎 Enviados — Aguardando Aprovação ({docsEnviados.length})</p>
                   <div className="space-y-1">
-                    {docsPendentes.map((doc, i) => (
-                      <div key={i} className="flex items-center gap-2 text-sm text-slate-400">
-                        <AlertCircle className="w-3.5 h-3.5 text-orange-400" />
+                    {docsEnviados.map((doc, i) => (
+                      <div key={i} className="flex items-center gap-2 text-sm text-slate-300">
+                        <Paperclip className="w-3.5 h-3.5 text-blue-400" />
                         {doc.nome}
                       </div>
                     ))}
                   </div>
                 </div>
               )}
-              {/* Documentos uploadados */}
-              {documentos.length > 0 && (
+              {docsPendentes.length > 0 && (
                 <div>
-                  <p className="text-xs font-medium text-blue-400 mb-2">📎 Documentos Enviados</p>
+                  <p className="text-xs font-medium text-orange-400 mb-2">⏳ Pendentes ({docsPendentes.length})</p>
                   <div className="space-y-1">
-                    {documentos.map((doc, i) => (
-                      <div key={i} className="flex items-center gap-2 text-sm text-slate-300">
-                        <FileText className="w-3.5 h-3.5 text-blue-400" />
+                    {docsPendentes.map((doc, i) => (
+                      <div key={i} className="flex items-center gap-2 text-sm text-slate-400">
+                        <Clock className="w-3.5 h-3.5 text-orange-400" />
                         {doc.nome}
-                        <span className="text-xs text-slate-500 ml-auto capitalize">{doc.tipo?.replace(/_/g, ' ')}</span>
+                        {doc.obrigatorio && <span className="text-[10px] text-orange-500 font-medium">(obrigatório)</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {docsRejeitados.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-red-400 mb-2">❌ Rejeitados ({docsRejeitados.length})</p>
+                  <div className="space-y-1">
+                    {docsRejeitados.map((doc, i) => (
+                      <div key={i} className="text-sm">
+                        <div className="flex items-center gap-2 text-slate-400">
+                          <XCircle className="w-3.5 h-3.5 text-red-400" />
+                          {doc.nome}
+                        </div>
+                        {doc.motivo_rejeicao && (
+                          <p className="text-xs text-red-400/70 ml-5.5 mt-0.5">Motivo: {doc.motivo_rejeicao}</p>
+                        )}
                       </div>
                     ))}
                   </div>

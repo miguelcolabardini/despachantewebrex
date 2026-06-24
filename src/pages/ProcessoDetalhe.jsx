@@ -10,7 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import {
   ArrowLeft, CheckSquare, Square, Clock, User,
-  Car, FileText, CreditCard, ChevronRight, Sparkles
+  Car, FileText, CreditCard, ChevronRight, Sparkles,
+  CheckCircle, XCircle, AlertTriangle, Upload,
+  Paperclip, FolderOpen
 } from 'lucide-react';
 import { gerarResumoProcesso } from '@/utils/aiHelpers';
 import { format, parseISO } from 'date-fns';
@@ -43,8 +45,16 @@ export default function ProcessoDetalhe() {
   const { data: veiculos = [] } = useQuery({ queryKey: ['veiculos'], queryFn: () => base44.entities.Veiculo.list() });
   const { data: tiposServico = [] } = useQuery({ queryKey: ['tipos_servico'], queryFn: () => base44.entities.TipoServico.list() });
   const { data: cobrancas = [] } = useQuery({ queryKey: ['cobrancas'], queryFn: () => base44.entities.Cobranca.list() });
+  const { data: documentosEntidade = [] } = useQuery({
+    queryKey: ['documentos', id],
+    queryFn: () => base44.entities.Documento.filter({ processo_id: id }),
+  });
 
   const [resumoIA, setResumoIA] = useState('');
+  const [motivoRejeicao, setMotivoRejeicao] = useState('');
+  const [docRejeitando, setDocRejeitando] = useState(null);
+  const [novoDocNome, setNovoDocNome] = useState('');
+  const [novoDocTipo, setNovoDocTipo] = useState('outro');
   const [gerandoResumo, setGerandoResumo] = useState(false);
 
   async function gerarResumo() {
@@ -75,6 +85,62 @@ export default function ProcessoDetalhe() {
     onSuccess: () => { qc.invalidateQueries(['cobrancas']); toast.success('Cobrança atualizada!'); },
   });
 
+  const docMutation = useMutation({
+    mutationFn: ({ docId, data }) => base44.entities.Documento.update(docId, data),
+    onSuccess: () => { qc.invalidateQueries(['documentos', id]); toast.success('Documento atualizado!'); },
+  });
+
+  const docCreateMutation = useMutation({
+    mutationFn: (data) => base44.entities.Documento.create(data),
+    onSuccess: () => { qc.invalidateQueries(['documentos', id]); toast.success('Solicitação criada!'); setNovoDocNome(''); setNovoDocTipo('outro'); },
+  });
+
+  function aprovarDoc(docId) {
+    docMutation.mutate({
+      docId,
+      data: {
+        status: 'aprovado',
+        validado_em: new Date().toISOString(),
+        validado_por: 'Despachante',
+      },
+    });
+  }
+
+  function rejeitarDoc(docId) {
+    if (!motivoRejeicao) return;
+    docMutation.mutate({
+      docId,
+      data: {
+        status: 'rejeitado',
+        motivo_rejeicao: motivoRejeicao,
+        validado_em: new Date().toISOString(),
+        validado_por: 'Despachante',
+      },
+    });
+    setMotivoRejeicao('');
+    setDocRejeitando(null);
+  }
+
+  function solicitarDoc() {
+    if (!novoDocNome.trim()) return;
+    docCreateMutation.mutate({
+      nome: novoDocNome.trim(),
+      tipo: novoDocTipo,
+      processo_id: id,
+      cliente_id: processo.cliente_id,
+      status: 'pendente',
+      obrigatorio: true,
+      solicitado_em: new Date().toISOString(),
+    });
+  }
+
+  const docsEntidade = documentosEntidade || [];
+  const docsAprovados = docsEntidade.filter(d => d.status === 'aprovado');
+  const docsPendentes = docsEntidade.filter(d => d.status === 'pendente');
+  const docsRejeitados = docsEntidade.filter(d => d.status === 'rejeitado');
+  const docsEnviados = docsEntidade.filter(d => d.status === 'enviado');
+  const pctConcluido = docsEntidade.length > 0 ? Math.round((docsAprovados.length / docsEntidade.length) * 100) : 0;
+
   if (isLoading) return (
     <div className="p-6"><div className="h-8 w-48 bg-muted animate-pulse rounded-lg mb-4" /><div className="h-64 bg-muted animate-pulse rounded-xl" /></div>
   );
@@ -95,12 +161,6 @@ export default function ProcessoDetalhe() {
       usuario: 'Despachante',
     }];
     updateMutation.mutate({ status: novoStatus, historico, observacoes: processo.observacoes });
-  }
-
-  function toggleDoc(i) {
-    const docs = [...(processo.documentos || [])];
-    docs[i] = { ...docs[i], recebido: !docs[i].recebido };
-    updateMutation.mutate({ documentos: docs });
   }
 
   const currentStep = STATUS_FLOW.indexOf(processo.status);
@@ -213,30 +273,174 @@ export default function ProcessoDetalhe() {
             </div>
           )}
 
-          {/* Documentos */}
+          {/* 📁 Documentos do Processo */}
           <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
-            <h2 className="text-sm font-semibold mb-3">Checklist de Documentos</h2>
-            {(!processo.documentos || processo.documentos.length === 0) ? (
-              <p className="text-sm text-muted-foreground">Nenhum documento listado.</p>
-            ) : (
-              <div className="space-y-2">
-                {processo.documentos.map((doc, i) => (
-                  <button
-                    key={i}
-                    onClick={() => toggleDoc(i)}
-                    className="flex items-center gap-3 w-full text-left p-2.5 rounded-lg hover:bg-muted/50 transition-colors"
-                  >
-                    {doc.recebido
-                      ? <CheckSquare className="w-4 h-4 text-green-500 flex-shrink-0" />
-                      : <Square className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                    }
-                    <span className={`text-sm ${doc.recebido ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
-                      {doc.nome}
-                    </span>
-                  </button>
-                ))}
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <FolderOpen className="w-4 h-4 text-blue-500" />
+                Documentos do Processo
+              </h2>
+              {docsEntidade.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <div className="w-20 h-2 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                      style={{ width: `${pctConcluido}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-semibold text-muted-foreground">{pctConcluido}%</span>
+                </div>
+              )}
+            </div>
+
+            {/* Resumo rápido */}
+            {docsEntidade.length > 0 && (
+              <div className="flex gap-2 mb-4 flex-wrap">
+                {docsAprovados.length > 0 && (
+                  <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <CheckCircle className="w-3 h-3" /> {docsAprovados.length} aprovado{docsAprovados.length > 1 ? 's' : ''}
+                  </span>
+                )}
+                {docsEnviados.length > 0 && (
+                  <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <Paperclip className="w-3 h-3" /> {docsEnviados.length} enviado{docsEnviados.length > 1 ? 's' : ''}
+                  </span>
+                )}
+                {docsPendentes.length > 0 && (
+                  <span className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> {docsPendentes.length} pendente{docsPendentes.length > 1 ? 's' : ''}
+                  </span>
+                )}
+                {docsRejeitados.length > 0 && (
+                  <span className="text-xs bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <XCircle className="w-3 h-3" /> {docsRejeitados.length} rejeitado{docsRejeitados.length > 1 ? 's' : ''}
+                  </span>
+                )}
               </div>
             )}
+
+            {/* Lista de documentos da entidade */}
+            {docsEntidade.length === 0 ? (
+              <div className="text-center py-6 text-muted-foreground">
+                <FolderOpen className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                <p className="text-sm mb-1">Nenhum documento solicitado</p>
+                <p className="text-xs">Use o campo abaixo para solicitar documentos ao cliente.</p>
+              </div>
+            ) : (
+              <div className="space-y-1.5 mb-4">
+                {docsEntidade.map(doc => {
+                  const statusIcon = doc.status === 'aprovado' ? <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                    : doc.status === 'rejeitado' ? <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
+                    : doc.status === 'enviado' ? <Paperclip className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                    : <Clock className="w-4 h-4 text-amber-500 flex-shrink-0" />;
+
+                  return (
+                    <div key={doc.id} className={`flex items-center gap-3 p-2.5 rounded-lg transition-colors ${
+                      doc.status === 'rejeitado' ? 'bg-red-50 border border-red-100' :
+                      doc.status === 'aprovado' ? 'bg-emerald-50/50 border border-emerald-100' :
+                      doc.status === 'enviado' ? 'bg-blue-50/50 border border-blue-100' :
+                      'bg-muted/30'
+                    }`}>
+                      {statusIcon}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className={`text-sm font-medium ${doc.status === 'aprovado' ? 'text-emerald-800' : doc.status === 'rejeitado' ? 'text-red-800' : 'text-foreground'}`}>
+                            {doc.nome}
+                          </span>
+                          {doc.obrigatorio && (
+                            <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-medium">Obrigatório</span>
+                          )}
+                        </div>
+                        {doc.file_url && (
+                          <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline mt-0.5 inline-block">
+                            <Paperclip className="w-3 h-3 inline mr-0.5" /> Ver arquivo
+                          </a>
+                        )}
+                        {doc.motivo_rejeicao && (
+                          <p className="text-xs text-red-600 mt-0.5">Motivo: {doc.motivo_rejeicao}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        {doc.status === 'enviado' && (
+                          <>
+                            <Button size="sm" variant="ghost" className="h-7 text-xs text-emerald-600 hover:bg-emerald-50" onClick={() => aprovarDoc(doc.id)}>
+                              <CheckCircle className="w-3.5 h-3.5 mr-1" /> Aprovar
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 text-xs text-red-500 hover:bg-red-50" onClick={() => setDocRejeitando(doc.id)}>
+                              <XCircle className="w-3.5 h-3.5 mr-1" /> Rejeitar
+                            </Button>
+                          </>
+                        )}
+                        {doc.status === 'rejeitado' && (
+                          <Button size="sm" variant="ghost" className="h-7 text-xs text-emerald-600 hover:bg-emerald-50" onClick={() => aprovarDoc(doc.id)}>
+                            <CheckCircle className="w-3.5 h-3.5 mr-1" /> Aprovar mesmo assim
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Modal de rejeição */}
+            {docRejeitando && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-xs font-semibold text-red-800 mb-2">Motivo da rejeição:</p>
+                <div className="flex gap-2">
+                  <select
+                    className="flex-1 h-8 text-xs border border-red-200 rounded px-2 bg-white"
+                    value={motivoRejeicao}
+                    onChange={e => setMotivoRejeicao(e.target.value)}
+                  >
+                    <option value="">Selecione...</option>
+                    <option value="Documento ilegível">Documento ilegível</option>
+                    <option value="Documento vencido">Documento vencido</option>
+                    <option value="Documento incorreto">Documento incorreto</option>
+                    <option value="Documento incompleto">Documento incompleto</option>
+                    <option value="Foto de baixa qualidade">Foto de baixa qualidade</option>
+                  </select>
+                  <Button size="sm" className="h-8 text-xs bg-red-600 hover:bg-red-700" onClick={() => rejeitarDoc(docRejeitando)} disabled={!motivoRejeicao}>
+                    Confirmar
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setDocRejeitando(null); setMotivoRejeicao(''); }}>
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Solicitar novo documento */}
+            <div className="border-t border-border pt-4 mt-2">
+              <p className="text-xs font-semibold text-muted-foreground mb-2">Solicitar documento ao cliente</p>
+              <div className="flex gap-2">
+                <input
+                  className="flex-1 h-9 text-sm border border-border rounded-lg px-3 bg-white"
+                  placeholder="Nome do documento..."
+                  value={novoDocNome}
+                  onChange={e => setNovoDocNome(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && solicitarDoc()}
+                />
+                <Select value={novoDocTipo} onValueChange={setNovoDocTipo}>
+                  <SelectTrigger className="w-36 h-9 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cnh">CNH</SelectItem>
+                    <SelectItem value="crlv">CRLV</SelectItem>
+                    <SelectItem value="crv">CRV / DUT</SelectItem>
+                    <SelectItem value="comprovante_residencia">Comprovante</SelectItem>
+                    <SelectItem value="nota_fiscal">Nota Fiscal</SelectItem>
+                    <SelectItem value="contrato">Contrato</SelectItem>
+                    <SelectItem value="procuracao">Procuração</SelectItem>
+                    <SelectItem value="outro">Outro</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button size="sm" className="h-9 gap-1" onClick={solicitarDoc} disabled={!novoDocNome.trim() || docCreateMutation.isPending}>
+                  <Upload className="w-3.5 h-3.5" /> Solicitar
+                </Button>
+              </div>
+            </div>
           </div>
 
           {/* Histórico */}

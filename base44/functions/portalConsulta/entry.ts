@@ -47,12 +47,43 @@ Deno.serve(async (req) => {
     const empresa = await sdk.entities.ConfiguracaoEmpresa.list().catch(() => []);
     const empresaData = empresa?.length > 0 ? empresa[0] : null;
 
+    // Buscar documentos da entidade (novo fluxo)
+    const documentosEntidade = await sdk.entities.Documento.filter({ processo_id: processo.id }).catch(() => []);
+
+    // Se houver documentos da entidade, mesclar com documentos do processo
+    const docsChecklist = (processo.documentos || []).map(doc => {
+      const entidadeDoc = documentosEntidade.find(de => de.nome === doc.nome);
+      return {
+        nome: doc.nome,
+        recebido: doc.recebido || false,
+        status: entidadeDoc?.status || (doc.recebido ? 'aprovado' : 'pendente'),
+        motivo_rejeicao: entidadeDoc?.motivo_rejeicao || '',
+        file_url: entidadeDoc?.file_url || '',
+        obrigatorio: entidadeDoc?.obrigatorio !== false,
+      };
+    });
+
+    // Adicionar documentos da entidade que não estão no checklist
+    documentosEntidade.forEach(de => {
+      const exists = docsChecklist.find(dc => dc.nome === de.nome);
+      if (!exists) {
+        docsChecklist.push({
+          nome: de.nome,
+          recebido: de.status === 'aprovado' || de.status === 'enviado',
+          status: de.status || 'pendente',
+          motivo_rejeicao: de.motivo_rejeicao || '',
+          file_url: de.file_url || '',
+          obrigatorio: de.obrigatorio !== false,
+        });
+      }
+    });
+
     return Response.json({
       sucesso: true,
       processo: {
         ...processo,
-        // Remover campos internos sensíveis
         created_by_id: undefined,
+        documentos: docsChecklist,
       },
       cliente: cliente ? {
         nome: cliente.nome,
