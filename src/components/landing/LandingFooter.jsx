@@ -26,6 +26,7 @@ export default function LandingFooter() {
                 { label: 'Planos', href: '#planos' },
                 { label: 'Como Funciona', href: '#como-funciona' },
                 { label: 'Sobre', href: '/sobre' },
+                { label: 'Portal do Cliente', href: '/portal' },
               ].map(l => (
                 <li key={l.label}><a href={l.href} className="hover:text-white transition-colors text-xs">{l.label}</a></li>
               ))}

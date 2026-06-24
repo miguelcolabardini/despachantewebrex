@@ -1,0 +1,469 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { base44 } from '@/api/base44Client';
+import { ArrowLeft, Shield, Clock, MessageCircle, CheckCircle, AlertCircle, FileText, DollarSign, Car, User, Calendar, Phone, Mail, MapPin } from 'lucide-react';
+import moment from 'moment';
+
+const STATUS_LABELS = {
+  aguardando_docs: 'Aguardando Documentos',
+  em_andamento: 'Em Andamento',
+  aguardando_taxas: 'Aguardando Taxas',
+  finalizado: 'Finalizado',
+  cancelado: 'Cancelado',
+};
+
+const STATUS_TIMELINE = [
+  { key: 'criado', label: 'Processo Criado', icon: CheckCircle },
+  { key: 'aguardando_docs', label: 'Documentação Recebida', icon: CheckCircle },
+  { key: 'aguardando_taxas', label: 'Taxas Pagas', icon: CheckCircle },
+  { key: 'em_andamento', label: 'Em Andamento', icon: Clock },
+  { key: 'finalizado', label: 'Finalizado', icon: CheckCircle },
+];
+
+const STATUS_ORDER = ['aguardando_docs', 'aguardando_taxas', 'em_andamento', 'finalizado'];
+
+function calcularTimeline(status, cobrancas, documentos) {
+  const statusIndex = STATUS_ORDER.indexOf(status);
+  return STATUS_TIMELINE.map((step, i) => {
+    let concluido = false;
+    let atual = false;
+
+    if (status === 'cancelado') {
+      concluido = i === 0;
+      atual = false;
+    } else if (i === 0) {
+      concluido = true;
+    } else if (i === 1) {
+      const docsTodosRecebidos = documentos?.every(d => d.recebido) && documentos?.length > 0;
+      concluido = statusIndex >= 1 && docsTodosRecebidos;
+      atual = statusIndex <= 1 && statusIndex >= 0;
+    } else if (i === 2) {
+      const taxasPagas = cobrancas?.every(c => c.status === 'pago') && cobrancas?.length > 0;
+      concluido = statusIndex >= 2 && taxasPagas;
+      atual = status === 'aguardando_taxas';
+    } else if (i === 3) {
+      concluido = statusIndex >= 2;
+      atual = status === 'em_andamento';
+    } else if (i === 4) {
+      concluido = status === 'finalizado';
+      atual = false;
+    }
+    return { ...step, concluido, atual };
+  });
+}
+
+export default function PortalConsulta() {
+  const { codigo } = useParams();
+  const [searchParams] = useSearchParams();
+  const cpfParam = searchParams.get('cpf');
+
+  const [empresa, setEmpresa] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState('');
+  const [processo, setProcesso] = useState(null);
+  const [cliente, setCliente] = useState(null);
+  const [veiculo, setVeiculo] = useState(null);
+  const [tipoServico, setTipoServico] = useState(null);
+  const [cobrancas, setCobrancas] = useState([]);
+  const [documentos, setDocumentos] = useState([]);
+  const [notificacoes, setNotificacoes] = useState([]);
+  const [responsavel, setResponsavel] = useState(null);
+
+  useEffect(() => {
+    carregarDados();
+  }, [codigo]);
+
+  async function carregarDados() {
+    setLoading(true);
+    setErro('');
+    try {
+      const payload = { numero: codigo };
+      if (cpfParam) payload.cpf = cpfParam;
+
+      const res = await base44.functions.invoke('portalConsulta', payload);
+
+      if (res.data?.error) {
+        setErro(res.data.error);
+        setLoading(false);
+        return;
+      }
+
+      const data = res.data;
+      setProcesso(data.processo);
+      setCliente(data.cliente);
+      setVeiculo(data.veiculo);
+      setTipoServico(data.tipoServico);
+      setCobrancas(data.cobrancas || []);
+      setDocumentos(data.documentos || []);
+      setNotificacoes(data.notificacoes || []);
+      setResponsavel(data.responsavel);
+      setEmpresa(data.empresa);
+    } catch (e) {
+      setErro('Erro ao carregar dados do processo.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const timeline = processo ? calcularTimeline(processo.status, cobrancas, processo.documentos) : [];
+  const docsRecebidos = processo?.documentos?.filter(d => d.recebido) || [];
+  const docsPendentes = processo?.documentos?.filter(d => !d.recebido) || [];
+  const ultimaNotificacao = notificacoes[0];
+  const whatsappNumero = (empresa?.whatsapp_numero || empresa?.telefone || '').replace(/\D/g, '');
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-400 text-sm">Carregando processo...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (erro) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center px-4">
+        <div className="text-center max-w-sm">
+          <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-8 h-8 text-red-400" />
+          </div>
+          <h2 className="text-white text-lg font-bold mb-2">Não foi possível consultar</h2>
+          <p className="text-slate-400 text-sm mb-6">{erro}</p>
+          <Link to="/portal" className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 text-sm">
+            <ArrowLeft className="w-4 h-4" /> Voltar para consulta
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!processo) return null;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+      {/* Header */}
+      <header className="border-b border-white/10 sticky top-0 z-10 bg-slate-900/80 backdrop-blur-sm">
+        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link to="/portal" className="text-slate-400 hover:text-white transition-colors">
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div className="flex items-center gap-2">
+              {empresa?.logo_url ? (
+                <img src={empresa.logo_url} alt="" className="h-8 w-8 rounded-lg object-cover" />
+              ) : (
+                <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center">
+                  <Shield className="w-4 h-4 text-white" />
+                </div>
+              )}
+              <span className="text-white font-semibold text-sm hidden sm:inline">{empresa?.nome_empresa || 'Portal'}</span>
+            </div>
+          </div>
+          {whatsappNumero && (
+            <a
+              href={`https://wa.me/${whatsappNumero}?text=${encodeURIComponent(`Olá! Gostaria de informações sobre o processo ${processo.numero || codigo}.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white text-sm font-medium transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span className="hidden sm:inline">Falar com despachante</span>
+              <span className="sm:hidden">WhatsApp</span>
+            </a>
+          )}
+        </div>
+      </header>
+
+      <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+        {/* Status Banner */}
+        <div className={`rounded-xl p-5 border ${
+          processo.status === 'finalizado' ? 'bg-emerald-500/10 border-emerald-500/20' :
+          processo.status === 'cancelado' ? 'bg-red-500/10 border-red-500/20' :
+          'bg-blue-500/10 border-blue-500/20'
+        }`}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-1">Processo</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-white mb-1">
+                {processo.numero || `#${codigo}`}
+              </h1>
+              <p className="text-sm text-slate-300">{tipoServico?.nome || 'Serviço'}</p>
+            </div>
+            <span className={`px-3 py-1.5 rounded-full text-sm font-semibold ${
+              processo.status === 'finalizado' ? 'bg-emerald-500/20 text-emerald-300' :
+              processo.status === 'cancelado' ? 'bg-red-500/20 text-red-300' :
+              processo.status === 'em_andamento' ? 'bg-blue-500/20 text-blue-300' :
+              processo.status === 'aguardando_taxas' ? 'bg-yellow-500/20 text-yellow-300' :
+              'bg-orange-500/20 text-orange-300'
+            }`}>
+              {STATUS_LABELS[processo.status] || processo.status}
+            </span>
+          </div>
+        </div>
+
+        {/* Timeline */}
+        <div className="bg-white/5 rounded-xl border border-white/10 p-5">
+          <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+            <Clock className="w-4 h-4 text-blue-400" />
+            Linha do Tempo
+          </h3>
+          <div className="space-y-0">
+            {timeline.map((step, i) => (
+              <div key={i} className="flex gap-3">
+                <div className="flex flex-col items-center">
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center ${
+                    step.concluido ? 'bg-emerald-500 text-white' :
+                    step.atual ? 'bg-blue-500 text-white' :
+                    'bg-white/10 text-slate-500'
+                  }`}>
+                    {step.concluido ? <CheckCircle className="w-4 h-4" /> : <step.icon className="w-4 h-4" />}
+                  </div>
+                  {i < timeline.length - 1 && (
+                    <div className={`w-0.5 flex-1 min-h-[20px] ${
+                      step.concluido ? 'bg-emerald-500' : 'bg-white/10'
+                    }`} />
+                  )}
+                </div>
+                <div className={`pb-5 ${step.concluido ? '' : 'opacity-60'}`}>
+                  <p className={`text-sm font-medium ${step.concluido ? 'text-white' : 'text-slate-400'}`}>
+                    {step.label}
+                  </p>
+                  {step.atual && !step.concluido && (
+                    <p className="text-xs text-blue-400 mt-0.5">Etapa atual</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Informações Gerais */}
+        <div className="bg-white/5 rounded-xl border border-white/10 p-5">
+          <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-blue-400" />
+            Informações Gerais
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <InfoItem label="Abertura" value={processo.created_date ? moment(processo.created_date).format('DD/MM/YYYY') : '—'} />
+            <InfoItem label="Última Atualização" value={processo.updated_date ? moment(processo.updated_date).format('DD/MM/YYYY') : '—'} />
+            <InfoItem label="Responsável" value={responsavel?.full_name || '—'} />
+            {processo.prazo_estimado && (
+              <InfoItem label="Prazo Estimado" value={moment(processo.prazo_estimado).format('DD/MM/YYYY')} />
+            )}
+            {processo.valor_cobrado !== undefined && (
+              <InfoItem label="Valor Total" value={`R$ ${Number(processo.valor_cobrado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />
+            )}
+          </div>
+        </div>
+
+        {/* Veículo */}
+        {veiculo && (
+          <div className="bg-white/5 rounded-xl border border-white/10 p-5">
+            <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+              <Car className="w-4 h-4 text-blue-400" />
+              Dados do Veículo
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <InfoItem label="Placa" value={veiculo.placa} />
+              <InfoItem label="Marca" value={veiculo.marca} />
+              <InfoItem label="Modelo" value={veiculo.modelo} />
+              <InfoItem label="Ano" value={veiculo.ano} />
+            </div>
+          </div>
+        )}
+
+        {/* Documentos */}
+        <div className="bg-white/5 rounded-xl border border-white/10 p-5">
+          <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-blue-400" />
+            Documentos
+          </h3>
+          {(docsRecebidos.length + docsPendentes.length) === 0 ? (
+            <p className="text-slate-500 text-sm">Nenhum documento registrado.</p>
+          ) : (
+            <div className="space-y-4">
+              {docsRecebidos.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-emerald-400 mb-2">✓ Recebidos</p>
+                  <div className="space-y-1">
+                    {docsRecebidos.map((doc, i) => (
+                      <div key={i} className="flex items-center gap-2 text-sm text-slate-300">
+                        <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                        {doc.nome}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {docsPendentes.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-orange-400 mb-2">⚠️ Pendentes</p>
+                  <div className="space-y-1">
+                    {docsPendentes.map((doc, i) => (
+                      <div key={i} className="flex items-center gap-2 text-sm text-slate-400">
+                        <AlertCircle className="w-3.5 h-3.5 text-orange-400" />
+                        {doc.nome}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {/* Documentos uploadados */}
+              {documentos.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-blue-400 mb-2">📎 Documentos Enviados</p>
+                  <div className="space-y-1">
+                    {documentos.map((doc, i) => (
+                      <div key={i} className="flex items-center gap-2 text-sm text-slate-300">
+                        <FileText className="w-3.5 h-3.5 text-blue-400" />
+                        {doc.nome}
+                        <span className="text-xs text-slate-500 ml-auto capitalize">{doc.tipo?.replace(/_/g, ' ')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Taxas e Pagamentos */}
+        <div className="bg-white/5 rounded-xl border border-white/10 p-5">
+          <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+            <DollarSign className="w-4 h-4 text-blue-400" />
+            Taxas e Pagamentos
+          </h3>
+          {cobrancas.length === 0 ? (
+            <p className="text-slate-500 text-sm">Nenhuma cobrança registrada.</p>
+          ) : (
+            <div className="space-y-2">
+              {cobrancas.map((c, i) => (
+                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+                  <div>
+                    <p className="text-sm text-white font-medium">{c.descricao || `Cobrança #${i + 1}`}</p>
+                    {c.vencimento && (
+                      <p className="text-xs text-slate-400">Vencimento: {moment(c.vencimento).format('DD/MM/YYYY')}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-semibold text-white">
+                      R$ {Number(c.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                      c.status === 'pago' ? 'bg-emerald-500/20 text-emerald-300' :
+                      c.status === 'vencido' ? 'bg-red-500/20 text-red-300' :
+                      c.status === 'cancelado' ? 'bg-slate-500/20 text-slate-400' :
+                      'bg-yellow-500/20 text-yellow-300'
+                    }`}>
+                      {c.status === 'pago' ? 'Pago' :
+                       c.status === 'vencido' ? 'Vencido' :
+                       c.status === 'cancelado' ? 'Cancelado' : 'Pendente'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Comunicação */}
+        {ultimaNotificacao && (
+          <div className="bg-white/5 rounded-xl border border-white/10 p-5">
+            <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-blue-400" />
+              Última Comunicação
+            </h3>
+            <div className="p-3 rounded-lg bg-blue-500/5 border border-blue-500/10">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-slate-400">
+                  {ultimaNotificacao.data_envio ? moment(ultimaNotificacao.data_envio).format('DD/MM/YYYY [às] HH:mm') : ''}
+                </p>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 capitalize">
+                  {ultimaNotificacao.modo_envio || 'manual'}
+                </span>
+              </div>
+              <p className="text-sm text-slate-300">
+                {ultimaNotificacao.mensagem_enviada?.length > 200
+                  ? ultimaNotificacao.mensagem_enviada.slice(0, 200) + '...'
+                  : ultimaNotificacao.mensagem_enviada}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Contato */}
+        <div className="bg-white/5 rounded-xl border border-white/10 p-5 text-center">
+          <p className="text-slate-400 text-sm mb-4">Precisa de ajuda? Fale diretamente com seu despachante.</p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            {whatsappNumero && (
+              <a
+                href={`https://wa.me/${whatsappNumero}?text=${encodeURIComponent(`Olá! Gostaria de informações sobre o processo ${processo.numero || codigo}.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-green-600 hover:bg-green-500 text-white font-semibold transition-colors"
+              >
+                <MessageCircle className="w-5 h-5" />
+                Falar com meu despachante
+              </a>
+            )}
+            {empresa?.telefone && (
+              <a
+                href={`tel:${empresa.telefone.replace(/\D/g, '')}`}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors"
+              >
+                <Phone className="w-5 h-5" />
+                Ligar
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Empresa Info */}
+        {empresa && (
+          <div className="bg-white/5 rounded-xl border border-white/10 p-5">
+            <div className="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-left">
+              {empresa.logo_url ? (
+                <img src={empresa.logo_url} alt="" className="h-12 w-12 rounded-xl object-cover" />
+              ) : (
+                <div className="h-12 w-12 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0">
+                  <Shield className="w-6 h-6 text-white" />
+                </div>
+              )}
+              <div>
+                <p className="text-white font-semibold">{empresa.nome_empresa || 'Despachante'}</p>
+                <div className="flex flex-wrap justify-center sm:justify-start gap-3 mt-1 text-xs text-slate-400">
+                  {empresa.telefone && (
+                    <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {empresa.telefone}</span>
+                  )}
+                  {empresa.email && (
+                    <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {empresa.email}</span>
+                  )}
+                  {empresa.endereco && (
+                    <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {empresa.endereco}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t border-white/5 py-4 text-center text-xs text-slate-600 mt-8">
+        <Link to="/portal" className="hover:text-slate-400 transition-colors">Nova consulta</Link>
+        {empresa?.nome_empresa && <span className="mx-2">—</span>}
+        {empresa?.nome_empresa && <span>{empresa.nome_empresa}</span>}
+      </footer>
+    </div>
+  );
+}
+
+function InfoItem({ label, value }) {
+  return (
+    <div>
+      <p className="text-xs text-slate-500 mb-0.5">{label}</p>
+      <p className="text-sm text-white font-medium">{value || '—'}</p>
+    </div>
+  );
+}

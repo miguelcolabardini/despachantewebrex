@@ -25,6 +25,8 @@ import Documentos from '@/pages/Documentos';
 import NovoOrcamento from '@/pages/NovoOrcamento';
 import Sobre from '@/pages/Sobre';
 import Contato from '@/pages/Contato';
+import Portal from '@/pages/Portal';
+import PortalConsulta from '@/pages/PortalConsulta';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -51,6 +53,10 @@ const AuthenticatedApp = () => {
       <Route path="/" element={<LandingPage />} />
       <Route path="/sobre" element={<Sobre />} />
       <Route path="/contato" element={<Contato />} />
+
+      {/* Portal do Cliente — público */}
+      <Route path="/portal" element={<Portal />} />
+      <Route path="/portal/consulta/:codigo" element={<PortalConsulta />} />
 
       {/* Sistema principal em /app */}
       <Route path="/app" element={<AppLayout />}>

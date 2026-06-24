@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
   Settings, ChevronRight, Zap, BarChart3,
   ClipboardList, CalendarDays, FolderOpen, Search, Bell,
-  UserPlus
+  UserPlus, ExternalLink
 } from 'lucide-react';
 
 const navItems = [
@@ -74,6 +74,19 @@ export default function Sidebar({ collapsed, onToggle }) {
           );
         })}
       </nav>
+
+      {/* Portal do Cliente link */}
+      <div className="px-2 pb-2">
+        <a
+          href="/portal"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-emerald-400/70 hover:bg-emerald-500/10 hover:text-emerald-400 transition-all"
+        >
+          <ExternalLink className="w-4 h-4 flex-shrink-0" />
+          {!collapsed && <span>Portal do Cliente</span>}
+        </a>
+      </div>
 
       {/* Bottom */}
       {!collapsed && (

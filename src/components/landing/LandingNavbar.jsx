@@ -9,6 +9,7 @@ const links = [
   { label: 'Planos', href: '#planos' },
   { label: 'Sobre', href: '/sobre' },
   { label: 'Contato', href: '/contato' },
+  { label: 'Portal', href: '/portal' },
 ];
 
 export default function LandingNavbar() {

@@ -1,0 +1,43 @@
+{
+  "name": "ConfiguracaoEmpresa",
+  "type": "object",
+  "properties": {
+    "nome_empresa": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "telefone": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "endereco": {
+      "type": "string"
+    },
+    "whatsapp_numero": {
+      "type": "string",
+      "description": "N\u00famero para WhatsApp, ex: 5511999999999"
+    },
+    "site_url": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": {},
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
