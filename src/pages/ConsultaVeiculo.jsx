@@ -1,132 +1,271 @@
 import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Car, AlertCircle, CheckCircle } from 'lucide-react';
-import { toast } from 'sonner';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Car, Search, AlertTriangle, Shield, FileText, CheckCircle,
+  Trash2, ExternalLink, Calendar, Building2
+} from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 export default function ConsultaVeiculo() {
+  const queryClient = useQueryClient();
   const [placa, setPlaca] = useState('');
+  const [renavam, setRenavam] = useState('');
+  const [orgaoConsultado, setOrgaoConsultado] = useState('');
+  const [resultado, setResultado] = useState('');
+  const [observacoes, setObservacoes] = useState('');
   const [loading, setLoading] = useState(false);
-  const [resultado, setResultado] = useState(null);
+  const [success, setSuccess] = useState(false);
 
-  async function consultar() {
+  const { data: consultas = [] } = useQuery({
+    queryKey: ['consultas_veiculares'],
+    queryFn: () => base44.entities.ConsultaVeicular.list('-created_date', 50),
+  });
+
+  async function registrarConsulta(e) {
+    e.preventDefault();
     if (!placa.trim()) return;
     setLoading(true);
-    setResultado(null);
-    const placaFormatada = placa.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `Simule os dados de consulta de um veículo com a placa brasileira ${placaFormatada}. 
-      Retorne dados fictícios mas realistas como se fosse uma consulta ao DETRAN. 
-      Inclua: modelo, marca, ano de fabricação, ano do modelo, cor, combustível, município de emplacamento, situação (Regular/Com pendência), RENAVAM (fictício de 11 dígitos), e se há multas pendentes (sim/não, quantidade fictícia).`,
-      response_json_schema: {
-        type: 'object',
-        properties: {
-          placa: { type: 'string' },
-          marca: { type: 'string' },
-          modelo: { type: 'string' },
-          ano_fabricacao: { type: 'number' },
-          ano_modelo: { type: 'number' },
-          cor: { type: 'string' },
-          combustivel: { type: 'string' },
-          municipio: { type: 'string' },
-          situacao: { type: 'string' },
-          renavam: { type: 'string' },
-          multas_pendentes: { type: 'boolean' },
-          quantidade_multas: { type: 'number' },
-          observacoes: { type: 'string' },
-        },
-      },
-    });
-    setResultado(res);
-    setLoading(false);
+    setSuccess(false);
+    try {
+      await base44.entities.ConsultaVeicular.create({
+        placa: placa.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(),
+        renavam,
+        data_consulta: new Date().toISOString().split('T')[0],
+        orgao_consultado: orgaoConsultado,
+        resultado,
+        observacoes,
+      });
+      setSuccess(true);
+      setRenavam('');
+      setOrgaoConsultado('');
+      setResultado('');
+      setObservacoes('');
+      queryClient.invalidateQueries({ queryKey: ['consultas_veiculares'] });
+      setTimeout(() => setSuccess(false), 3000);
+    } catch (e) {
+      // erro silencioso — formulário mantém os dados
+    } finally {
+      setLoading(false);
+    }
   }
 
-  const campos = resultado ? [
-    { label: 'Placa', value: placa.toUpperCase() },
-    { label: 'Marca', value: resultado.marca },
-    { label: 'Modelo', value: resultado.modelo },
-    { label: 'Ano Fab. / Modelo', value: `${resultado.ano_fabricacao} / ${resultado.ano_modelo}` },
-    { label: 'Cor', value: resultado.cor },
-    { label: 'Combustível', value: resultado.combustivel },
-    { label: 'Município', value: resultado.municipio },
-    { label: 'RENAVAM', value: resultado.renavam },
-  ] : [];
+  async function excluir(id) {
+    try {
+      await base44.entities.ConsultaVeicular.delete(id);
+      queryClient.invalidateQueries({ queryKey: ['consultas_veiculares'] });
+    } catch (e) { /* ignora */ }
+  }
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
-      <PageHeader title="Consulta de Veículo" subtitle="Consulte dados de um veículo pela placa" />
-
-      <div className="bg-card rounded-xl border border-border p-6 shadow-sm mb-6">
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Car className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              value={placa}
-              onChange={e => setPlaca(e.target.value.toUpperCase())}
-              placeholder="Digite a placa (ex: ABC1234 ou ABC1D23)"
-              className="pl-9 text-lg font-mono tracking-widest uppercase"
-              maxLength={8}
-              onKeyDown={e => e.key === 'Enter' && consultar()}
-            />
-          </div>
-          <Button onClick={consultar} disabled={loading || !placa.trim()} className="gap-2 px-6">
-            {loading ? (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <Search className="w-4 h-4" />
-            )}
-            {loading ? 'Consultando...' : 'Consultar'}
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground mt-3">
-          💡 Aceita placas no formato antigo (ABC-1234) e Mercosul (ABC1D23)
-        </p>
+    <div className="p-6 max-w-4xl mx-auto">
+      {/* ── CABEÇALHO ── */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-foreground">Consulta Veicular</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Registro manual de consultas realizadas</p>
       </div>
 
-      {resultado && (
-        <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-          {/* Status */}
-          <div className={`p-4 flex items-center gap-3 ${resultado.situacao?.toLowerCase().includes('regular') ? 'bg-green-50 border-b border-green-100' : 'bg-red-50 border-b border-red-100'}`}>
-            {resultado.situacao?.toLowerCase().includes('regular')
-              ? <CheckCircle className="w-5 h-5 text-green-600" />
-              : <AlertCircle className="w-5 h-5 text-red-600" />
-            }
-            <div>
-              <p className={`font-semibold text-sm ${resultado.situacao?.toLowerCase().includes('regular') ? 'text-green-800' : 'text-red-800'}`}>
-                Situação: {resultado.situacao}
-              </p>
-              {resultado.multas_pendentes && (
-                <p className="text-xs text-red-600 mt-0.5">
-                  ⚠️ {resultado.quantidade_multas} multa(s) pendente(s)
-                </p>
-              )}
-            </div>
+      {/* ── AVISO DE SEGURANÇA ── */}
+      <div className="bg-red-50 border-2 border-red-200 rounded-xl p-5 mb-6">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <AlertTriangle className="w-5 h-5 text-red-600" />
           </div>
-
-          {/* Dados */}
-          <div className="p-5">
-            <div className="grid grid-cols-2 gap-4">
-              {campos.map(c => (
-                <div key={c.label}>
-                  <p className="text-xs text-muted-foreground">{c.label}</p>
-                  <p className="text-sm font-semibold text-foreground mt-0.5">{c.value || '—'}</p>
-                </div>
-              ))}
-            </div>
-            {resultado.observacoes && (
-              <div className="mt-4 p-3 bg-muted rounded-lg">
-                <p className="text-xs text-muted-foreground">{resultado.observacoes}</p>
-              </div>
-            )}
-          </div>
-
-          <div className="px-5 pb-4">
-            <p className="text-xs text-muted-foreground italic">* Dados simulados para demonstração. Integre com API oficial do DETRAN para dados reais.</p>
+          <div>
+            <h2 className="text-sm font-bold text-red-800 mb-1">ATENÇÃO</h2>
+            <p className="text-sm text-red-700">
+              O sistema <strong>não possui integração oficial</strong> com órgãos de trânsito (DETRAN, SENATRAN, etc.).
+            </p>
+            <p className="text-sm text-red-700 mt-1">
+              <strong>Nenhuma informação exibida deve ser considerada consulta oficial.</strong>
+            </p>
+            <p className="text-xs text-red-600 mt-2">
+              Para consultas oficiais, acesse diretamente os portais dos órgãos competentes.
+            </p>
           </div>
         </div>
-      )}
+      </div>
+
+      {/* ── FORMULÁRIO DE REGISTRO ── */}
+      <div className="bg-card rounded-xl border border-border shadow-sm p-6 mb-6">
+        <div className="flex items-center gap-2 mb-5">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <FileText className="w-4 h-4 text-primary" />
+          </div>
+          <h2 className="text-sm font-semibold text-foreground">Registro de Consulta Manual</h2>
+        </div>
+
+        <form onSubmit={registrarConsulta} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Placa *</Label>
+              <div className="relative">
+                <Car className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={placa}
+                  onChange={e => setPlaca(e.target.value.toUpperCase())}
+                  placeholder="ABC1234 ou ABC1D23"
+                  className="pl-9 font-mono tracking-widest uppercase"
+                  maxLength={8}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>RENAVAM</Label>
+              <Input
+                value={renavam}
+                onChange={e => setRenavam(e.target.value.replace(/\D/g, ''))}
+                placeholder="11 dígitos"
+                className="font-mono"
+                maxLength={11}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Órgão consultado</Label>
+              <div className="relative">
+                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={orgaoConsultado}
+                  onChange={e => setOrgaoConsultado(e.target.value)}
+                  placeholder="Ex: DETRAN-SP, SENATRAN"
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Data da consulta</Label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={new Date().toLocaleDateString('pt-BR')}
+                  disabled
+                  className="pl-9 bg-muted/30"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Resultado informado pelo despachante</Label>
+            <Textarea
+              value={resultado}
+              onChange={e => setResultado(e.target.value)}
+              placeholder="Registre aqui as informações obtidas na consulta oficial..."
+              rows={3}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Observações adicionais</Label>
+            <Textarea
+              value={observacoes}
+              onChange={e => setObservacoes(e.target.value)}
+              placeholder="Anotações relevantes sobre a consulta..."
+              rows={2}
+            />
+          </div>
+
+          <div className="flex items-center gap-4">
+            <Button type="submit" disabled={loading || !placa.trim()} className="gap-2">
+              {loading ? (
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <Shield className="w-4 h-4" />
+              )}
+              {loading ? 'Registrando...' : 'Registrar Consulta'}
+            </Button>
+
+            {success && (
+              <span className="text-sm text-green-600 flex items-center gap-1">
+                <CheckCircle className="w-4 h-4" /> Registro salvo com sucesso
+              </span>
+            )}
+          </div>
+        </form>
+      </div>
+
+      {/* ── HISTÓRICO DE CONSULTAS ── */}
+      <div className="bg-card rounded-xl border border-border shadow-sm">
+        <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
+          <Search className="w-4 h-4 text-primary" />
+          <h2 className="text-sm font-semibold">Histórico de Consultas ({consultas.length})</h2>
+        </div>
+
+        {consultas.length === 0 ? (
+          <div className="py-12 text-center text-muted-foreground text-sm">
+            Nenhuma consulta registrada ainda.
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {consultas.map(c => (
+              <div key={c.id} className="px-5 py-4 hover:bg-muted/20 transition-colors">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-1">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-primary/10 text-primary">
+                        {c.placa}
+                      </span>
+                      {c.orgao_consultado && (
+                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Building2 className="w-3 h-3" /> {c.orgao_consultado}
+                        </span>
+                      )}
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {c.data_consulta ? format(parseISO(c.data_consulta), 'dd/MM/yyyy') : '—'}
+                      </span>
+                    </div>
+                    {c.renavam && (
+                      <p className="text-xs text-muted-foreground mb-1">RENAVAM: {c.renavam}</p>
+                    )}
+                    {c.resultado && (
+                      <p className="text-sm text-foreground/80 mt-1 line-clamp-2">{c.resultado}</p>
+                    )}
+                    {c.observacoes && (
+                      <p className="text-xs text-muted-foreground mt-1 italic line-clamp-1">{c.observacoes}</p>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => excluir(c.id)}
+                    className="p-1.5 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-3"
+                    title="Excluir registro"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── LINKS OFICIAIS ── */}
+      <div className="mt-6 bg-card rounded-xl border border-border shadow-sm p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <ExternalLink className="w-4 h-4 text-primary" />
+          <h2 className="text-sm font-semibold">Links para consulta oficial</h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+          <a href="https://portalservicos.senatran.serpro.gov.br/" target="_blank" rel="noopener noreferrer"
+             className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 hover:bg-muted transition-colors text-primary">
+            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
+            Portal SENATRAN
+          </a>
+          <a href="https://www.detran.sp.gov.br/" target="_blank" rel="noopener noreferrer"
+             className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 hover:bg-muted transition-colors text-primary">
+            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
+            DETRAN-SP
+          </a>
+        </div>
+      </div>
     </div>
   );
 }
