@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
@@ -10,10 +10,11 @@ import {
   FileText, Users, CreditCard, TrendingUp, Clock, CheckCircle, Plus,
   Bell, MessageSquare, Send, AlertTriangle, DollarSign, Target,
   Sparkles, ArrowRight, UserCheck, Calendar, Zap, TrendingDown,
-  UserPlus
+  UserPlus, Brain, RefreshCw
 } from 'lucide-react';
 import { format, parseISO, isAfter, subDays, addDays, differenceInDays, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { gerarPrioridades, gerarInsightsFinanceiros, gerarInsightsExecutivos } from '@/utils/aiHelpers';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -208,6 +209,51 @@ export default function Dashboard() {
 
   const nomeUsuario = user?.full_name?.split(' ')[0] || 'Despachante';
 
+  // ── IA: Prioridades ──
+  const [aiPrioridades, setAiPrioridades] = useState(null);
+  const [loadingAiPrioridades, setLoadingAiPrioridades] = useState(false);
+
+  const carregarPrioridadesIA = useCallback(async () => {
+    if (!processos.length) return;
+    setLoadingAiPrioridades(true);
+    try {
+      const res = await gerarPrioridades({ processos, cobrancas, leads, notificacoes, clientes });
+      setAiPrioridades(res);
+    } catch { /* silencioso */ }
+    finally { setLoadingAiPrioridades(false); }
+  }, [processos, cobrancas, leads, notificacoes, clientes]);
+
+  // ── IA: Insights Financeiros ──
+  const [aiFinanceiro, setAiFinanceiro] = useState(null);
+  const [loadingAiFinanceiro, setLoadingAiFinanceiro] = useState(false);
+
+  const carregarInsightsFinanceiros = useCallback(async () => {
+    if (!cobrancas.length) return;
+    setLoadingAiFinanceiro(true);
+    try {
+      const res = await gerarInsightsFinanceiros({ cobrancas, clientes });
+      setAiFinanceiro(res);
+    } catch { /* silencioso */ }
+    finally { setLoadingAiFinanceiro(false); }
+  }, [cobrancas, clientes]);
+
+  // ── IA: Insights Executivos ──
+  const [aiInsights, setAiInsights] = useState(null);
+  const [loadingAiInsights, setLoadingAiInsights] = useState(false);
+
+  const carregarInsights = useCallback(async () => {
+    if (!processos.length && !cobrancas.length) return;
+    setLoadingAiInsights(true);
+    try {
+      const res = await gerarInsightsExecutivos({ processos, cobrancas, leads, notificacoes, clientes });
+      setAiInsights(res);
+    } catch { /* silencioso */ }
+    finally { setLoadingAiInsights(false); }
+  }, [processos, cobrancas, leads, notificacoes, clientes]);
+
+  // Carrega os insights executivos automaticamente
+  useEffect(() => { carregarInsights(); }, [carregarInsights]);
+
   return (
     <div className="p-6 max-w-7xl mx-auto">
       {/* ── CABEÇALHO ── */}
@@ -223,22 +269,42 @@ export default function Dashboard() {
         </Link>
       </div>
 
-      {/* ── INSIGHTS ── */}
-      <div className="bg-gradient-to-r from-primary/5 to-primary/10 rounded-xl border border-primary/20 p-5 mb-6">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-primary-foreground" />
-          </div>
-          <h2 className="text-sm font-bold text-foreground">Insights do Dia</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {insights.map((insight, i) => (
-            <div key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-              <span className="text-primary mt-1 flex-shrink-0">•</span>
-              <span>{insight}</span>
+      {/* ── INSIGHTS IA ── */}
+      <div className="bg-gradient-to-r from-purple-500/5 to-purple-500/10 rounded-xl border border-purple-200 p-5 mb-6">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-full bg-purple-500 flex items-center justify-center">
+              <Brain className="w-3.5 h-3.5 text-white" />
             </div>
-          ))}
+            <h2 className="text-sm font-bold text-foreground">🧠 O que merece sua atenção hoje</h2>
+          </div>
+          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={carregarInsights} disabled={loadingAiInsights}>
+            {loadingAiInsights ? <div className="w-3 h-3 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+          </Button>
         </div>
+        {loadingAiInsights ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {[1,2,3].map(i => <div key={i} className="h-4 bg-purple-100 animate-pulse rounded" />)}
+          </div>
+        ) : aiInsights?.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {aiInsights.map((item, i) => (
+              <div key={i} className="flex items-start gap-2 text-sm text-foreground/80">
+                <span className="text-purple-500 mt-1 flex-shrink-0">•</span>
+                <span>{item.insight}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {insights.slice(0, 4).map((insight, i) => (
+              <div key={i} className="flex items-start gap-2 text-sm text-foreground/80">
+                <span className="text-primary mt-1 flex-shrink-0">•</span>
+                <span>{insight}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ── RESUMO DO DIA ── */}
@@ -257,29 +323,64 @@ export default function Dashboard() {
 
       {/* ── CARDS PRINCIPAIS ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* Prioridades */}
+        {/* 🔥 Prioridades IA */}
         <CardSection
-          icon={AlertTriangle} iconColor="text-orange-500" iconBg="bg-orange-100"
-          title="Prioridades do Dia"
-          badge={prioridades.parados.length + prioridades.vencidos.length + prioridades.cobrancasPendentes.length}
+          icon={Zap} iconColor="text-orange-500" iconBg="bg-orange-100"
+          title="🔥 Prioridades Sugeridas pela IA"
         >
-          {(prioridades.parados.length + prioridades.vencidos.length + prioridades.vencendo.length + prioridades.cobrancasPendentes.length) === 0 ? (
-            <EmptyState icon={CheckCircle} text="Nenhuma prioridade pendente. Tudo sob controle!" />
-          ) : (
+          <div className="flex items-center justify-end mb-2">
+            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={carregarPrioridadesIA} disabled={loadingAiPrioridades}>
+              {loadingAiPrioridades ? <div className="w-3 h-3 border-2 border-orange-300 border-t-orange-600 rounded-full animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+              Analisar
+            </Button>
+          </div>
+          {loadingAiPrioridades ? (
+            <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="h-10 bg-muted animate-pulse rounded-lg" />)}</div>
+          ) : aiPrioridades?.length > 0 ? (
             <div className="space-y-2">
-              {prioridades.parados.length > 0 && (
-                <AlertRow to="/app/processos" icon={Clock} text={`${prioridades.parados.length} processo${prioridades.parados.length > 1 ? 's' : ''} sem atualização há +7 dias`} color="orange" />
-              )}
-              {prioridades.vencidos.length > 0 && (
-                <AlertRow to="/app/processos" icon={AlertTriangle} text={`${prioridades.vencidos.length} processo${prioridades.vencidos.length > 1 ? 's' : ''} com prazo vencido`} color="red" />
-              )}
-              {prioridades.vencendo.length > 0 && (
-                <AlertRow to="/app/processos" icon={Calendar} text={`${prioridades.vencendo.length} processo${prioridades.vencendo.length > 1 ? 's' : ''} vencendo em até 7 dias`} color="yellow" />
-              )}
-              {prioridades.cobrancasPendentes.length > 0 && (
-                <AlertRow to="/app/financeiro" icon={DollarSign} text={`${prioridades.cobrancasPendentes.length} cobrança${prioridades.cobrancasPendentes.length > 1 ? 's' : ''} pendente${prioridades.cobrancasPendentes.length > 1 ? 's' : ''}`} color="red" />
-              )}
+              {aiPrioridades.map((p, i) => (
+                <div key={i} className={`p-2.5 rounded-lg border text-sm ${
+                  p.urgencia === 'alta' ? 'bg-red-50 border-red-200 text-red-800' :
+                  p.urgencia === 'media' ? 'bg-orange-50 border-orange-200 text-orange-800' :
+                  'bg-blue-50 border-blue-200 text-blue-800'
+                }`}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold bg-white/50 px-1.5 py-0.5 rounded">
+                      {i + 1}º
+                    </span>
+                    <span className="font-medium text-xs">{p.prioridade}</span>
+                    {p.urgencia === 'alta' && <span className="ml-auto text-[10px] bg-red-200 text-red-700 px-1.5 py-0.5 rounded-full font-bold">URGENTE</span>}
+                  </div>
+                  {p.motivo && <p className="text-[11px] mt-1 opacity-70">{p.motivo}</p>}
+                </div>
+              ))}
             </div>
+          ) : (
+            <EmptyState icon={CheckCircle} text="Nenhuma prioridade pendente. Tudo sob controle!" />
+          )}
+        </CardSection>
+
+        {/* 📈 Insights Financeiros IA */}
+        <CardSection icon={Brain} iconColor="text-emerald-600" iconBg="bg-emerald-100" title="📈 Insights Financeiros">
+          <div className="flex items-center justify-end mb-2">
+            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={carregarInsightsFinanceiros} disabled={loadingAiFinanceiro}>
+              {loadingAiFinanceiro ? <div className="w-3 h-3 border-2 border-emerald-300 border-t-emerald-600 rounded-full animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+              Analisar
+            </Button>
+          </div>
+          {loadingAiFinanceiro ? (
+            <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="h-6 bg-muted animate-pulse rounded" />)}</div>
+          ) : aiFinanceiro?.length > 0 ? (
+            <div className="space-y-2">
+              {aiFinanceiro.map((item, i) => (
+                <div key={i} className="flex items-start gap-2 text-sm text-foreground/80 p-2 rounded-lg bg-emerald-50/50">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
+                  <span>{item.insight}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-4">Clique em "Analisar" para gerar insights financeiros com IA.</p>
           )}
         </CardSection>
 
@@ -413,15 +514,18 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* ── ASSISTENTE IA (BREVEMENTE) ── */}
-      <div className="bg-card rounded-xl border border-border border-dashed shadow-sm p-6 text-center opacity-60 hover:opacity-80 transition-opacity">
-        <div className="flex items-center justify-center gap-3 mb-1">
-          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-            <Zap className="w-4 h-4 text-primary" />
+      {/* ── ASSISTENTE CONVERSACIONAL (EM BREVE) ── */}
+      <div className="bg-card rounded-xl border border-dashed border-purple-200 shadow-sm p-6 text-center">
+        <div className="flex items-center justify-center gap-3 mb-2">
+          <div className="w-9 h-9 rounded-full bg-purple-100 flex items-center justify-center">
+            <Zap className="w-5 h-5 text-purple-500" />
           </div>
-          <p className="text-sm font-semibold text-muted-foreground">Assistente IA em breve</p>
+          <p className="text-sm font-semibold text-foreground">🤖 Assistente Conversacional</p>
+          <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">Em breve</span>
         </div>
-        <p className="text-xs text-muted-foreground">"Quais processos estão atrasados?", "Quem está inadimplente?", "Gere uma cobrança para João Silva."</p>
+        <p className="text-xs text-muted-foreground max-w-md mx-auto">
+          Faça perguntas sobre seus processos, clientes e finanças. Ex: "Quais processos estão atrasados?", "Quem está inadimplente?", "Resuma o processo PROC-145."
+        </p>
       </div>
     </div>
   );

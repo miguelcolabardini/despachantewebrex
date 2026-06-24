@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import LeadForm from '@/components/leads/LeadForm';
 import ConverterLeadModal from '@/components/leads/ConverterLeadModal';
 import { openWhatsApp } from '@/utils/whatsappHelpers';
+import { gerarMensagemFollowup } from '@/utils/aiHelpers';
 import {
   Plus, MessageCircle, TrendingUp, Target, DollarSign, CheckCircle, XCircle,
   Phone, Mail, Calendar, Car, ChevronDown, Users, ArrowRight, Sparkles
@@ -14,6 +15,7 @@ import {
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { toast } from 'sonner';
 
 const COLUNAS = [
   { id: 'novo', label: 'Novo Lead', color: 'border-blue-400 bg-blue-50', dot: 'bg-blue-500' },
@@ -35,6 +37,8 @@ export default function Leads() {
   const [editingLead, setEditingLead] = useState(null);
   const [convertingLead, setConvertingLead] = useState(null);
   const [detailLead, setDetailLead] = useState(null);
+  const [aiMessage, setAiMessage] = useState('');
+  const [generatingAI, setGeneratingAI] = useState(false);
 
   const { data: leads = [] } = useQuery({
     queryKey: ['leads'],
@@ -50,6 +54,20 @@ export default function Leads() {
     mutationFn: ({ id, status }) => base44.entities.Lead.update(id, { status }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['leads'] }),
   });
+
+  async function handleGerarFollowup(lead) {
+    setGeneratingAI(true);
+    setAiMessage('');
+    try {
+      const msg = await gerarMensagemFollowup(lead);
+      setAiMessage(msg);
+      toast.success('Mensagem sugerida pela IA!');
+    } catch {
+      toast.error('Erro ao gerar sugestão.');
+    } finally {
+      setGeneratingAI(false);
+    }
+  }
 
   function onDragEnd(result) {
     if (!result.destination) return;
@@ -275,6 +293,25 @@ export default function Leads() {
                   </Link>
                 )}
 
+                {/* Sugestão IA */}
+                {aiMessage && (
+                  <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                    <div className="flex items-center gap-1.5 mb-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                      <span className="text-xs font-semibold text-purple-700">Sugestão da IA</span>
+                    </div>
+                    <p className="text-sm text-purple-900 whitespace-pre-line">{aiMessage}</p>
+                    {detailLead.telefone && (
+                      <Button
+                        size="sm" variant="outline" className="gap-1 mt-2 text-green-600 border-green-200"
+                        onClick={() => openWhatsApp(detailLead.telefone, aiMessage)}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> Enviar via WhatsApp
+                      </Button>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex gap-2 pt-2 border-t border-border">
                   {detailLead.telefone && (
                     <Button
@@ -284,6 +321,18 @@ export default function Leads() {
                       <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                     </Button>
                   )}
+                  <Button
+                    size="sm" variant="ghost" className="gap-1 text-purple-600"
+                    onClick={() => handleGerarFollowup(detailLead)}
+                    disabled={generatingAI}
+                  >
+                    {generatingAI ? (
+                      <div className="w-3.5 h-3.5 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    Sugerir Follow-up
+                  </Button>
                   <Button size="sm" variant="outline" className="gap-1"
                     onClick={() => { setDetailLead(null); setEditingLead(detailLead); setShowForm(true); }}>
                     Editar

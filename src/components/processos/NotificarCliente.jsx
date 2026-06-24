@@ -3,14 +3,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { MessageCircle, Send, Eye } from 'lucide-react';
+import { MessageCircle, Send, Eye, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { replaceVariables, buildTemplateData, openWhatsApp, STATUS_LABELS } from '@/utils/whatsappHelpers';
+import { gerarMensagemProcesso } from '@/utils/aiHelpers';
 
 export default function NotificarCliente({ processo, cliente, veiculo, tipoServico, modo }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [mensagemFinal, setMensagemFinal] = useState('');
+  const [gerandoIA, setGerandoIA] = useState(false);
 
   const { data: modelos = [] } = useQuery({
     queryKey: ['modelos_mensagem'],
@@ -54,6 +56,20 @@ export default function NotificarCliente({ processo, cliente, veiculo, tipoServi
     setOpen(true);
   }
 
+  async function gerarComIA() {
+    setGerandoIA(true);
+    try {
+      const msg = await gerarMensagemProcesso({ processo, cliente, veiculo, tipoServico });
+      setMensagemFinal(msg);
+      setOpen(true);
+      toast.success('Mensagem gerada com IA!');
+    } catch {
+      toast.error('Erro ao gerar mensagem. Tente novamente.');
+    } finally {
+      setGerandoIA(false);
+    }
+  }
+
   function enviarWhatsApp() {
     if (!cliente?.telefone) {
       toast.error('Cliente sem telefone cadastrado.');
@@ -88,6 +104,21 @@ export default function NotificarCliente({ processo, cliente, veiculo, tipoServi
         <MessageCircle className="w-4 h-4" /> Notificar Cliente
       </Button>
 
+      <Button
+        variant="ghost"
+        size="sm"
+        className="gap-1.5 text-purple-600 hover:bg-purple-50 h-9"
+        onClick={gerarComIA}
+        disabled={gerandoIA}
+      >
+        {gerandoIA ? (
+          <div className="w-3.5 h-3.5 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin" />
+        ) : (
+          <Sparkles className="w-3.5 h-3.5" />
+        )}
+        Gerar com IA
+      </Button>
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -116,6 +147,10 @@ export default function NotificarCliente({ processo, cliente, veiculo, tipoServi
 
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
+            <Button variant="ghost" onClick={gerarComIA} disabled={gerandoIA} className="gap-1.5 text-purple-600">
+              {gerandoIA ? <div className="w-3.5 h-3.5 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              Regenerar
+            </Button>
             <Button onClick={enviarWhatsApp} className="gap-2 bg-green-600 hover:bg-green-700" disabled={!cliente?.telefone}>
               <Send className="w-4 h-4" /> Abrir WhatsApp
             </Button>
