@@ -65,42 +65,6 @@ INSTRUÇÕES:
 }
 
 /**
- * Gera mensagem de follow-up para lead
- */
-export async function gerarMensagemFollowup(lead) {
-  const contexto = {
-    nome: lead.nome || 'Lead',
-    servico_interesse: lead.servico_interesse || 'não informado',
-    origem: lead.origem || 'não informada',
-    status: lead.status || 'novo',
-    valor_orcamento: lead.valor_orcamento > 0 ? `R$ ${Number(lead.valor_orcamento).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'não informado',
-    veiculo_placa: lead.veiculo_placa || '',
-    veiculo_modelo: lead.veiculo_modelo || '',
-    veiculo_marca: lead.veiculo_marca || '',
-    ultimo_contato: lead.data_proximo_contato || 'não registrado',
-    data_atual: new Date().toLocaleDateString('pt-BR'),
-  };
-
-  const prompt = `Você é um assistente de um despachante veicular. Gere uma mensagem de WhatsApp para fazer follow-up com um lead (potencial cliente) que demonstrou interesse em serviços de despachante.
-
-DADOS DO LEAD:
-${JSON.stringify(contexto, null, 2)}
-
-INSTRUÇÕES:
-- A mensagem deve ser em português do Brasil.
-- Seja cordial, profissional e não insistente.
-- Mencione o serviço de interesse do lead se disponível.
-- O objetivo é reengajar o lead de forma natural.
-- Use o nome do lead.
-- Finalize com "DespachanteWebrex 🚗".
-- NÃO invente informações que não estão no contexto.
-- Mantenha entre 2 e 4 linhas.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({ prompt });
-  return res.trim();
-}
-
-/**
  * Gera resumo executivo de um processo
  */
 export async function gerarResumoProcesso({ processo, cliente, veiculo, tipoServico, cobrancas }) {
@@ -197,7 +161,7 @@ INSTRUÇÕES:
 /**
  * Gera ranking de prioridades baseado em análise dos dados do sistema
  */
-export async function gerarPrioridades({ processos, cobrancas, leads, notificacoes, clientes }) {
+export async function gerarPrioridades({ processos, cobrancas, notificacoes, clientes }) {
   const hoje = new Date();
   const seteDiasAtras = new Date(hoje.getTime() - 7 * 24 * 60 * 60 * 1000);
   const hojeStr = hoje.toISOString().split('T')[0];
@@ -220,10 +184,6 @@ export async function gerarPrioridades({ processos, cobrancas, leads, notificaco
     cobrancas_pendentes: cobrancas
       .filter(c => c.status === 'pendente' || c.status === 'vencido')
       .map(c => ({ cliente: clientes.find(cl => cl.id === c.cliente_id)?.nome || '—', valor: c.valor, status: c.status }))
-      .slice(0, 5),
-    leads_sem_retorno: leads
-      .filter(l => !['fechado', 'perdido'].includes(l.status) && l.data_proximo_contato && l.data_proximo_contato < hojeStr)
-      .map(l => ({ nome: l.nome, data_ultimo_contato: l.data_proximo_contato, status: l.status }))
       .slice(0, 5),
     notificacoes_pendentes: notificacoes.filter(n => n.status_envio === 'pendente').length,
   };
@@ -266,7 +226,7 @@ INSTRUÇÕES:
 /**
  * Gera insights executivos diários (3 a 5 itens)
  */
-export async function gerarInsightsExecutivos({ processos, cobrancas, leads, notificacoes, clientes }) {
+export async function gerarInsightsExecutivos({ processos, cobrancas, notificacoes, clientes }) {
   const hoje = new Date();
   const hojeStr = hoje.toISOString().split('T')[0];
   const inicioMesStr = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().split('T')[0];
@@ -286,13 +246,6 @@ export async function gerarInsightsExecutivos({ processos, cobrancas, leads, not
       valor_pendente: cobrancas.filter(c => c.status === 'pendente' || c.status === 'vencido').reduce((a, c) => a + (c.valor || 0), 0),
       inadimplentes: [...new Set(cobrancas.filter(c => c.status === 'vencido').map(c => c.cliente_id))].length,
     },
-    leads: {
-      ativos: leads.filter(l => !['fechado', 'perdido'].includes(l.status)).length,
-      sem_contato_7dias: leads.filter(l => !['fechado', 'perdido'].includes(l.status) && l.data_proximo_contato && l.data_proximo_contato < hojeStr).length,
-      em_negociacao: leads.filter(l => l.status === 'negociacao').length,
-      fechados_mes: leads.filter(l => l.status === 'fechado' && l.updated_date >= inicioMesStr).length,
-      valor_negociacao: leads.filter(l => l.status === 'negociacao').reduce((a, l) => a + (l.valor_orcamento || 0), 0),
-    },
     notificacoes: {
       pendentes: notificacoes.filter(n => n.status_envio === 'pendente').length,
     },
@@ -308,7 +261,7 @@ INSTRUÇÕES:
 - Cada insight deve ser uma frase curta e direta (máximo 20 palavras).
 - Foque no que é mais urgente ou relevante.
 - Inclua números específicos.
-- Misture áreas: processos, financeiro, leads, notificações.
+- Misture áreas: processos, financeiro, notificações.
 - Se não houver alertas, retorne um insight positivo.
 - NÃO invente dados.
 - Exemplos: "12 processos aguardam documentos.", "5 leads estão sem contato há mais de 7 dias.", "2 clientes possuem pagamentos vencidos."`;

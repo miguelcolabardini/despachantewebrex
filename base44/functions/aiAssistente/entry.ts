@@ -14,10 +14,9 @@ Deno.serve(async (req) => {
     const sdk = base44.asServiceRole;
 
     // Carregar dados reais do sistema
-    const [processos, clientes, leads, cobrancas, documentos, notificacoes, assinaturas, acessosPortal, tiposServico] = await Promise.all([
+    const [processos, clientes, cobrancas, documentos, notificacoes, assinaturas, acessosPortal, tiposServico] = await Promise.all([
       sdk.entities.Processo.list('-created_date', 500).catch(() => []),
       sdk.entities.Cliente.list().catch(() => []),
-      sdk.entities.Lead.list('-created_date', 500).catch(() => []),
       sdk.entities.Cobranca.list('-created_date', 500).catch(() => []),
       sdk.entities.Documento.list('-created_date', 500).catch(() => []),
       sdk.entities.HistoricoNotificacao.list('-created_date', 500).catch(() => []),
@@ -121,29 +120,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // LEADS
-    const lds = leads || [];
-    const leadStatus = {
-      novo: lds.filter(l => l.status === 'novo').length,
-      contato_realizado: lds.filter(l => l.status === 'contato_realizado').length,
-      orcamento_enviado: lds.filter(l => l.status === 'orcamento_enviado').length,
-      negociacao: lds.filter(l => l.status === 'negociacao').length,
-      fechado: lds.filter(l => l.status === 'fechado').length,
-      perdido: lds.filter(l => l.status === 'perdido').length,
-    };
-    const taxaConv = lds.length > 0 ? Math.round((leadStatus.fechado / lds.length) * 100) : 0;
-
-    contexto += `\n=== LEADS (${lds.length} total) ===\n`;
-    contexto += `Novos: ${leadStatus.novo} | Contato realizado: ${leadStatus.contato_realizado} | Orçamento enviado: ${leadStatus.orcamento_enviado} | Negociação: ${leadStatus.negociacao} | Fechados: ${leadStatus.fechado} | Perdidos: ${leadStatus.perdido} | Taxa conversão: ${taxaConv}%\n`;
-
-    const followups = lds.filter(l => l.data_proximo_contato && !['fechado', 'perdido'].includes(l.status)).sort((a, b) => (a.data_proximo_contato || '').localeCompare(b.data_proximo_contato || ''));
-    if (followups.length > 0) {
-      contexto += `\nFollow-ups pendentes (${followups.length}):\n`;
-      followups.slice(0, 10).forEach(l => {
-        contexto += `- ${l.nome} | Status: ${l.status} | Próximo contato: ${l.data_proximo_contato} | Telefone: ${l.telefone || '—'}\n`;
-      });
-    }
-
     // DOCUMENTOS
     const docs = documentos || [];
     const docStatus = {
@@ -230,7 +206,6 @@ AÇÕES SUGERIDAS: Quando relevante, sugira ações com links para páginas do s
 - /app/processos — lista de processos
 - /app/clientes — lista de clientes
 - /app/financeiro — financeiro e cobranças
-- /app/leads — funil comercial
 - /app/documentos — documentos
 - /app/notificacoes — notificações WhatsApp
 - /app/portal — central do portal
@@ -240,8 +215,6 @@ AÇÕES SUGERIDAS: Quando relevante, sugira ações com links para páginas do s
 Exemplos de ações:
 - "Existem 3 documentos aguardando aprovação" → { texto: "Abrir documentos", icone: "📁", link: "/app/documentos" }
 - "Existem 4 cobranças vencidas" → { texto: "Abrir financeiro", icone: "💰", link: "/app/financeiro" }
-- "Existem 5 leads para contatar" → { texto: "Ver leads", icone: "📲", link: "/app/leads" }
-
 ${historicoTxt ? `HISTÓRICO DA CONVERSA:\n${historicoTxt}\n` : ''}
 
 DADOS REAIS DO SISTEMA:
