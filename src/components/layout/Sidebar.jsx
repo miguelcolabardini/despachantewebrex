@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
   Settings, ChevronRight, Zap, BarChart3,
-  ClipboardList, CalendarDays, FolderOpen, Search
+  ClipboardList, CalendarDays, FolderOpen, Search, Bell
 } from 'lucide-react';
 
 const navItems = [
@@ -17,6 +17,7 @@ const navItems = [
   { icon: FolderOpen, label: 'Documentos', path: '/app/documentos' },
   { icon: Search, label: 'Consulta Veículo', path: '/app/consulta-veiculo' },
   { icon: BarChart3, label: 'Relatórios', path: '/app/relatorios' },
+  { icon: Bell, label: 'Notificações', path: '/app/notificacoes' },
   { icon: Settings, label: 'Configurações', path: '/app/configuracoes' },
 ];
 
