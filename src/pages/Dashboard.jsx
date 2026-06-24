@@ -9,7 +9,8 @@ import { ResumoItem, MiniKpi, CardSection, AlertRow, EmptyState } from '@/compon
 import {
   FileText, Users, CreditCard, TrendingUp, Clock, CheckCircle, Plus,
   Bell, MessageSquare, Send, AlertTriangle, DollarSign, Target,
-  Sparkles, ArrowRight, UserCheck, Calendar, Zap, TrendingDown
+  Sparkles, ArrowRight, UserCheck, Calendar, Zap, TrendingDown,
+  UserPlus
 } from 'lucide-react';
 import { format, parseISO, isAfter, subDays, addDays, differenceInDays, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -35,6 +36,11 @@ export default function Dashboard() {
   const { data: notificacoes = [] } = useQuery({
     queryKey: ['historico_notificacoes'],
     queryFn: () => base44.entities.HistoricoNotificacao.list('-created_date', 500),
+  });
+
+  const { data: leads = [] } = useQuery({
+    queryKey: ['leads'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
   });
 
   const hoje = new Date();
@@ -163,6 +169,19 @@ export default function Dashboard() {
     return { ativos, concluidosMes, taxaConclusao, tempoMedio };
   }, [processos, inicioMesStr, fimMesStr]);
 
+  // ── Leads Comercial ──
+  const leadsStats = useMemo(() => {
+    const ativos = leads.filter(l => !['fechado', 'perdido'].includes(l.status));
+    const fechados = leads.filter(l => l.status === 'fechado').length;
+    const emNegociacao = leads.filter(l => l.status === 'negociacao').length;
+    const followups = leads.filter(l => l.data_proximo_contato && !['fechado', 'perdido'].includes(l.status))
+      .sort((a, b) => (a.data_proximo_contato || '').localeCompare(b.data_proximo_contato || ''))
+      .slice(0, 5);
+    const leadsMes = leads.filter(l => l.created_date >= inicioMesStr && l.created_date <= fimMesStr).length;
+    const taxaConversao = leads.length > 0 ? Math.round((fechados / leads.length) * 100) : 0;
+    return { ativos, fechados, emNegociacao, followups, leadsMes, taxaConversao };
+  }, [leads, inicioMesStr, fimMesStr]);
+
   // ── Insights Automáticos ──
   const insights = useMemo(() => {
     const lista = [];
@@ -176,9 +195,12 @@ export default function Dashboard() {
     if (comunicacao.enviadasHoje > 0) lista.push(`${comunicacao.enviadasHoje} notificação${comunicacao.enviadasHoje > 1 ? 'ões' : ''} enviada${comunicacao.enviadasHoje > 1 ? 's' : ''} hoje.`);
     if (prioridades.vencidos.length > 0) lista.push(`${prioridades.vencidos.length} processo${prioridades.vencidos.length > 1 ? 's' : ''} com prazo vencido.`);
     if (resumo.finalizadosSemana > 0) lista.push(`${resumo.finalizadosSemana} processo${resumo.finalizadosSemana > 1 ? 's' : ''} finalizado${resumo.finalizadosSemana > 1 ? 's' : ''} esta semana. ✅`);
+    if (leadsStats.ativos.length > 0) lista.push(`${leadsStats.ativos.length} lead${leadsStats.ativos.length > 1 ? 's' : ''} ativo${leadsStats.ativos.length > 1 ? 's' : ''} no funil comercial.`);
+    if (leadsStats.followups.length > 0) lista.push(`${leadsStats.followups.length} lead${leadsStats.followups.length > 1 ? 's' : ''} com follow-up pendente. 📞`);
+    if (leadsStats.emNegociacao > 0) lista.push(`${leadsStats.emNegociacao} lead${leadsStats.emNegociacao > 1 ? 's' : ''} em negociação — totalizando R$ ${leads.filter(l => l.status === 'negociacao').reduce((acc, l) => acc + (l.valor_orcamento || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`);
     if (lista.length === 0) lista.push('Tudo em ordem! Nenhum alerta pendente no momento. 🎉');
     return lista;
-  }, [resumo, prioridades, financeiro, comunicacao]);
+  }, [resumo, prioridades, financeiro, comunicacao, leadsStats]);
 
   function getClienteNome(id) {
     return clientes.find(c => c.id === id)?.nome || '—';
@@ -311,6 +333,39 @@ export default function Dashboard() {
             <MiniKpi label="Tempo médio" value={desempenho.tempoMedio} color="yellow" suffix=" dias" />
           </div>
         </CardSection>
+      </div>
+
+      {/* ── CARDS PRINCIPAIS (CONT.) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        {/* Leads Comercial */}
+        <CardSection icon={UserPlus} iconColor="text-cyan-600" iconBg="bg-cyan-100" title="Funil Comercial">
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <MiniKpi label="Leads no funil" value={leadsStats.ativos.length} color="cyan" />
+            <MiniKpi label="Convertidos" value={leadsStats.fechados} color="green" />
+            <MiniKpi label="Em negociação" value={leadsStats.emNegociacao} color="orange" />
+            <MiniKpi label="Taxa conversão" value={`${leadsStats.taxaConversao}%`} color="blue" />
+          </div>
+          <Link to="/app/leads" className="text-xs text-primary hover:underline flex items-center gap-1">
+            Ver funil comercial <ArrowRight className="w-3 h-3" />
+          </Link>
+        </CardSection>
+
+        {/* Follow-ups de Leads */}
+        {leadsStats.followups.length > 0 && (
+          <CardSection icon={Calendar} iconColor="text-purple-600" iconBg="bg-purple-100" title="Follow-ups Pendentes">
+            <div className="space-y-2">
+              {leadsStats.followups.map(l => (
+                <Link key={l.id} to="/app/leads" className="flex items-center justify-between p-2 rounded-lg bg-purple-50 border border-purple-100 hover:bg-purple-100 transition-colors">
+                  <span className="text-sm font-medium text-purple-800 truncate flex-1">{l.nome}</span>
+                  <span className="text-xs text-purple-600 flex items-center gap-1 ml-2 flex-shrink-0">
+                    <Calendar className="w-3 h-3" />
+                    {l.data_proximo_contato ? format(parseISO(l.data_proximo_contato), 'dd/MM') : '—'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </CardSection>
+        )}
       </div>
 
       {/* ── PROCESSOS RECENTES ── */}

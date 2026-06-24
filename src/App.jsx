@@ -17,6 +17,7 @@ import Financeiro from '@/pages/Financeiro';
 import Relatorios from '@/pages/Relatorios';
 import Configuracoes from '@/pages/Configuracoes';
 import CentralNotificacoes from '@/pages/CentralNotificacoes';
+import Leads from '@/pages/Leads';
 import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
 import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
@@ -69,6 +70,7 @@ const AuthenticatedApp = () => {
         <Route path="relatorios" element={<Relatorios />} />
         <Route path="configuracoes" element={<Configuracoes />} />
         <Route path="notificacoes" element={<CentralNotificacoes />} />
+        <Route path="leads" element={<Leads />} />
       </Route>
 
       {/* Redirect legacy paths */}

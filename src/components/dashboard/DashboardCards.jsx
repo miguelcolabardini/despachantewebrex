@@ -30,6 +30,7 @@ export function MiniKpi({ label, value, color, suffix = '' }) {
     red: 'text-red-600',
     purple: 'text-purple-600',
     yellow: 'text-yellow-600',
+    cyan: 'text-cyan-600',
   };
   return (
     <div>

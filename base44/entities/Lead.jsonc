@@ -1,0 +1,149 @@
+{
+  "name": "Lead",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "Nome do lead"
+    },
+    "telefone": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "origem": {
+      "type": "string",
+      "enum": [
+        "whatsapp",
+        "site",
+        "indicacao",
+        "google",
+        "instagram",
+        "facebook",
+        "outro"
+      ],
+      "default": "whatsapp"
+    },
+    "servico_interesse": {
+      "type": "string"
+    },
+    "observacoes": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "novo",
+        "contato_realizado",
+        "orcamento_enviado",
+        "negociacao",
+        "fechado",
+        "perdido"
+      ],
+      "default": "novo"
+    },
+    "valor_orcamento": {
+      "type": "number"
+    },
+    "responsavel_id": {
+      "type": "string"
+    },
+    "data_proximo_contato": {
+      "type": "string",
+      "format": "date"
+    },
+    "convertido_em_cliente": {
+      "type": "string",
+      "description": "ID do cliente gerado na convers\u00e3o",
+      "default": ""
+    },
+    "veiculo_placa": {
+      "type": "string",
+      "description": "Placa do ve\u00edculo informada pelo lead"
+    },
+    "veiculo_modelo": {
+      "type": "string"
+    },
+    "veiculo_marca": {
+      "type": "string"
+    },
+    "veiculo_ano": {
+      "type": "number"
+    },
+    "historico": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "status_anterior": {
+            "type": "string"
+          },
+          "status_novo": {
+            "type": "string"
+          },
+          "observacao": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "nome"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    }
+  }
+}
