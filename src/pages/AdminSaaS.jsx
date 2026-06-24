@@ -13,9 +13,9 @@ import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 const PLANOS_INFO = {
-  start: { nome: 'Start', cor: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20', limites: { mensagens_ia: 0, resumos: 0, followups: 0 } },
-  pro: { nome: 'Pro', cor: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', limites: { mensagens_ia: 30, resumos: 20, followups: 20 } },
-  premium: { nome: 'Premium', cor: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/20', limites: { mensagens_ia: 100, resumos: 50, followups: 50 } },
+  start: { nome: 'Start', cor: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20', creditos: 0, automacoes: 0 },
+  pro: { nome: 'Pro', cor: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', creditos: 300, automacoes: 100 },
+  premium: { nome: 'Premium', cor: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/20', creditos: 2000, automacoes: 1000 },
 };
 
 function KpiCard({ icon: Icon, label, value, sub, color }) {
@@ -106,13 +106,12 @@ export default function AdminSaaS() {
 
   // Empresas próximas do limite
   const empresasProximasLimite = planos.map(plano => {
-    const consumo = consumoPorEmpresa[plano.empresa_id] || { mensagens: 0, resumos: 0, followups: 0 };
-    const limites = PLANOS_INFO[plano.plano]?.limites || {};
-    const totalUsado = consumo.mensagens + consumo.resumos + consumo.followups;
-    const totalLimite = (limites.mensagens_ia || 0) + (limites.resumos || 0) + (limites.followups || 0);
-    const percentual = totalLimite > 0 ? Math.round((totalUsado / totalLimite) * 100) : 0;
-    return { ...plano, totalUsado, totalLimite, percentual };
-  }).filter(p => p.percentual >= 80);
+    const consumo = consumoPorEmpresa[plano.empresa_id] || { creditos: 0 };
+    const limiteCreditos = plano.creditos_ia_limite ?? PLANOS_INFO[plano.plano]?.creditos ?? 0;
+    const totalUsado = consumo.creditos || 0;
+    const percentual = limiteCreditos > 0 ? Math.round((totalUsado / limiteCreditos) * 100) : 0;
+    return { ...plano, totalUsado, totalLimite: limiteCreditos, percentual };
+  }).filter(p => p.totalLimite > 0 && p.percentual >= 80);
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
