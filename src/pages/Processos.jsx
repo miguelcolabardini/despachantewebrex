@@ -52,6 +52,7 @@ function exportarProcessosPDF(filtered, clienteMap, servicoMap) {
 }
 import { format, parseISO } from 'date-fns';
 import WhatsAppActions from '@/components/processos/WhatsAppActions';
+import PortalShortcut from '@/components/processos/PortalShortcut';
 
 const STATUS_OPTIONS = [
   { value: 'todos', label: 'Todos os status' },
@@ -204,6 +205,7 @@ export default function Processos() {
                   )}
                 </div>
               </Link>
+              <PortalShortcut processo={p} cliente={cliente} />
               <WhatsAppActions
                 cliente={cliente}
                 tipoServico={tipoServico}
