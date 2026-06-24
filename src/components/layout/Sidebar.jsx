@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
   Settings, ChevronRight, Zap, BarChart3,
   ClipboardList, CalendarDays, FolderOpen, Search, Bell,
-  ExternalLink, Globe, Plug, ShieldCheck
+  ExternalLink, Globe, Plug, ShieldCheck, UserCircle
 } from 'lucide-react';
 
 const navItems = [
@@ -57,7 +57,7 @@ export default function Sidebar({ collapsed, onToggle }) {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 py-4 px-2 space-y-1">
+      <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-1 scrollbar-thin">
         {navItems.map(({ icon: Icon, label, path }) => {
           const active = location.pathname === path || (path !== '/app' && location.pathname.startsWith(path));
           return (
@@ -78,8 +78,20 @@ export default function Sidebar({ collapsed, onToggle }) {
         })}
       </nav>
 
-      {/* Portal do Cliente link */}
-      <div className="px-2 pb-2">
+      {/* Portal do Cliente link + Minha Conta */}
+      <div className="px-2 pb-2 space-y-1 border-t border-sidebar-border pt-3">
+        <Link
+          to="/app/minha-conta"
+          className={cn(
+            'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
+            location.pathname === '/app/minha-conta'
+              ? 'bg-sidebar-accent text-white'
+              : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
+          )}
+        >
+          <UserCircle className="w-4 h-4 flex-shrink-0" />
+          {!collapsed && <span>Minha Conta</span>}
+        </Link>
         <a
           href="/portal"
           target="_blank"
