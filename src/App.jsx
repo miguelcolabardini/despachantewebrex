@@ -20,6 +20,7 @@ import CentralNotificacoes from '@/pages/CentralNotificacoes';
 import CentralPortal from '@/pages/CentralPortal';
 import Integracoes from '@/pages/Integracoes';
 import CentralAutomacoes from '@/pages/CentralAutomacoes';
+import AdminSaaS from '@/pages/AdminSaaS';
 import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
 import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
@@ -80,6 +81,7 @@ const AuthenticatedApp = () => {
         <Route path="notificacoes" element={<CentralNotificacoes />} />
         <Route path="integracoes" element={<Integracoes />} />
         <Route path="automacoes" element={<CentralAutomacoes />} />
+        <Route path="admin-saas" element={<AdminSaaS />} />
         <Route path="portal" element={<CentralPortal />} />
       </Route>
 

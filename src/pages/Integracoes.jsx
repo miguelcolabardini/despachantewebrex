@@ -285,18 +285,12 @@ export default function Integracoes() {
               ))}
               <div className="space-y-1.5">
                 <Label>Frequência de Sincronização</Label>
-                <Select
-                  value={configDialog.frequencia}
-                  onValueChange={(v) => setConfigDialog({ ...configDialog, frequencia: v })}
-                >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="manual">Manual</SelectItem>
-                    <SelectItem value="diaria">Diária</SelectItem>
-                    <SelectItem value="semanal">Semanal</SelectItem>
-                    <SelectItem value="mensal">Mensal</SelectItem>
-                  </SelectContent>
-                </Select>
+                <div className="p-3 rounded-lg bg-amber-500/5 border border-amber-500/20">
+                  <p className="text-xs text-amber-600 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    Modo manual apenas — sincronizações automáticas foram desativadas para otimizar créditos.
+                  </p>
+                </div>
               </div>
             </div>
             <DialogFooter>

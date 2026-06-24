@@ -1,0 +1,88 @@
+{
+  "name": "PlanoEmpresa",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID do usu\u00e1rio-administrador da empresa"
+    },
+    "plano": {
+      "type": "string",
+      "enum": [
+        "start",
+        "pro",
+        "premium"
+      ],
+      "default": "start"
+    },
+    "processos_limite": {
+      "type": "number",
+      "default": 30
+    },
+    "usuarios_limite": {
+      "type": "number",
+      "default": 1
+    },
+    "mensagens_ia_limite": {
+      "type": "number",
+      "default": 0
+    },
+    "resumos_limite": {
+      "type": "number",
+      "default": 0
+    },
+    "followups_limite": {
+      "type": "number",
+      "default": 0
+    },
+    "automacoes_limite": {
+      "type": "number",
+      "default": 0
+    },
+    "integracoes_liberadas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Lista de integration_types liberadas para esta empresa"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "empresa_id",
+    "plano"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "empresa_id": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

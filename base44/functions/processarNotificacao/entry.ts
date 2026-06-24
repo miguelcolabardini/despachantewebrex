@@ -40,11 +40,16 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const payload = await req.json();
-    const { event, data: processo } = payload;
+    const { event, data: processo, changed_fields } = payload;
 
-    // Só processa mudanças de status
+    // Só processa mudanças de status (não qualquer atualização)
     if (!processo || !processo.status || event?.type !== 'update') {
       return Response.json({ processed: false, reason: 'not a status update' });
+    }
+
+    // Verificar se o status realmente mudou (evita disparos em atualizações de outros campos)
+    if (changed_fields && Array.isArray(changed_fields) && !changed_fields.includes('status')) {
+      return Response.json({ processed: false, reason: 'status not changed' });
     }
 
     // Verificar configuração

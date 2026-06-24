@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
@@ -10,11 +10,11 @@ import {
   FileText, Users, CreditCard, TrendingUp, Clock, CheckCircle, Plus,
   Bell, MessageSquare, Send, AlertTriangle, DollarSign, Target,
   Sparkles, ArrowRight, UserCheck, Calendar, Zap, TrendingDown,
-  Brain, RefreshCw, PenLine, Globe
+  Brain, PenLine, Globe
 } from 'lucide-react';
 import { format, parseISO, isAfter, subDays, addDays, differenceInDays, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { gerarPrioridades, gerarInsightsFinanceiros, gerarInsightsExecutivos } from '@/utils/aiHelpers';
+import { calcularPrioridades, calcularInsightsFinanceiros, calcularInsightsExecutivos } from '@/utils/businessRules';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -244,50 +244,21 @@ export default function Dashboard() {
 
   const nomeUsuario = user?.full_name?.split(' ')[0] || 'Despachante';
 
-  // ── IA: Prioridades ──
-  const [aiPrioridades, setAiPrioridades] = useState(null);
-  const [loadingAiPrioridades, setLoadingAiPrioridades] = useState(false);
+  // ── Insights baseados em regras de negócio (sem IA, zero créditos) ──
+  const insightsExecutivos = useMemo(() => {
+    if (!processos.length && !cobrancas.length) return [{ insight: 'Tudo em ordem! 🎉' }];
+    return calcularInsightsExecutivos({ processos, cobrancas, notificacoes, documentos, assinaturas: assinaturasDash });
+  }, [processos, cobrancas, notificacoes, documentos, assinaturasDash]);
 
-  const carregarPrioridadesIA = useCallback(async () => {
-    if (!processos.length) return;
-    setLoadingAiPrioridades(true);
-    try {
-      const res = await gerarPrioridades({ processos, cobrancas, notificacoes, clientes });
-      setAiPrioridades(res);
-    } catch { /* silencioso */ }
-    finally { setLoadingAiPrioridades(false); }
-  }, [processos, cobrancas, notificacoes, clientes]);
+  const prioridadesRanking = useMemo(() => {
+    if (!processos.length) return [];
+    return calcularPrioridades({ processos, cobrancas, documentos, clientes });
+  }, [processos, cobrancas, documentos, clientes]);
 
-  // ── IA: Insights Financeiros ──
-  const [aiFinanceiro, setAiFinanceiro] = useState(null);
-  const [loadingAiFinanceiro, setLoadingAiFinanceiro] = useState(false);
-
-  const carregarInsightsFinanceiros = useCallback(async () => {
-    if (!cobrancas.length) return;
-    setLoadingAiFinanceiro(true);
-    try {
-      const res = await gerarInsightsFinanceiros({ cobrancas, clientes });
-      setAiFinanceiro(res);
-    } catch { /* silencioso */ }
-    finally { setLoadingAiFinanceiro(false); }
+  const insightsFinanceiros = useMemo(() => {
+    if (!cobrancas.length) return [];
+    return calcularInsightsFinanceiros({ cobrancas, clientes });
   }, [cobrancas, clientes]);
-
-  // ── IA: Insights Executivos ──
-  const [aiInsights, setAiInsights] = useState(null);
-  const [loadingAiInsights, setLoadingAiInsights] = useState(false);
-
-  const carregarInsights = useCallback(async () => {
-    if (!processos.length && !cobrancas.length) return;
-    setLoadingAiInsights(true);
-    try {
-      const res = await gerarInsightsExecutivos({ processos, cobrancas, notificacoes, clientes });
-      setAiInsights(res);
-    } catch { /* silencioso */ }
-    finally { setLoadingAiInsights(false); }
-  }, [processos, cobrancas, notificacoes, clientes]);
-
-  // Carrega os insights executivos automaticamente
-  useEffect(() => { carregarInsights(); }, [carregarInsights]);
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -304,7 +275,7 @@ export default function Dashboard() {
         </Link>
       </div>
 
-      {/* ── INSIGHTS IA ── */}
+      {/* ── INSIGHTS OPERACIONAIS (regras de negócio, sem IA) ── */}
       <div className="bg-gradient-to-r from-purple-500/5 to-purple-500/10 rounded-xl border border-purple-200 p-5 mb-6">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -313,33 +284,16 @@ export default function Dashboard() {
             </div>
             <h2 className="text-sm font-bold text-foreground">🧠 O que merece sua atenção hoje</h2>
           </div>
-          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={carregarInsights} disabled={loadingAiInsights}>
-            {loadingAiInsights ? <div className="w-3 h-3 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-          </Button>
+          <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Sem créditos</span>
         </div>
-        {loadingAiInsights ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {[1,2,3].map(i => <div key={i} className="h-4 bg-purple-100 animate-pulse rounded" />)}
-          </div>
-        ) : aiInsights?.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {aiInsights.map((item, i) => (
-              <div key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-                <span className="text-purple-500 mt-1 flex-shrink-0">•</span>
-                <span>{item.insight}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {insights.slice(0, 4).map((insight, i) => (
-              <div key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-                <span className="text-primary mt-1 flex-shrink-0">•</span>
-                <span>{insight}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          {insightsExecutivos.map((item, i) => (
+            <div key={i} className="flex items-start gap-2 text-sm text-foreground/80">
+              <span className="text-purple-500 mt-1 flex-shrink-0">•</span>
+              <span>{item.insight}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* ── RESUMO DO DIA ── */}
@@ -358,22 +312,14 @@ export default function Dashboard() {
 
       {/* ── CARDS PRINCIPAIS ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* 🔥 Prioridades IA */}
+        {/* 🔥 Prioridades (regras de negócio, sem IA) */}
         <CardSection
           icon={Zap} iconColor="text-orange-500" iconBg="bg-orange-100"
-          title="🔥 Prioridades Sugeridas pela IA"
+          title="🔥 Prioridades do Dia"
         >
-          <div className="flex items-center justify-end mb-2">
-            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={carregarPrioridadesIA} disabled={loadingAiPrioridades}>
-              {loadingAiPrioridades ? <div className="w-3 h-3 border-2 border-orange-300 border-t-orange-600 rounded-full animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-              Analisar
-            </Button>
-          </div>
-          {loadingAiPrioridades ? (
-            <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="h-10 bg-muted animate-pulse rounded-lg" />)}</div>
-          ) : aiPrioridades?.length > 0 ? (
+          {prioridadesRanking.length > 0 ? (
             <div className="space-y-2">
-              {aiPrioridades.map((p, i) => (
+              {prioridadesRanking.map((p, i) => (
                 <div key={i} className={`p-2.5 rounded-lg border text-sm ${
                   p.urgencia === 'alta' ? 'bg-red-50 border-red-200 text-red-800' :
                   p.urgencia === 'media' ? 'bg-orange-50 border-orange-200 text-orange-800' :
@@ -395,19 +341,11 @@ export default function Dashboard() {
           )}
         </CardSection>
 
-        {/* 📈 Insights Financeiros IA */}
+        {/* 📈 Insights Financeiros (regras de negócio, sem IA) */}
         <CardSection icon={Brain} iconColor="text-emerald-600" iconBg="bg-emerald-100" title="📈 Insights Financeiros">
-          <div className="flex items-center justify-end mb-2">
-            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={carregarInsightsFinanceiros} disabled={loadingAiFinanceiro}>
-              {loadingAiFinanceiro ? <div className="w-3 h-3 border-2 border-emerald-300 border-t-emerald-600 rounded-full animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-              Analisar
-            </Button>
-          </div>
-          {loadingAiFinanceiro ? (
-            <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="h-6 bg-muted animate-pulse rounded" />)}</div>
-          ) : aiFinanceiro?.length > 0 ? (
+          {insightsFinanceiros.length > 0 ? (
             <div className="space-y-2">
-              {aiFinanceiro.map((item, i) => (
+              {insightsFinanceiros.map((item, i) => (
                 <div key={i} className="flex items-start gap-2 text-sm text-foreground/80 p-2 rounded-lg bg-emerald-50/50">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
                   <span>{item.insight}</span>
@@ -415,7 +353,7 @@ export default function Dashboard() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">Clique em "Analisar" para gerar insights financeiros com IA.</p>
+            <p className="text-sm text-muted-foreground text-center py-4">Nenhuma cobrança registrada ainda.</p>
           )}
         </CardSection>
 

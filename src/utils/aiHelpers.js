@@ -1,12 +1,69 @@
 import { base44 } from '@/api/base44Client';
 
-/**
- * Gera mensagem de WhatsApp contextualizada com dados do processo
- */
+// =====================================================
+// SISTEMA DE CACHE + CONTROLE DE USO DE IA
+// Resumo: cache invalidado apenas quando o processo muda
+// Mensagem/Follow-up: cache de 24 horas
+// Toda execução é registrada em UsoIA para controle de planos
+// =====================================================
+
+function gerarHash(contexto) {
+  const str = JSON.stringify(contexto);
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash = hash & hash;
+  }
+  return String(hash);
+}
+
+async function obterCache(tipo, referenciaId, hashContexto = null) {
+  try {
+    const resultados = await base44.entities.CacheIA.filter({ tipo, referencia_id: referenciaId });
+    if (!resultados || resultados.length === 0) return null;
+    const cache = resultados[0];
+    if (cache.expira_em && new Date(cache.expira_em) < new Date()) return null;
+    if (hashContexto && cache.hash_contexto && cache.hash_contexto !== hashContexto) return null;
+    return cache;
+  } catch { return null; }
+}
+
+async function salvarCache(tipo, referenciaId, conteudo, hashContexto = null, horasValidade = 24) {
+  try {
+    const agora = new Date();
+    const expira = new Date(agora.getTime() + horasValidade * 3600000);
+    const anteriores = await base44.entities.CacheIA.filter({ tipo, referencia_id: referenciaId });
+    for (const a of anteriores) await base44.entities.CacheIA.delete(a.id);
+    await base44.entities.CacheIA.create({
+      tipo, referencia_id: referenciaId, conteudo,
+      gerado_em: agora.toISOString(), expira_em: expira.toISOString(),
+      hash_contexto: hashContexto,
+    });
+  } catch { /* silencioso */ }
+}
+
+async function registrarUso(tipo, processoId = null, usouCache = false) {
+  try {
+    const user = await base44.auth.me();
+    if (!user) return;
+    await base44.entities.UsoIA.create({
+      empresa_id: user.id, usuario_id: user.id, tipo,
+      data: new Date().toISOString(), processo_id: processoId,
+      creditos_estimados: usouCache ? 0 : 3, usou_cache: usouCache,
+    });
+  } catch { /* silencioso */ }
+}
+
+// =====================================================
+// IA: GERADOR DE MENSAGENS (cache 24h)
+// =====================================================
 export async function gerarMensagemProcesso({ processo, cliente, veiculo, tipoServico }) {
+  const referenciaId = processo?.id || 'temp';
+  const cache = await obterCache('mensagem', referenciaId);
+  if (cache) { await registrarUso('mensagem', referenciaId, true); return cache.conteudo; }
+
   const contexto = {
     nome_cliente: cliente?.nome || 'Cliente',
-    telefone: cliente?.telefone || '',
     numero_processo: processo?.numero || (processo?.id || '').slice(-6).toUpperCase(),
     tipo_servico: tipoServico?.nome || 'Serviço',
     status: processo?.status || '',
@@ -15,59 +72,65 @@ export async function gerarMensagemProcesso({ processo, cliente, veiculo, tipoSe
     data_atual: new Date().toLocaleDateString('pt-BR'),
   };
 
-  const prompt = `Você é um assistente de um despachante veicular (DespachanteWebrex). Gere uma mensagem de WhatsApp profissional, cordial e direta para um cliente com base nos dados abaixo.
+  const prompt = `Você é um assistente de um despachante veicular. Gere uma mensagem de WhatsApp profissional e cordial para um cliente.
 
-DADOS DO CONTEXTO:
+DADOS:
 ${JSON.stringify(contexto, null, 2)}
 
 INSTRUÇÕES:
-- A mensagem deve ser em português do Brasil.
-- Use o nome do cliente e personalize.
-- Seja profissional, mas próximo — como um despachante falando com seu cliente.
-- Inclua informações relevantes do processo (número, serviço, status, placa).
+- Português do Brasil, 2 a 5 linhas.
+- Personalize com o nome do cliente.
+- Inclua número do processo, serviço e status.
 - Finalize com "DespachanteWebrex 🚗".
-- A mensagem deve ter entre 2 e 5 linhas.
-- NÃO invente dados que não estão no contexto.
-- NÃO mencione valores financeiros a menos que estejam nos dados fornecidos.`;
+- NÃO invente dados. NÃO mencione valores financeiros.`;
 
   const res = await base44.integrations.Core.InvokeLLM({ prompt });
-  return res.trim();
+  const mensagem = res.trim();
+  await salvarCache('mensagem', referenciaId, mensagem, null, 24);
+  await registrarUso('mensagem', referenciaId, false);
+  return mensagem;
 }
 
-/**
- * Gera mensagem de cobrança contextualizada
- */
+// =====================================================
+// IA: MENSAGEM DE COBRANÇA (cache 24h)
+// =====================================================
 export async function gerarMensagemCobranca({ cliente, cobranca }) {
+  const referenciaId = cobranca?.id || 'temp';
+  const cache = await obterCache('mensagem', `cobranca_${referenciaId}`);
+  if (cache) { await registrarUso('mensagem', `cobranca_${referenciaId}`, true); return cache.conteudo; }
+
   const contexto = {
     nome_cliente: cliente?.nome || 'Cliente',
     descricao: cobranca?.descricao || 'Cobrança',
     valor: cobranca?.valor ? `R$ ${Number(cobranca.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'valor pendente',
-    status: cobranca?.status || 'pendente',
     vencimento: cobranca?.vencimento || '',
     data_atual: new Date().toLocaleDateString('pt-BR'),
   };
 
-  const prompt = `Você é um assistente de um despachante veicular. Gere uma mensagem de WhatsApp profissional e respeitosa para comunicar uma cobrança pendente ao cliente.
+  const prompt = `Você é um assistente de um despachante veicular. Gere uma mensagem de WhatsApp profissional e respeitosa para cobrar um cliente.
 
-DADOS DO CONTEXTO:
+DADOS:
 ${JSON.stringify(contexto, null, 2)}
 
 INSTRUÇÕES:
-- A mensagem deve ser em português do Brasil.
-- Seja educado e profissional — o objetivo é cobrar sem ser agressivo.
-- Mencione o valor e a descrição da cobrança se disponíveis.
+- Português do Brasil, 2 a 4 linhas.
+- Educado, não agressivo. Mencione valor e vencimento.
 - Ofereça canais para regularização.
 - Finalize com "DespachanteWebrex 🚗".
-- NÃO invente informações que não estão no contexto.`;
+- NÃO invente dados.`;
 
   const res = await base44.integrations.Core.InvokeLLM({ prompt });
-  return res.trim();
+  const mensagem = res.trim();
+  await salvarCache('mensagem', `cobranca_${referenciaId}`, mensagem, null, 24);
+  await registrarUso('mensagem', `cobranca_${referenciaId}`, false);
+  return mensagem;
 }
 
-/**
- * Gera resumo executivo de um processo
- */
+// =====================================================
+// IA: RESUMO DE PROCESSO (cache invalidado por hash)
+// =====================================================
 export async function gerarResumoProcesso({ processo, cliente, veiculo, tipoServico, cobrancas }) {
+  const referenciaId = processo?.id || 'temp';
   const contexto = {
     numero: processo?.numero || (processo?.id || '').slice(-6).toUpperCase(),
     status: processo?.status || '',
@@ -76,207 +139,30 @@ export async function gerarResumoProcesso({ processo, cliente, veiculo, tipoServ
     tipo_servico: tipoServico?.nome || '—',
     valor_cobrado: processo?.valor_cobrado || 0,
     prazo_estimado: processo?.prazo_estimado || '',
-    historico: (processo?.historico || []).map(h => ({
-      data: h.data || '',
-      status_anterior: h.status_anterior || '',
-      status_novo: h.status_novo || '',
-    })),
+    historico: (processo?.historico || []).map(h => ({ data: h.data, status_novo: h.status_novo })),
     observacoes: processo?.observacoes || '',
-    cobrancas: (cobrancas || []).map(c => ({
-      valor: c.valor,
-      status: c.status,
-    })),
-    data_atual: new Date().toLocaleDateString('pt-BR'),
+    cobrancas: (cobrancas || []).map(c => ({ valor: c.valor, status: c.status })),
+    updated_date: processo?.updated_date || '',
   };
+  const hash = gerarHash(contexto);
 
-  const prompt = `Você é um assistente de um despachante veicular. Gere um resumo executivo conciso de um processo com base nos dados abaixo.
+  const cache = await obterCache('resumo', referenciaId, hash);
+  if (cache) { await registrarUso('resumo', referenciaId, true); return cache.conteudo; }
 
-DADOS DO PROCESSO:
+  const prompt = `Você é um assistente de um despachante veicular. Gere um resumo executivo conciso de um processo.
+
+DADOS:
 ${JSON.stringify(contexto, null, 2)}
 
 INSTRUÇÕES:
-- O resumo deve ser em português do Brasil.
-- Use linguagem clara e objetiva.
-- Inclua: quando o processo começou, principais marcos do histórico, situação atual.
-- Se houver cobranças, mencione quantas estão pendentes/pagas.
-- O resumo deve ter entre 4 e 8 linhas.
-- Use datas no formato brasileiro (dd/mm/aaaa).
-- NÃO invente informações que não estão no contexto.`;
+- Português do Brasil, 4 a 8 linhas.
+- Inclua: início, principais marcos, situação atual.
+- Mencione cobranças pendentes/pagas se houver.
+- Use datas dd/mm/aaaa. NÃO invente dados.`;
 
   const res = await base44.integrations.Core.InvokeLLM({ prompt });
-  return res.trim();
-}
-
-/**
- * Gera insights financeiros com base nos dados reais
- */
-export async function gerarInsightsFinanceiros({ cobrancas, clientes }) {
-  const hoje = new Date();
-  const dados = {
-    data_atual: hoje.toLocaleDateString('pt-BR'),
-    total_cobrancas: cobrancas.length,
-    pendentes: cobrancas.filter(c => c.status === 'pendente').length,
-    vencidos: cobrancas.filter(c => c.status === 'vencido').length,
-    pagos: cobrancas.filter(c => c.status === 'pago').length,
-    valor_pendente: cobrancas.filter(c => c.status === 'pendente').reduce((a, c) => a + (c.valor || 0), 0),
-    valor_vencido: cobrancas.filter(c => c.status === 'vencido').reduce((a, c) => a + (c.valor || 0), 0),
-    valor_pago: cobrancas.filter(c => c.status === 'pago').reduce((a, c) => a + (c.valor || 0), 0),
-    clientes_inadimplentes: [...new Set(cobrancas.filter(c => c.status === 'vencido').map(c => c.cliente_id))].map(id => {
-      const c = clientes.find(cl => cl.id === id);
-      const total = cobrancas.filter(co => co.cliente_id === id && co.status === 'vencido').reduce((a, co) => a + (co.valor || 0), 0);
-      return { nome: c?.nome || '—', total };
-    }).sort((a, b) => b.total - a.total),
-  };
-
-  const prompt = `Você é um analista financeiro de um despachante veicular. Gere de 3 a 5 insights financeiros rápidos com base nos dados reais abaixo.
-
-DADOS:
-${JSON.stringify(dados, null, 2)}
-
-INSTRUÇÕES:
-- Retorne APENAS um array JSON com objetos { insight: string }, sem explicações adicionais.
-- Cada insight deve ser uma frase curta e impactante (máximo 15 palavras).
-- Inclua valores formatados em reais quando relevante.
-- Se houver clientes inadimplentes, destaque os principais.
-- Compare com totais quando útil (ex: "X% das cobranças estão em atraso").
-- Se tudo estiver em dia, diga isso positivamente.
-- NÃO invente dados.
-- Exemplos de bom insight: "Você possui R$ 4.250 pendentes em 8 cobranças.", "3 clientes concentram 70% dos valores em atraso.", "Taxa de inadimplência atual é de 15%."`;
-
-  const res = await base44.integrations.Core.InvokeLLM({
-    prompt,
-    response_json_schema: {
-      type: 'object',
-      properties: {
-        insights: {
-          type: 'array',
-          items: { type: 'object', properties: { insight: { type: 'string' } } }
-        }
-      }
-    }
-  });
-  return res?.insights || [];
-}
-
-/**
- * Gera ranking de prioridades baseado em análise dos dados do sistema
- */
-export async function gerarPrioridades({ processos, cobrancas, notificacoes, clientes }) {
-  const hoje = new Date();
-  const seteDiasAtras = new Date(hoje.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const hojeStr = hoje.toISOString().split('T')[0];
-  const seteDiasStr = seteDiasAtras.toISOString().split('T')[0];
-
-  const dados = {
-    data_atual: hoje.toLocaleDateString('pt-BR'),
-    processos_parados: processos
-      .filter(p => {
-        if (['finalizado', 'cancelado'].includes(p.status)) return false;
-        const updated = p.updated_date || p.created_date;
-        return updated < seteDiasStr;
-      })
-      .map(p => ({ numero: p.numero || p.id?.slice(-6), status: p.status, dias_sem_atualizacao: Math.round((hoje - new Date(p.updated_date || p.created_date)) / (1000 * 60 * 60 * 24)) }))
-      .slice(0, 10),
-    processos_vencidos: processos
-      .filter(p => p.prazo_estimado && !['finalizado', 'cancelado'].includes(p.status) && p.prazo_estimado < hojeStr)
-      .map(p => ({ numero: p.numero || p.id?.slice(-6), prazo: p.prazo_estimado }))
-      .slice(0, 5),
-    cobrancas_pendentes: cobrancas
-      .filter(c => c.status === 'pendente' || c.status === 'vencido')
-      .map(c => ({ cliente: clientes.find(cl => cl.id === c.cliente_id)?.nome || '—', valor: c.valor, status: c.status }))
-      .slice(0, 5),
-    notificacoes_pendentes: notificacoes.filter(n => n.status_envio === 'pendente').length,
-  };
-
-  const prompt = `Você é um assistente de um despachante veicular. Analise os dados operacionais abaixo e gere um ranking de 3 a 6 prioridades que merecem atenção urgente.
-
-DADOS:
-${JSON.stringify(dados, null, 2)}
-
-INSTRUÇÕES:
-- Retorne APENAS um array JSON com objetos { prioridade: string, motivo: string, urgencia: "alta" | "media" | "baixa" }, sem explicações adicionais.
-- A prioridade deve ser uma frase curta (ex: "Processo PROC-145 parado há 12 dias").
-- O motivo deve ser uma frase curta explicando o porquê.
-- Ordene por urgência (alta primeiro).
-- NÃO invente dados que não estão no contexto.
-- Se não houver pendências relevantes, retorne array vazio.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({
-    prompt,
-    response_json_schema: {
-      type: 'object',
-      properties: {
-        prioridades: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              prioridade: { type: 'string' },
-              motivo: { type: 'string' },
-              urgencia: { type: 'string', enum: ['alta', 'media', 'baixa'] }
-            }
-          }
-        }
-      }
-    }
-  });
-  return res?.prioridades || [];
-}
-
-/**
- * Gera insights executivos diários (3 a 5 itens)
- */
-export async function gerarInsightsExecutivos({ processos, cobrancas, notificacoes, clientes }) {
-  const hoje = new Date();
-  const hojeStr = hoje.toISOString().split('T')[0];
-  const inicioMesStr = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().split('T')[0];
-
-  const dados = {
-    data: hoje.toLocaleDateString('pt-BR'),
-    processos: {
-      total: processos.length,
-      em_andamento: processos.filter(p => p.status === 'em_andamento').length,
-      aguardando_docs: processos.filter(p => p.status === 'aguardando_docs').length,
-      aguardando_taxas: processos.filter(p => p.status === 'aguardando_taxas').length,
-      finalizados_mes: processos.filter(p => p.status === 'finalizado' && (p.updated_date || p.created_date) >= inicioMesStr).length,
-      sem_atualizacao_7dias: processos.filter(p => !['finalizado', 'cancelado'].includes(p.status) && (p.updated_date || p.created_date) < hojeStr).length,
-    },
-    financeiro: {
-      pendentes: cobrancas.filter(c => c.status === 'pendente' || c.status === 'vencido').length,
-      valor_pendente: cobrancas.filter(c => c.status === 'pendente' || c.status === 'vencido').reduce((a, c) => a + (c.valor || 0), 0),
-      inadimplentes: [...new Set(cobrancas.filter(c => c.status === 'vencido').map(c => c.cliente_id))].length,
-    },
-    notificacoes: {
-      pendentes: notificacoes.filter(n => n.status_envio === 'pendente').length,
-    },
-  };
-
-  const prompt = `Você é um assistente de um despachante veicular. Analise os dados operacionais e gere de 3 a 5 insights executivos concisos sobre "O que merece sua atenção hoje".
-
-DADOS:
-${JSON.stringify(dados, null, 2)}
-
-INSTRUÇÕES:
-- Retorne APENAS um array JSON com objetos { insight: string }, sem explicações adicionais.
-- Cada insight deve ser uma frase curta e direta (máximo 20 palavras).
-- Foque no que é mais urgente ou relevante.
-- Inclua números específicos.
-- Misture áreas: processos, financeiro, notificações.
-- Se não houver alertas, retorne um insight positivo.
-- NÃO invente dados.
-- Exemplos: "12 processos aguardam documentos.", "5 leads estão sem contato há mais de 7 dias.", "2 clientes possuem pagamentos vencidos."`;
-
-  const res = await base44.integrations.Core.InvokeLLM({
-    prompt,
-    response_json_schema: {
-      type: 'object',
-      properties: {
-        insights: {
-          type: 'array',
-          items: { type: 'object', properties: { insight: { type: 'string' } } }
-        }
-      }
-    }
-  });
-  return res?.insights || [];
+  const resumo = res.trim();
+  await salvarCache('resumo', referenciaId, resumo, hash, 720); // 30 dias — só expira se o processo mudar
+  await registrarUso('resumo', referenciaId, false);
+  return resumo;
 }

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
   Settings, ChevronRight, Zap, BarChart3,
   ClipboardList, CalendarDays, FolderOpen, Search, Bell,
-  ExternalLink, Globe, Plug
+  ExternalLink, Globe, Plug, ShieldCheck
 } from 'lucide-react';
 
 const navItems = [
@@ -23,6 +23,7 @@ const navItems = [
   { icon: Plug, label: 'Integrações', path: '/app/integracoes' },
   { icon: Zap, label: 'Automações', path: '/app/automacoes' },
   { icon: Settings, label: 'Configurações', path: '/app/configuracoes' },
+  { icon: ShieldCheck, label: 'Admin SaaS', path: '/app/admin-saas' },
 ];
 
 export default function Sidebar({ collapsed, onToggle }) {

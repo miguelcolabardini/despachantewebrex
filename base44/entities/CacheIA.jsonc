@@ -1,0 +1,99 @@
+{
+  "name": "CacheIA",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID da empresa (multi-tenant)"
+    },
+    "usuario_id": {
+      "type": "string",
+      "description": "ID do usu\u00e1rio que gerou o cache"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "mensagem",
+        "followup",
+        "resumo"
+      ],
+      "description": "Tipo de conte\u00fado em cache"
+    },
+    "referencia_id": {
+      "type": "string",
+      "description": "ID de refer\u00eancia (processo_id, cliente_id, etc.)"
+    },
+    "conteudo": {
+      "type": "string",
+      "description": "Conte\u00fado gerado pela IA e armazenado em cache"
+    },
+    "gerado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expira_em": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data de expira\u00e7\u00e3o do cache"
+    },
+    "hash_contexto": {
+      "type": "string",
+      "description": "Hash do contexto para validar se mudou (resumo de processo)"
+    }
+  },
+  "required": [
+    "tipo",
+    "referencia_id",
+    "conteudo"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    }
+  }
+}
