@@ -10,7 +10,6 @@ export default function Portal() {
   const [empresa, setEmpresa] = useState(null);
   const [codigo, setCodigo] = useState('');
   const [cpf, setCpf] = useState('');
-  const [usarCpf, setUsarCpf] = useState(false);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState('');
 
@@ -23,14 +22,13 @@ export default function Portal() {
   async function consultar(e) {
     e.preventDefault();
     setErro('');
-    const codigoLimpo = codigo.trim().toUpperCase();
+    const codigoLimpo = codigo.trim();
     if (!codigoLimpo) { setErro('Informe o código do processo.'); return; }
-    if (usarCpf && !cpf.trim()) { setErro('Informe o CPF.'); return; }
+    if (!cpf.trim()) { setErro('Informe o CPF para validar o acesso.'); return; }
 
     setLoading(true);
     try {
-      const payload = { numero: codigoLimpo };
-      if (usarCpf) payload.cpf = cpf.replace(/\D/g, '');
+      const payload = { portal_token: codigoLimpo, cpf: cpf.replace(/\D/g, '') };
 
       const res = await base44.functions.invoke('portalConsulta', payload);
       if (res.data?.error) {
@@ -40,7 +38,7 @@ export default function Portal() {
       }
 
       const params = new URLSearchParams();
-      if (usarCpf) params.set('cpf', cpf.replace(/\D/g, ''));
+      params.set('cpf', cpf.replace(/\D/g, ''));
       navigate(`/portal/consulta/${encodeURIComponent(codigoLimpo)}?${params.toString()}`);
     } catch (e) {
       setErro('Erro ao consultar. Tente novamente.');
@@ -102,7 +100,7 @@ export default function Portal() {
             Consulte seu Processo
           </h2>
           <p className="text-slate-400 max-w-md mx-auto text-sm sm:text-base">
-            Informe o código do processo fornecido pelo seu despachante para acompanhar o andamento.
+            Informe o código de acesso e seu CPF fornecidos pelo seu despachante para acompanhar o andamento.
           </p>
         </div>
 
@@ -110,44 +108,29 @@ export default function Portal() {
         <form onSubmit={consultar} className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 sm:p-8 space-y-5">
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">
-              Código do Processo
+              Código de Acesso
             </label>
             <Input
               value={codigo}
-              onChange={e => { setCodigo(e.target.value.toUpperCase()); setErro(''); }}
-              placeholder="Ex: PROC-001"
-              className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 focus-visible:ring-blue-500 h-12 text-base"
+              onChange={e => { setCodigo(e.target.value); setErro(''); }}
+              placeholder="Cole aqui o código recebido"
+              className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 focus-visible:ring-blue-500 h-12 text-base font-mono"
               autoFocus
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="usarCpf"
-              checked={usarCpf}
-              onChange={e => setUsarCpf(e.target.checked)}
-              className="w-4 h-4 rounded border-white/20 bg-white/5 accent-blue-500"
-            />
-            <label htmlFor="usarCpf" className="text-sm text-slate-400 cursor-pointer select-none">
-              Validar com CPF (mais seguro)
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              CPF
             </label>
+            <Input
+              value={cpf}
+              onChange={e => { setCpf(formatarCpf(e.target.value)); setErro(''); }}
+              placeholder="000.000.000-00"
+              maxLength={14}
+              className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 focus-visible:ring-blue-500 h-12 text-base"
+            />
           </div>
-
-          {usarCpf && (
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                CPF
-              </label>
-              <Input
-                value={cpf}
-                onChange={e => { setCpf(formatarCpf(e.target.value)); setErro(''); }}
-                placeholder="000.000.000-00"
-                maxLength={14}
-                className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 focus-visible:ring-blue-500 h-12 text-base"
-              />
-            </div>
-          )}
 
           {erro && (
             <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm">

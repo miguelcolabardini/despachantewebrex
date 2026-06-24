@@ -1,0 +1,64 @@
+{
+  "name": "PortalAcesso",
+  "type": "object",
+  "properties": {
+    "processo_id": {
+      "type": "string",
+      "description": "ID do processo acessado"
+    },
+    "cliente_id": {
+      "type": "string",
+      "description": "ID do cliente que acessou"
+    },
+    "portal_token": {
+      "type": "string",
+      "description": "Token usado no acesso"
+    },
+    "ip": {
+      "type": "string",
+      "description": "Endere\u00e7o IP do acessante"
+    },
+    "navegador": {
+      "type": "string",
+      "description": "User-Agent do navegador"
+    },
+    "acao": {
+      "type": "string",
+      "enum": [
+        "visualizacao_portal",
+        "download_documento",
+        "upload_documento",
+        "assinatura_visualizada",
+        "assinatura_realizada"
+      ],
+      "description": "Tipo de a\u00e7\u00e3o realizada no portal"
+    },
+    "data_acesso": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data e hora do acesso"
+    }
+  },
+  "required": [
+    "processo_id",
+    "acao"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -83,7 +83,7 @@ export default function PortalConsulta() {
     setLoading(true);
     setErro('');
     try {
-      const payload = { numero: codigo };
+      const payload = { portal_token: codigo };
       if (cpfParam) payload.cpf = cpfParam;
       const res = await base44.functions.invoke('portalConsulta', payload);
 

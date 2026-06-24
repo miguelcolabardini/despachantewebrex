@@ -12,8 +12,9 @@ import {
   ArrowLeft, CheckSquare, Square, Clock, User,
   Car, FileText, CreditCard, ChevronRight, Sparkles,
   CheckCircle, XCircle, AlertTriangle, Upload,
-  Paperclip, FolderOpen, PenLine
+  Paperclip, FolderOpen, PenLine, Globe
 } from 'lucide-react';
+import PortalActions from '@/components/processos/PortalActions';
 import { gerarResumoProcesso } from '@/utils/aiHelpers';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -213,6 +214,7 @@ export default function ProcessoDetalhe() {
                 veiculo={veiculo}
                 tipoServico={tipoServico}
               />
+              <PortalActions processo={processo} cliente={cliente} />
               <Button
                 variant="ghost"
                 size="sm"

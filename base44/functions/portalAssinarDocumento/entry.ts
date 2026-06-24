@@ -58,6 +58,19 @@ Deno.serve(async (req) => {
       evidencia,
     });
 
+    // Registrar log de acesso
+    try {
+      await sdk.entities.PortalAcesso.create({
+        processo_id,
+        cliente_id: assinatura.cliente_id || '',
+        portal_token: '',
+        ip,
+        navegador: userAgent,
+        acao: 'assinatura_realizada',
+        data_acesso: agora,
+      });
+    } catch (_) { /* log não é crítico */ }
+
     // Criar notificação
     try {
       await sdk.entities.HistoricoNotificacao.create({

@@ -10,7 +10,7 @@ import {
   FileText, Users, CreditCard, TrendingUp, Clock, CheckCircle, Plus,
   Bell, MessageSquare, Send, AlertTriangle, DollarSign, Target,
   Sparkles, ArrowRight, UserCheck, Calendar, Zap, TrendingDown,
-  UserPlus, Brain, RefreshCw, PenLine
+  UserPlus, Brain, RefreshCw, PenLine, Globe
 } from 'lucide-react';
 import { format, parseISO, isAfter, subDays, addDays, differenceInDays, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -52,6 +52,11 @@ export default function Dashboard() {
   const { data: assinaturasDash = [] } = useQuery({
     queryKey: ['assinaturas_dash'],
     queryFn: () => base44.entities.AssinaturaDocumento.list('-created_date', 500),
+  });
+
+  const { data: acessosPortal = [] } = useQuery({
+    queryKey: ['acessos_portal_dash'],
+    queryFn: () => base44.entities.PortalAcesso.list('-created_date', 500),
   });
 
   const hoje = new Date();
@@ -209,6 +214,25 @@ export default function Dashboard() {
     const recusadas = assinaturasDash.filter(a => a.status === 'recusado').length;
     return { pendentes, assinadas, recusadas, total: assinaturasDash.length };
   }, [assinaturasDash]);
+
+  // ── Portal do Cliente ──
+  const portalStats = useMemo(() => {
+    const clientesAtivos = new Set(acessosPortal.filter(a => a.cliente_id).map(a => a.cliente_id)).size;
+    const acessos24h = acessosPortal.filter(a => {
+      const data = a.data_acesso || a.created_date;
+      return data && data >= format(subDays(hoje, 1), "yyyy-MM-dd'T'HH:mm:ss");
+    }).length;
+    const docsEnviadosHoje = documentos.filter(d => {
+      const data = d.enviado_em || d.created_date;
+      return data && data.startsWith(hojeStr);
+    }).length;
+    const assinaturasHoje = assinaturasDash.filter(a => {
+      if (a.status !== 'assinado') return false;
+      const data = a.assinado_em || a.created_date;
+      return data && data.startsWith(hojeStr);
+    }).length;
+    return { clientesAtivos, acessos24h, docsEnviadosHoje, assinaturasHoje };
+  }, [acessosPortal, documentos, assinaturasDash, hoje, hojeStr]);
 
   // ── Insights Automáticos ──
   const insights = useMemo(() => {
@@ -478,6 +502,19 @@ export default function Dashboard() {
             <MiniKpi label="Recusadas" value={assinaturasStats.recusadas} color="red" />
             <MiniKpi label="Total" value={assinaturasStats.total} color="blue" />
           </div>
+        </CardSection>
+
+        {/* 🌐 Portal do Cliente */}
+        <CardSection icon={Globe} iconColor="text-cyan-600" iconBg="bg-cyan-100" title="🌐 Portal do Cliente">
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <MiniKpi label="Clientes ativos" value={portalStats.clientesAtivos} color="cyan" />
+            <MiniKpi label="Acessos 24h" value={portalStats.acessos24h} color="blue" />
+            <MiniKpi label="Docs enviados hoje" value={portalStats.docsEnviadosHoje} color="green" />
+            <MiniKpi label="Assinaturas hoje" value={portalStats.assinaturasHoje} color="purple" />
+          </div>
+          <Link to="/app/portal" className="text-xs text-primary hover:underline flex items-center gap-1">
+            Ver central do portal <ArrowRight className="w-3 h-3" />
+          </Link>
         </CardSection>
 
         {/* Desempenho */}

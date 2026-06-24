@@ -40,6 +40,10 @@
     "observacoes": {
       "type": "string"
     },
+    "portal_token": {
+      "type": "string",
+      "description": "Token \u00fanico e seguro para acesso ao Portal do Cliente"
+    },
     "historico": {
       "type": "array",
       "items": {

@@ -76,6 +76,21 @@ Deno.serve(async (req) => {
       tamanho_kb: Math.round(sizeBytes / 1024),
     });
 
+    // Registrar log de acesso
+    try {
+      const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'desconhecido';
+      const userAgent = req.headers.get('user-agent') || 'desconhecido';
+      await sdk.entities.PortalAcesso.create({
+        processo_id,
+        cliente_id: doc.cliente_id || '',
+        portal_token: '',
+        ip,
+        navegador: userAgent,
+        acao: 'upload_documento',
+        data_acesso: new Date().toISOString(),
+      });
+    } catch (_) { /* log não é crítico */ }
+
     // Criar notificação para o despachante
     try {
       await sdk.entities.HistoricoNotificacao.create({

@@ -4,16 +4,24 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
-    const { numero, cpf } = body || {};
+    const { portal_token, numero, cpf } = body || {};
 
-    if (!numero) return Response.json({ error: 'Código do processo é obrigatório.' }, { status: 400 });
+    if (!portal_token && !numero) {
+      return Response.json({ error: 'Código do processo é obrigatório.' }, { status: 400 });
+    }
 
     const sdk = base44.asServiceRole;
 
-    // Buscar processo
-    const processos = await sdk.entities.Processo.filter({ numero: numero.toUpperCase().trim() });
+    // Buscar processo por token (preferencial) ou número (compatibilidade)
+    let processos;
+    if (portal_token) {
+      processos = await sdk.entities.Processo.filter({ portal_token: portal_token.trim() });
+    } else {
+      processos = await sdk.entities.Processo.filter({ numero: numero.toUpperCase().trim() });
+    }
+
     if (!processos || processos.length === 0) {
-      return Response.json({ error: 'Processo não encontrado.' }, { status: 404 });
+      return Response.json({ error: 'Processo não encontrado. Verifique o código informado.' }, { status: 404 });
     }
 
     const processo = processos[0];
@@ -94,11 +102,27 @@ Deno.serve(async (req) => {
       };
     });
 
+    // Registrar acesso no log
+    const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'desconhecido';
+    const userAgent = req.headers.get('user-agent') || 'desconhecido';
+    try {
+      await sdk.entities.PortalAcesso.create({
+        processo_id: processo.id,
+        cliente_id: processo.cliente_id || '',
+        portal_token: processo.portal_token || portal_token || '',
+        ip,
+        navegador: userAgent,
+        acao: 'visualizacao_portal',
+        data_acesso: new Date().toISOString(),
+      });
+    } catch (_) { /* log não é crítico */ }
+
     return Response.json({
       sucesso: true,
       processo: {
         ...processo,
         created_by_id: undefined,
+        portal_token: undefined,
         documentos: docsChecklist,
       },
       cliente: cliente ? {
