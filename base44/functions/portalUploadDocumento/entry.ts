@@ -24,10 +24,13 @@ Deno.serve(async (req) => {
     const sdk = base44.asServiceRole;
 
     const body = await req.json();
-    const { documento_id, processo_id, file_data, file_name, file_type } = body || {};
+    const { documento_id, processo_id, file_data, file_name, file_type, portal_token } = body || {};
 
     if (!documento_id || !processo_id || !file_data) {
       return Response.json({ error: 'documento_id, processo_id e file_data são obrigatórios.' }, { status: 400 });
+    }
+    if (!portal_token) {
+      return Response.json({ error: 'portal_token é obrigatório para validar o acesso.' }, { status: 400 });
     }
 
     // Validar tipo de arquivo
@@ -40,6 +43,17 @@ Deno.serve(async (req) => {
     const sizeBytes = Math.ceil((file_data.length * 3) / 4);
     if (sizeBytes > 10 * 1024 * 1024) {
       return Response.json({ error: 'Arquivo excede o limite de 10MB.' }, { status: 400 });
+    }
+
+    // Buscar o processo e validar o portal_token
+    const processos = await sdk.entities.Processo.filter({ id: processo_id });
+    if (!processos || processos.length === 0) {
+      return Response.json({ error: 'Processo não encontrado.' }, { status: 404 });
+    }
+    const processo = processos[0];
+
+    if (!processo.portal_token || processo.portal_token.trim() !== portal_token.trim()) {
+      return Response.json({ error: 'Token de acesso inválido para este processo.' }, { status: 403 });
     }
 
     // Verificar se o documento existe e pertence ao processo
@@ -83,7 +97,7 @@ Deno.serve(async (req) => {
       await sdk.entities.PortalAcesso.create({
         processo_id,
         cliente_id: doc.cliente_id || '',
-        portal_token: '',
+        portal_token: processo.portal_token || '',
         ip,
         navegador: userAgent,
         acao: 'upload_documento',

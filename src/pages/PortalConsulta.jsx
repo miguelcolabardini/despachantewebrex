@@ -131,6 +131,7 @@ export default function PortalConsulta() {
         const res = await base44.functions.invoke('portalUploadDocumento', {
           documento_id: doc.id,
           processo_id: processo.id,
+          portal_token: codigo,
           file_data: base64,
           file_name: file.name,
           file_type: file.type,
@@ -161,6 +162,7 @@ export default function PortalConsulta() {
       const res = await base44.functions.invoke('portalAssinarDocumento', {
         assinatura_id: assinaturaId,
         processo_id: processo.id,
+        portal_token: codigo,
         nome: formAssinatura.nome.trim(),
         cpf: formAssinatura.cpf.trim(),
       });

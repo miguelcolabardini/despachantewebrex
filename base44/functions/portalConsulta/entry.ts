@@ -4,21 +4,19 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
-    const { portal_token, numero, cpf } = body || {};
+    const { portal_token, cpf } = body || {};
 
-    if (!portal_token && !numero) {
-      return Response.json({ error: 'Código do processo é obrigatório.' }, { status: 400 });
+    if (!portal_token) {
+      return Response.json({ error: 'Código de acesso (portal_token) é obrigatório.' }, { status: 400 });
+    }
+    if (!cpf) {
+      return Response.json({ error: 'CPF é obrigatório para validar o acesso.' }, { status: 400 });
     }
 
     const sdk = base44.asServiceRole;
 
-    // Buscar processo por token (preferencial) ou número (compatibilidade)
-    let processos;
-    if (portal_token) {
-      processos = await sdk.entities.Processo.filter({ portal_token: portal_token.trim() });
-    } else {
-      processos = await sdk.entities.Processo.filter({ numero: numero.toUpperCase().trim() });
-    }
+    // Buscar processo exclusivamente por token
+    const processos = await sdk.entities.Processo.filter({ portal_token: portal_token.trim() });
 
     if (!processos || processos.length === 0) {
       return Response.json({ error: 'Processo não encontrado. Verifique o código informado.' }, { status: 404 });
@@ -26,19 +24,23 @@ Deno.serve(async (req) => {
 
     const processo = processos[0];
 
-    // Validar CPF se informado
-    if (cpf) {
-      const cliente = await sdk.entities.Cliente.get(processo.cliente_id);
-      const cpfLimpo = cpf.replace(/\D/g, '');
-      const clienteCpfLimpo = (cliente?.cpf_cnpj || '').replace(/\D/g, '');
-      if (cpfLimpo !== clienteCpfLimpo) {
-        return Response.json({ error: 'CPF não confere com o processo informado.' }, { status: 403 });
-      }
+    // Validar CPF obrigatoriamente contra o cliente vinculado
+    const cliente = processo.cliente_id
+      ? await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null)
+      : null;
+
+    if (!cliente) {
+      return Response.json({ error: 'Não foi possível validar o titular do processo.' }, { status: 403 });
+    }
+
+    const cpfLimpo = cpf.replace(/\D/g, '');
+    const clienteCpfLimpo = (cliente.cpf_cnpj || '').replace(/\D/g, '');
+    if (!clienteCpfLimpo || cpfLimpo !== clienteCpfLimpo) {
+      return Response.json({ error: 'CPF não confere com o titular do processo.' }, { status: 403 });
     }
 
     // Buscar dados relacionados
-    const [cliente, veiculo, tipoServico, cobrancas, documentosEntidade, notificacoes, users, assinaturas] = await Promise.all([
-      processo.cliente_id ? sdk.entities.Cliente.get(processo.cliente_id).catch(() => null) : null,
+    const [veiculo, tipoServico, cobrancas, documentosEntidade, notificacoes, users, assinaturas] = await Promise.all([
       processo.veiculo_id ? sdk.entities.Veiculo.get(processo.veiculo_id).catch(() => null) : null,
       processo.tipo_servico_id ? sdk.entities.TipoServico.get(processo.tipo_servico_id).catch(() => null) : null,
       sdk.entities.Cobranca.filter({ processo_id: processo.id }).catch(() => []),
@@ -127,11 +129,6 @@ Deno.serve(async (req) => {
       },
       cliente: cliente ? {
         nome: cliente.nome,
-        ...(cpf ? {} : { cpf_cnpj: undefined }),
-        telefone: undefined,
-        email: undefined,
-        endereco: undefined,
-        observacoes: undefined,
       } : null,
       veiculo,
       tipoServico: tipoServico ? { nome: tipoServico.nome, categoria: tipoServico.categoria } : null,

@@ -6,7 +6,7 @@ Deno.serve(async (req) => {
     const sdk = base44.asServiceRole;
 
     const body = await req.json();
-    const { assinatura_id, processo_id, nome, cpf } = body || {};
+    const { assinatura_id, processo_id, nome, cpf, portal_token } = body || {};
 
     if (!assinatura_id || !processo_id || !nome || !cpf) {
       return Response.json({ error: 'assinatura_id, processo_id, nome e cpf são obrigatórios.' }, { status: 400 });
@@ -26,6 +26,34 @@ Deno.serve(async (req) => {
 
     if (assinatura.status !== 'pendente' && assinatura.status !== 'visualizado') {
       return Response.json({ error: 'Esta assinatura não está mais pendente.' }, { status: 400 });
+    }
+
+    // Buscar o processo para obter o cliente_id e validar o portal_token
+    const processos = await sdk.entities.Processo.filter({ id: processo_id });
+    if (!processos || processos.length === 0) {
+      return Response.json({ error: 'Processo não encontrado.' }, { status: 404 });
+    }
+    const processo = processos[0];
+
+    // Validar portal_token se fornecido (camada extra de segurança)
+    if (portal_token && processo.portal_token && portal_token.trim() !== processo.portal_token.trim()) {
+      return Response.json({ error: 'Token de acesso inválido.' }, { status: 403 });
+    }
+
+    // Buscar o cliente vinculado ao processo e comparar o CPF
+    if (!processo.cliente_id) {
+      return Response.json({ error: 'Não foi possível identificar o titular do processo.' }, { status: 403 });
+    }
+
+    const cliente = await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null);
+    if (!cliente) {
+      return Response.json({ error: 'Não foi possível validar o titular do processo.' }, { status: 403 });
+    }
+
+    const cpfRecebidoLimpo = cpf.replace(/\D/g, '');
+    const cpfClienteLimpo = (cliente.cpf_cnpj || '').replace(/\D/g, '');
+    if (!cpfClienteLimpo || cpfRecebidoLimpo !== cpfClienteLimpo) {
+      return Response.json({ error: 'CPF não confere com o titular do processo.' }, { status: 403 });
     }
 
     const agora = new Date().toISOString();
@@ -63,7 +91,7 @@ Deno.serve(async (req) => {
       await sdk.entities.PortalAcesso.create({
         processo_id,
         cliente_id: assinatura.cliente_id || '',
-        portal_token: '',
+        portal_token: processo.portal_token || '',
         ip,
         navegador: userAgent,
         acao: 'assinatura_realizada',
