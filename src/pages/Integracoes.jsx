@@ -8,13 +8,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PageHeader from '@/components/shared/PageHeader';
 import {
-  FileText, Table2, Database, HardDrive, CheckCircle2, XCircle,
-  Settings, RefreshCw, Activity, AlertCircle, Sparkles, Clock
+  FileText, Table2, Database, CheckCircle2, XCircle,
+  Settings, RefreshCw, Activity, AlertCircle, Sparkles, Clock,
+  Link2, Loader2
 } from 'lucide-react';
 
 const INTEGRATIONS = [
   {
     type: 'googledocs',
+    connectorId: '6a4ecb185cae3e511509188e',
     name: 'Google Docs',
     description: 'Geração automática de contratos, procurações, declarações e recibos a partir de modelos.',
     icon: FileText,
@@ -27,6 +29,7 @@ const INTEGRATIONS = [
   },
   {
     type: 'googlesheets',
+    connectorId: '6a4ecb6f01824642ee47dd19',
     name: 'Google Sheets',
     description: 'Sincronização automática de relatórios financeiros com planilhas Google.',
     icon: Table2,
@@ -40,6 +43,7 @@ const INTEGRATIONS = [
   },
   {
     type: 'airtable',
+    connectorId: '6a4ecb3e5c4d78ac37d45eed',
     name: 'Airtable',
     description: 'Sincronização de dados com bases Airtable — importar, exportar e sincronizar.',
     icon: Database,
@@ -51,18 +55,6 @@ const INTEGRATIONS = [
       { key: 'table_id', label: 'Table ID', placeholder: 'Ex: tblXXXXXXXXXXXX' },
     ],
   },
-  {
-    type: 'one_drive',
-    name: 'OneDrive',
-    description: 'Organização e acesso a documentos na nuvem Microsoft com pastas por cliente e processo.',
-    icon: HardDrive,
-    color: 'text-sky-400',
-    bgColor: 'bg-sky-500/10',
-    borderColor: 'border-sky-500/20',
-    configFields: [
-      { key: 'pasta_principal_id', label: 'ID da Pasta Principal', placeholder: 'Ex: 01a2b3c4d5...' },
-    ],
-  },
 ];
 
 export default function Integracoes() {
@@ -71,6 +63,8 @@ export default function Integracoes() {
   const [configDialog, setConfigDialog] = useState(null);
   const [configValues, setConfigValues] = useState({});
   const [saving, setSaving] = useState(false);
+  const [connectedStatus, setConnectedStatus] = useState({});
+  const [connecting, setConnecting] = useState(null);
 
   const fetchStatus = async () => {
     setLoading(true);
@@ -83,7 +77,46 @@ export default function Integracoes() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchStatus(); }, []);
+  const fetchConnectionStatus = async () => {
+    try {
+      const res = await base44.functions.invoke('verificarConectores', {});
+      setConnectedStatus(res.data?.status || {});
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleConnect = async (connectorId) => {
+    setConnecting(connectorId);
+    try {
+      const url = await base44.connectors.connectAppUser(connectorId);
+      const popup = window.open(url, '_blank');
+      const timer = setInterval(() => {
+        if (!popup || popup.closed) {
+          clearInterval(timer);
+          fetchConnectionStatus();
+          setConnecting(null);
+        }
+      }, 500);
+    } catch (e) {
+      console.error(e);
+      setConnecting(null);
+    }
+  };
+
+  const handleDisconnect = async (connectorId) => {
+    try {
+      await base44.connectors.disconnectAppUser(connectorId);
+      fetchConnectionStatus();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    fetchStatus();
+    fetchConnectionStatus();
+  }, []);
 
   const openConfig = (integration) => {
     const existing = data?.configs?.[integration.type];
@@ -148,7 +181,7 @@ export default function Integracoes() {
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{data?.metricas?.totalIntegracoesAtivas || 0}/4</p>
+              <p className="text-2xl font-bold">{Object.values(connectedStatus).filter(s => s?.conectado).length}/3</p>
               <p className="text-xs text-muted-foreground">Integrações ativas</p>
             </div>
           </div>
@@ -191,7 +224,7 @@ export default function Integracoes() {
       {/* Cards de Integração */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {INTEGRATIONS.map((integ) => {
-          const isConnected = data?.status?.[integ.type]?.conectado;
+          const isConnected = connectedStatus[integ.type]?.conectado;
           const config = data?.configs?.[integ.type];
           const Icon = integ.icon;
           return (
@@ -222,14 +255,33 @@ export default function Integracoes() {
                     </div>
                   )}
 
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => openConfig(integ)}>
-                      <Settings className="w-3.5 h-3.5 mr-1.5" /> Configurar
-                    </Button>
-                    {!isConnected && (
-                      <span className="text-xs text-muted-foreground self-center">
-                        Solicite a conexão via suporte
-                      </span>
+                  <div className="flex gap-2 flex-wrap">
+                    {isConnected ? (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => openConfig(integ)}>
+                          <Settings className="w-3.5 h-3.5 mr-1.5" /> Configurar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDisconnect(integ.connectorId)}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          <XCircle className="w-3.5 h-3.5 mr-1.5" /> Desconectar
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() => handleConnect(integ.connectorId)}
+                        disabled={connecting === integ.connectorId}
+                      >
+                        {connecting === integ.connectorId ? (
+                          <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Conectando...</>
+                        ) : (
+                          <><Link2 className="w-3.5 h-3.5 mr-1.5" /> Conectar Conta</>
+                        )}
+                      </Button>
                     )}
                   </div>
                 </div>
