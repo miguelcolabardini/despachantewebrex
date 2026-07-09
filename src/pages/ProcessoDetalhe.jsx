@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 import StatusBadge from '@/components/shared/StatusBadge';
 import NotificarCliente from '@/components/processos/NotificarCliente';
 import { Button } from '@/components/ui/button';
@@ -136,7 +137,7 @@ export default function ProcessoDetalhe() {
       tipo: novoDocTipo,
       processo_id: id,
       cliente_id: processo.cliente_id,
-      empresa_id: user?.id,
+      empresa_id: resolveEmpresaId(user),
       status: 'pendente',
       obrigatorio: true,
       solicitado_em: new Date().toISOString(),
@@ -161,7 +162,7 @@ export default function ProcessoDetalhe() {
       documento_id: assinaturaDocId,
       processo_id: id,
       cliente_id: processo.cliente_id,
-      empresa_id: user?.id,
+      empresa_id: resolveEmpresaId(user),
       status: 'pendente',
     });
   }

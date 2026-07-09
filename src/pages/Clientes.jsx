@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +33,7 @@ export default function Clientes() {
   const saveMutation = useMutation({
     mutationFn: (data) => editing
       ? base44.entities.Cliente.update(editing.id, data)
-      : base44.entities.Cliente.create({ ...data, empresa_id: user?.id }),
+      : base44.entities.Cliente.create({ ...data, empresa_id: resolveEmpresaId(user) }),
     onSuccess: () => {
       qc.invalidateQueries(['clientes']);
       setOpen(false);

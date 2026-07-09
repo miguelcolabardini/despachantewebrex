@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { toast } from 'sonner';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 import { format } from 'date-fns';
 import ItensServico from '@/components/orcamento/ItensServico';
 import { gerarOrcamentoPDF } from '@/utils/gerarOrcamentoPDF';
@@ -46,7 +47,8 @@ export default function NovoOrcamento() {
   useEffect(() => {
     base44.auth.me().then(u => {
       if (u?.full_name) setForm(f => ({ ...f, operador: u.full_name }));
-      if (u?.id) setForm(f => ({ ...f, empresa_id: u.id }));
+      const eid = resolveEmpresaId(u);
+      if (eid) setForm(f => ({ ...f, empresa_id: eid }));
     }).catch(() => {});
   }, []);
 

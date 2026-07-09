@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,7 +35,7 @@ export default function Veiculos() {
   const saveMutation = useMutation({
     mutationFn: (data) => editing
       ? base44.entities.Veiculo.update(editing.id, data)
-      : base44.entities.Veiculo.create({ ...data, ano: Number(data.ano), empresa_id: user?.id }),
+      : base44.entities.Veiculo.create({ ...data, ano: Number(data.ano), empresa_id: resolveEmpresaId(user) }),
     onSuccess: () => {
       qc.invalidateQueries(['veiculos']);
       setOpen(false); setEditing(null); setForm(emptyForm);

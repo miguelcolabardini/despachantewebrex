@@ -1,4 +1,6 @@
 {
+  "name": "User",
+  "type": "object",
   "properties": {
     "role": {
       "type": "string",
@@ -8,11 +10,61 @@
         "admin",
         "user"
       ]
+    },
+    "empresa_id": {
+      "type": "string",
+      "description": "ID do usu\u00e1rio-administrador dono da empresa. Se vazio, o pr\u00f3prio usu\u00e1rio \u00e9 o admin (empresa_id = seu pr\u00f3prio id)."
     }
   },
   "required": [
     "role"
   ],
-  "name": "User",
-  "type": "object"
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
+        },
+        {
+          "data._id": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data._id": "{{user.id}}"
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    }
+  }
 }

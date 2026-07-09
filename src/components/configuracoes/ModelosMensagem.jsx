@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -79,7 +80,7 @@ export default function ModelosMensagem() {
   const saveMutation = useMutation({
     mutationFn: (data) => editing
       ? base44.entities.ModeloMensagem.update(editing.id, data)
-      : base44.entities.ModeloMensagem.create({ ...data, empresa_id: user?.id }),
+      : base44.entities.ModeloMensagem.create({ ...data, empresa_id: resolveEmpresaId(user) }),
     onSuccess: () => {
       qc.invalidateQueries(['modelos_mensagem']);
       setOpen(false); setEditing(null); setForm(emptyForm);
@@ -93,7 +94,7 @@ export default function ModelosMensagem() {
   });
 
   async function importarPadrao() {
-    await Promise.all(MODELOS_PADRAO.map(m => base44.entities.ModeloMensagem.create({ ...m, empresa_id: user?.id })));
+    await Promise.all(MODELOS_PADRAO.map(m => base44.entities.ModeloMensagem.create({ ...m, empresa_id: resolveEmpresaId(user) })));
     qc.invalidateQueries(['modelos_mensagem']);
     toast.success('Modelos padrão importados!');
   }

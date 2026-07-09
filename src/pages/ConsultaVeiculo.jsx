@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,7 +39,7 @@ export default function ConsultaVeiculo() {
       await base44.entities.ConsultaVeicular.create({
         placa: placa.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(),
         renavam,
-        empresa_id: user?.id,
+        empresa_id: resolveEmpresaId(user),
         data_consulta: new Date().toISOString().split('T')[0],
         orgao_consultado: orgaoConsultado,
         resultado,

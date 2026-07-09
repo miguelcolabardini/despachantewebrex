@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -117,7 +118,7 @@ export default function Documentos() {
     await base44.entities.Documento.create({
       ...form,
       file_url,
-      empresa_id: user?.id,
+      empresa_id: resolveEmpresaId(user),
       tamanho_kb: Math.round(arquivo.size / 1024),
       status: form.status || 'pendente',
     });
