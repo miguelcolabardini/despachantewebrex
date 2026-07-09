@@ -43,8 +43,11 @@ Deno.serve(async (req) => {
     const resultados = [];
 
     for (const [empresaId, cobsEmpresa] of Object.entries(porEmpresa)) {
-      // Encontrar o admin desta empresa
-      const admin = admins.find(a => a.id === empresaId);
+      // Encontrar o admin desta empresa:
+      // - empresa_id na cobrança pode ser o id do admin (padrão novo) 
+      // - ou o id do funcionário (fallback created_by_id em registros antigos),
+      //   cujo empresa_id aponta para o admin
+      const admin = admins.find(a => a.id === empresaId || a.empresa_id === empresaId);
       if (!admin || !admin.email) continue;
 
       const totalPendente = cobsEmpresa.reduce((acc, c) => acc + (c.valor || 0), 0);
