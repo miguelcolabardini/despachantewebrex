@@ -2,6 +2,10 @@
   "name": "Processo",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID da empresa (multi-tenant)"
+    },
     "numero": {
       "type": "string",
       "description": "N\u00famero sequencial do processo"
@@ -92,8 +96,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -104,8 +111,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -116,8 +126,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -128,8 +141,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
