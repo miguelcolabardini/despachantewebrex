@@ -2,6 +2,10 @@
   "name": "Cobranca",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID da empresa (multi-tenant)"
+    },
     "processo_id": {
       "type": "string"
     },
@@ -46,8 +50,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -58,8 +65,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -70,8 +80,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -82,8 +95,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
