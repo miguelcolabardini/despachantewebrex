@@ -2,6 +2,10 @@
   "name": "Orcamento",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID da empresa (multi-tenant)"
+    },
     "numero_orcamento": {
       "type": "number",
       "description": "N\u00famero sequencial do or\u00e7amento"
@@ -70,9 +74,6 @@
     "observacoes": {
       "type": "string"
     },
-    "empresa_id": {
-      "type": "string"
-    },
     "assinatura_cliente": {
       "type": "string",
       "description": "Imagem da assinatura em base64"
@@ -87,8 +88,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -99,8 +103,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -111,8 +118,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -123,8 +133,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
