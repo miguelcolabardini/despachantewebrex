@@ -2,6 +2,10 @@
   "name": "Veiculo",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID da empresa (multi-tenant)"
+    },
     "cliente_id": {
       "type": "string",
       "description": "ID do cliente propriet\u00e1rio"
@@ -41,8 +45,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -53,8 +60,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -65,8 +75,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -77,8 +90,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
