@@ -13,8 +13,10 @@ Deno.serve(async (req) => {
 
     const sdk = base44.asServiceRole;
 
-    // Filtro multi-tenant: empresa_id do usuário autenticado, com fallback created_by_id
-    const empresaId = user.id;
+    // Filtro multi-tenant: resolve empresa_id hierárquica
+    // Se user.empresa_id estiver preenchido → usuário é funcionário, usa empresa_id do admin
+    // Senão → usuário é o próprio admin, usa seu id
+    const empresaId = user.empresa_id || user.id;
     const tenantFilter = {
       $or: [
         { empresa_id: empresaId },
