@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -16,6 +17,7 @@ const MODOS = [
 
 export default function ConfiguracaoWhatsApp() {
   const qc = useQueryClient();
+  const { user } = useAuth();
 
   const { data: configs = [], isLoading } = useQuery({
     queryKey: ['config_whatsapp'],
@@ -38,7 +40,7 @@ export default function ConfiguracaoWhatsApp() {
     mutationFn: (data) =>
       config
         ? base44.entities.ConfiguracaoWhatsApp.update(config.id, data)
-        : base44.entities.ConfiguracaoWhatsApp.create(data),
+        : base44.entities.ConfiguracaoWhatsApp.create({ ...data, empresa_id: user?.id }),
     onSuccess: () => {
       qc.invalidateQueries(['config_whatsapp']);
       toast.success('Configuração salva!');

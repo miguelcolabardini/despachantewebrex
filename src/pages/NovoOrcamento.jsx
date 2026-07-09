@@ -44,8 +44,9 @@ export default function NovoOrcamento() {
 
   // Carregar dados do usuário logado
   useEffect(() => {
-    base44.auth.me().then(user => {
-      if (user?.full_name) setForm(f => ({ ...f, operador: user.full_name }));
+    base44.auth.me().then(u => {
+      if (u?.full_name) setForm(f => ({ ...f, operador: u.full_name }));
+      if (u?.id) setForm(f => ({ ...f, empresa_id: u.id }));
     }).catch(() => {});
   }, []);
 
@@ -104,7 +105,7 @@ export default function NovoOrcamento() {
 
   const saveMutation = useMutation({
     mutationFn: (data) => {
-      const payload = { ...data, itens, total: calcTotal() };
+      const payload = { ...data, itens, total: calcTotal(), empresa_id: form.empresa_id };
       return id
         ? base44.entities.Orcamento.update(id, payload)
         : base44.entities.Orcamento.create(payload);
@@ -118,7 +119,7 @@ export default function NovoOrcamento() {
 
   const saveAndPrintMutation = useMutation({
     mutationFn: async (data) => {
-      const payload = { ...data, itens, total: calcTotal() };
+      const payload = { ...data, itens, total: calcTotal(), empresa_id: form.empresa_id };
       const saved = id
         ? await base44.entities.Orcamento.update(id, payload)
         : await base44.entities.Orcamento.create(payload);

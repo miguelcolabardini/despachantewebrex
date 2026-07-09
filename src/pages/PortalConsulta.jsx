@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { ArrowLeft, Shield, Clock, MessageCircle, CheckCircle, AlertCircle, FileText, DollarSign, Car, User, Calendar, Phone, Mail, MapPin, XCircle, Paperclip, Upload, PenLine, Download } from 'lucide-react';
-import moment from 'moment';
+import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 
 const STATUS_LABELS = {
@@ -312,10 +313,10 @@ export default function PortalConsulta() {
             <FileText className="w-4 h-4 text-blue-400" /> Informações Gerais
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            <InfoItem label="Abertura" value={processo.created_date ? moment(processo.created_date).format('DD/MM/YYYY') : '—'} />
-            <InfoItem label="Última Atualização" value={processo.updated_date ? moment(processo.updated_date).format('DD/MM/YYYY') : '—'} />
+            <InfoItem label="Abertura" value={processo.created_date ? format(parseISO(processo.created_date), 'dd/MM/yyyy') : '—'} />
+            <InfoItem label="Última Atualização" value={processo.updated_date ? format(parseISO(processo.updated_date), 'dd/MM/yyyy') : '—'} />
             <InfoItem label="Responsável" value={responsavel?.full_name || '—'} />
-            {processo.prazo_estimado && <InfoItem label="Prazo Estimado" value={moment(processo.prazo_estimado).format('DD/MM/YYYY')} />}
+            {processo.prazo_estimado && <InfoItem label="Prazo Estimado" value={format(parseISO(processo.prazo_estimado), 'dd/MM/yyyy')} />}
             {processo.valor_cobrado !== undefined && <InfoItem label="Valor Total" value={`R$ ${Number(processo.valor_cobrado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />}
           </div>
         </div>
@@ -534,7 +535,7 @@ export default function PortalConsulta() {
                 <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-white/5">
                   <div>
                     <p className="text-sm text-white font-medium">{c.descricao || `Cobrança #${i + 1}`}</p>
-                    {c.vencimento && <p className="text-xs text-slate-400">Vencimento: {moment(c.vencimento).format('DD/MM/YYYY')}</p>}
+                    {c.vencimento && <p className="text-xs text-slate-400">Vencimento: {format(parseISO(c.vencimento), 'dd/MM/yyyy')}</p>}
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-sm font-semibold text-white">R$ {Number(c.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
@@ -559,7 +560,7 @@ export default function PortalConsulta() {
             </h3>
             <div className="p-3 rounded-lg bg-blue-500/5 border border-blue-500/10">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-xs text-slate-400">{ultimaNotificacao.data_envio ? moment(ultimaNotificacao.data_envio).format('DD/MM/YYYY [às] HH:mm') : ''}</p>
+                <p className="text-xs text-slate-400">{ultimaNotificacao.data_envio ? format(parseISO(ultimaNotificacao.data_envio), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : ''}</p>
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 capitalize">{ultimaNotificacao.modo_envio || 'manual'}</span>
               </div>
               <p className="text-sm text-slate-300">{ultimaNotificacao.mensagem_enviada?.length > 200 ? ultimaNotificacao.mensagem_enviada.slice(0, 200) + '...' : ultimaNotificacao.mensagem_enviada}</p>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +15,7 @@ import { ptBR } from 'date-fns/locale';
 
 export default function ConsultaVeiculo() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [placa, setPlaca] = useState('');
   const [renavam, setRenavam] = useState('');
   const [orgaoConsultado, setOrgaoConsultado] = useState('');
@@ -36,6 +38,7 @@ export default function ConsultaVeiculo() {
       await base44.entities.ConsultaVeicular.create({
         placa: placa.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(),
         renavam,
+        empresa_id: user?.id,
         data_consulta: new Date().toISOString().split('T')[0],
         orgao_consultado: orgaoConsultado,
         resultado,

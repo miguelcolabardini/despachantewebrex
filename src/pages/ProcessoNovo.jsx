@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import { format } from 'date-fns';
 
 export default function ProcessoNovo() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [form, setForm] = useState({
     cliente_id: '', veiculo_id: '', tipo_servico_id: '',
     prazo_estimado: '', valor_cobrado: '', observacoes: '',
@@ -40,6 +42,7 @@ export default function ProcessoNovo() {
       const processo = await base44.entities.Processo.create({
         ...data,
         numero,
+        empresa_id: user?.id,
         status: 'aguardando_docs',
         valor_cobrado: data.valor_cobrado ? parseFloat(data.valor_cobrado) : undefined,
         documentos,
@@ -50,6 +53,7 @@ export default function ProcessoNovo() {
         await base44.entities.Cobranca.create({
           processo_id: processo.id,
           cliente_id: data.cliente_id,
+          empresa_id: user?.id,
           descricao: `Processo #${numero}`,
           valor: parseFloat(data.valor_cobrado),
           status: 'pendente',

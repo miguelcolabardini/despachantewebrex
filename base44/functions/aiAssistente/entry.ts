@@ -13,17 +13,29 @@ Deno.serve(async (req) => {
 
     const sdk = base44.asServiceRole;
 
-    // Carregar dados reais do sistema
+    // Filtro multi-tenant: empresa_id do usuário autenticado, com fallback created_by_id
+    const empresaId = user.id;
+    const tenantFilter = {
+      $or: [
+        { empresa_id: empresaId },
+        { created_by_id: empresaId },
+      ],
+    };
+
     const [processos, clientes, cobrancas, documentos, notificacoes, assinaturas, acessosPortal, tiposServico] = await Promise.all([
-      sdk.entities.Processo.list('-created_date', 500).catch(() => []),
-      sdk.entities.Cliente.list().catch(() => []),
-      sdk.entities.Cobranca.list('-created_date', 500).catch(() => []),
-      sdk.entities.Documento.list('-created_date', 500).catch(() => []),
-      sdk.entities.HistoricoNotificacao.list('-created_date', 500).catch(() => []),
-      sdk.entities.AssinaturaDocumento.list('-created_date', 500).catch(() => []),
-      sdk.entities.PortalAcesso.list('-created_date', 500).catch(() => []),
+      sdk.entities.Processo.filter(tenantFilter, '-created_date', 500).catch(() => []),
+      sdk.entities.Cliente.filter(tenantFilter).catch(() => []),
+      sdk.entities.Cobranca.filter(tenantFilter, '-created_date', 500).catch(() => []),
+      sdk.entities.Documento.filter(tenantFilter, '-created_date', 500).catch(() => []),
+      sdk.entities.HistoricoNotificacao.filter(tenantFilter, '-created_date', 500).catch(() => []),
+      sdk.entities.AssinaturaDocumento.filter(tenantFilter, '-created_date', 500).catch(() => []),
+      sdk.entities.PortalAcesso.filter({}, '-created_date', 500).catch(() => []),
       sdk.entities.TipoServico.list().catch(() => []),
     ]);
+
+    // Filtrar acessos do portal apenas para processos desta empresa
+    const processoIds = new Set((processos || []).map(p => p.id));
+    const acessosFiltrados = (acessosPortal || []).filter(a => processoIds.has(a.processo_id));
 
     const hoje = new Date();
     const hojeStr = hoje.toISOString().slice(0, 10);
@@ -34,10 +46,8 @@ Deno.serve(async (req) => {
     const servicoMap = Object.fromEntries((tiposServico || []).map(t => [t.id, t.nome]));
     const clienteMap = Object.fromEntries((clientes || []).map(c => [c.id, c.nome]));
 
-    // === Construir contexto estruturado ===
     let contexto = `=== SISTEMA DESPACHANTE WEBREX — DADOS REAIS ===\nData atual: ${hojeStr}\n\n`;
 
-    // PROCESSOS
     const procs = processos || [];
     const procStatus = {
       aguardando_docs: procs.filter(p => p.status === 'aguardando_docs').length,
@@ -50,7 +60,6 @@ Deno.serve(async (req) => {
     contexto += `=== PROCESSOS (${procs.length} total) ===\n`;
     contexto += `Em andamento: ${procStatus.em_andamento} | Aguardando docs: ${procStatus.aguardando_docs} | Aguardando taxas: ${procStatus.aguardando_taxas} | Finalizados: ${procStatus.finalizado} | Cancelados: ${procStatus.cancelado}\n`;
 
-    // Processos atrasados (prazo vencido)
     const atrasados = procs.filter(p => {
       if (!p.prazo_estimado || ['finalizado', 'cancelado'].includes(p.status)) return false;
       return p.prazo_estimado < hojeStr;
@@ -62,7 +71,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Processos sem atualização há 7+ dias
     const parados = procs.filter(p => {
       if (['finalizado', 'cancelado'].includes(p.status)) return false;
       const updated = p.updated_date || p.created_date;
@@ -75,7 +83,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Finalizados este mês
     const finalizadosMes = procs.filter(p => {
       if (p.status !== 'finalizado') return false;
       const updated = p.updated_date || p.created_date;
@@ -88,10 +95,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // CLIENTES
     const cli = clientes || [];
     contexto += `\n=== CLIENTES (${cli.length} total, ${cli.filter(c => c.ativo !== false).length} ativos) ===\n`;
-    // Clientes com mais processos
     const procCount = {};
     procs.forEach(p => { if (p.cliente_id) procCount[p.cliente_id] = (procCount[p.cliente_id] || 0) + 1; });
     const topClientes = Object.entries(procCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -102,7 +107,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // FINANCEIRO
     const cobs = cobrancas || [];
     const recebidoMes = cobs.filter(c => c.status === 'pago' && (c.data_pagamento || '') >= inicioMes).reduce((acc, c) => acc + (c.valor || 0), 0);
     const pendente = cobs.filter(c => c.status === 'pendente').reduce((acc, c) => acc + (c.valor || 0), 0);
@@ -120,7 +124,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // DOCUMENTOS
     const docs = documentos || [];
     const docStatus = {
       pendente: docs.filter(d => d.status === 'pendente' || !d.status).length,
@@ -148,7 +151,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ASSINATURAS
     const ass = assinaturas || [];
     contexto += `\n=== ASSINATURAS (${ass.length} total) ===\n`;
     contexto += `Pendentes: ${ass.filter(a => a.status === 'pendente' || a.status === 'visualizado').length} | Assinadas: ${ass.filter(a => a.status === 'assinado').length} | Recusadas: ${ass.filter(a => a.status === 'recusado').length}\n`;
@@ -162,13 +164,11 @@ Deno.serve(async (req) => {
       });
     }
 
-    // NOTIFICAÇÕES
     const nots = notificacoes || [];
     contexto += `\n=== NOTIFICAÇÕES (${nots.length} total) ===\n`;
     contexto += `Pendentes: ${nots.filter(n => n.status_envio === 'pendente').length} | Enviadas hoje: ${nots.filter(n => (n.data_envio || '').startsWith(hojeStr)).length}\n`;
 
-    // PORTAL
-    const acs = acessosPortal || [];
+    const acs = acessosFiltrados;
     const clientesPortal = new Set(acs.filter(a => a.cliente_id).map(a => a.cliente_id));
     contexto += `\n=== PORTAL DO CLIENTE ===\n`;
     contexto += `Total de acessos: ${acs.length} | Clientes ativos: ${clientesPortal.size} | Acessos hoje: ${acs.filter(a => (a.data_acesso || '').startsWith(hojeStr)).length}\n`;
@@ -189,7 +189,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // === Montar prompt ===
     const historicoTxt = (historico || []).slice(-6).map(h => `${h.role === 'user' ? 'Usuário' : 'Assistente'}: ${h.content}`).join('\n');
 
     const prompt = `Você é o assistente IA operacional do sistema Despachante Webrex. Você ajuda um despachante a gerenciar processos veiculares.

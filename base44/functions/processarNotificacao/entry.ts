@@ -112,6 +112,7 @@ Deno.serve(async (req) => {
     const historico = await base44.entities.HistoricoNotificacao.create({
       processo_id: processo.id,
       cliente_id: processo.cliente_id || '',
+      empresa_id: processo.empresa_id || user.id,
       status_processo: processo.status,
       mensagem_enviada: mensagemFinal,
       modo_envio: 'assisted',

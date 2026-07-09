@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ const emptyForm = { titulo: '', descricao: '', cliente_id: '', data_hora: '', ti
 
 export default function Agendamentos() {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -44,7 +46,7 @@ export default function Agendamentos() {
   const saveMutation = useMutation({
     mutationFn: (data) => editing
       ? base44.entities.Agendamento.update(editing.id, data)
-      : base44.entities.Agendamento.create(data),
+      : base44.entities.Agendamento.create({ ...data, empresa_id: user?.id }),
     onSuccess: () => {
       qc.invalidateQueries(['agendamentos']);
       setOpen(false); setEditing(null); setForm(emptyForm);

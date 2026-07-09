@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,7 @@ const STATUS_ICONS = {
 
 export default function Documentos() {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('todos');
   const [open, setOpen] = useState(false);
@@ -115,6 +117,7 @@ export default function Documentos() {
     await base44.entities.Documento.create({
       ...form,
       file_url,
+      empresa_id: user?.id,
       tamanho_kb: Math.round(arquivo.size / 1024),
       status: form.status || 'pendente',
     });
