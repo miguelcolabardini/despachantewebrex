@@ -7,10 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
-import { format, parseISO, isWithinInterval, startOfMonth, endOfMonth, subDays } from 'date-fns';
+import { format, parseISO, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
-import { BarChart3, FileText, CreditCard, Download, Sheet, Globe, Eye, Users, FileUp, Award } from 'lucide-react';
+import { BarChart3, FileText, CreditCard, Download, Sheet } from 'lucide-react';
 
 function exportarRelatorioCSV(processosFiltrados, clienteMap, servicoMap) {
   const header = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor', 'Prazo'];
@@ -68,10 +68,6 @@ export default function Relatorios() {
   const { data: cobrancas = [] } = useQuery({ queryKey: ['cobrancas'], queryFn: () => base44.entities.Cobranca.list('-created_date', 1000) });
   const { data: tiposServico = [] } = useQuery({ queryKey: ['tipos_servico'], queryFn: () => base44.entities.TipoServico.list() });
   const { data: clientes = [] } = useQuery({ queryKey: ['clientes'], queryFn: () => base44.entities.Cliente.list() });
-  const { data: acessosPortal = [] } = useQuery({ queryKey: ['portal_acessos_rel'], queryFn: () => base44.entities.PortalAcesso.list('-created_date', 1000) });
-  const { data: docsPortal = [] } = useQuery({ queryKey: ['documentos_portal_rel'], queryFn: () => base44.entities.Documento.list('-created_date', 1000) });
-  const { data: assinaturasPortal = [] } = useQuery({ queryKey: ['assinaturas_portal_rel'], queryFn: () => base44.entities.AssinaturaDocumento.list('-created_date', 1000) });
-
   const servicoMap = Object.fromEntries(tiposServico.map(t => [t.id, t.nome]));
   const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
 
@@ -194,94 +190,6 @@ export default function Relatorios() {
             </BarChart>
           </ResponsiveContainer>
         )}
-      </div>
-
-      {/* 📊 Uso do Portal */}
-      <div className="bg-card rounded-xl border border-border p-5 shadow-sm mb-6">
-        <h2 className="text-sm font-semibold mb-4 flex items-center gap-2">
-          <Globe className="w-4 h-4 text-primary" /> 📊 Uso do Portal
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
-          <div className="p-3 rounded-lg bg-muted/30">
-            <div className="flex items-center gap-2 mb-1">
-              <Eye className="w-3.5 h-3.5 text-blue-500" />
-              <span className="text-xs text-muted-foreground">Total de acessos</span>
-            </div>
-            <p className="text-lg font-bold text-foreground">{acessosPortal.length}</p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/30">
-            <div className="flex items-center gap-2 mb-1">
-              <Users className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="text-xs text-muted-foreground">Clientes ativos</span>
-            </div>
-            <p className="text-lg font-bold text-foreground">{new Set(acessosPortal.filter(a => a.cliente_id).map(a => a.cliente_id)).size}</p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/30">
-            <div className="flex items-center gap-2 mb-1">
-              <FileUp className="w-3.5 h-3.5 text-cyan-500" />
-              <span className="text-xs text-muted-foreground">Docs enviados (semana)</span>
-            </div>
-            <p className="text-lg font-bold text-foreground">
-              {docsPortal.filter(d => {
-                const data = d.enviado_em || d.created_date;
-                return data && data >= format(subDays(hoje, 7), 'yyyy-MM-dd');
-              }).length}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/30">
-            <div className="flex items-center gap-2 mb-1">
-              <Award className="w-3.5 h-3.5 text-purple-500" />
-              <span className="text-xs text-muted-foreground">Assinaturas (semana)</span>
-            </div>
-            <p className="text-lg font-bold text-foreground">
-              {assinaturasPortal.filter(a => {
-                if (a.status !== 'assinado') return false;
-                const data = a.assinado_em || a.created_date;
-                return data && data >= format(subDays(hoje, 7), 'yyyy-MM-dd');
-              }).length}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/30">
-            <div className="flex items-center gap-2 mb-1">
-              <Eye className="w-3.5 h-3.5 text-orange-500" />
-              <span className="text-xs text-muted-foreground">Último acesso</span>
-            </div>
-            <p className="text-sm font-bold text-foreground">
-              {acessosPortal[0]?.data_acesso
-                ? format(parseISO(acessosPortal[0].data_acesso), 'dd/MM HH:mm', { locale: ptBR })
-                : '—'}
-            </p>
-          </div>
-        </div>
-
-        {/* Processos com mais acessos */}
-        {(() => {
-          const contagem = {};
-          acessosPortal.forEach(a => { if (a.processo_id) contagem[a.processo_id] = (contagem[a.processo_id] || 0) + 1; });
-          const top = Object.entries(contagem).sort((a, b) => b[1] - a[1]).slice(0, 5);
-          if (top.length === 0) return null;
-          return (
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground mb-2">Processos com mais acessos:</p>
-              <div className="space-y-1.5">
-                {top.map(([pid, count], i) => {
-                  const p = processos.find(pr => pr.id === pid);
-                  const c = clientes.find(cl => cl.id === p?.cliente_id);
-                  return (
-                    <div key={i} className="flex items-center gap-3 p-2 rounded-lg bg-muted/20">
-                      <span className="text-xs font-bold text-muted-foreground w-5">#{i + 1}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">#{p?.numero || pid.slice(-6).toUpperCase()}</p>
-                        <p className="text-xs text-muted-foreground truncate">{c?.nome || '—'}</p>
-                      </div>
-                      <span className="text-sm font-semibold text-primary">{count} acessos</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })()}
       </div>
 
       {/* Tabela de processos */}

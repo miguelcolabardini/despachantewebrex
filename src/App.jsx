@@ -27,7 +27,6 @@ import AdminGuard from '@/components/AdminGuard';
 import DashboardEntry from '@/components/DashboardEntry';
 import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
-import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
 import Documentos from '@/pages/Documentos';
 import NovoOrcamento from '@/pages/NovoOrcamento';
 import Sobre from '@/pages/Sobre';
@@ -80,7 +79,6 @@ const AuthenticatedApp = () => {
         <Route path="orcamentos/:id" element={<NovoOrcamento />} />
         <Route path="agendamentos" element={<Agendamentos />} />
         <Route path="documentos" element={<Documentos />} />
-        <Route path="consulta-veiculo" element={<ConsultaVeiculo />} />
         <Route path="relatorios" element={<Relatorios />} />
         <Route path="configuracoes" element={<Configuracoes />} />
         <Route path="notificacoes" element={<CentralNotificacoes />} />

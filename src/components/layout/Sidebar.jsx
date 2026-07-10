@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
   Settings, ChevronRight, Zap, BarChart3,
-  ClipboardList, CalendarDays, FolderOpen, Search, Bell,
+  ClipboardList, CalendarDays, FolderOpen, Bell,
   ExternalLink, Globe, Plug, ShieldCheck, UserCircle, X
 } from 'lucide-react';
 
@@ -30,7 +30,6 @@ const navGroups = [
       { icon: FileText, label: 'Processos', path: '/app/processos' },
       { icon: Car, label: 'Veículos', path: '/app/veiculos' },
       { icon: FolderOpen, label: 'Documentos', path: '/app/documentos' },
-      { icon: Search, label: 'Consulta Veículo', path: '/app/consulta-veiculo' },
     ]
   },
   {

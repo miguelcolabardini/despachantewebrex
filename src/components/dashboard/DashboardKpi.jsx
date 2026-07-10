@@ -1,6 +1,7 @@
+import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 
-export default function DashboardKpi({ icon: Icon, label, value, sub, color = 'primary' }) {
+export default function DashboardKpi({ icon: Icon, label, value, sub, color = 'primary', to }) {
   const colorMap = {
     primary: 'bg-primary/10 text-primary',
     success: 'bg-success/10 text-success',
@@ -10,8 +11,8 @@ export default function DashboardKpi({ icon: Icon, label, value, sub, color = 'p
     purple: 'bg-purple-500/10 text-purple-500',
   };
 
-  return (
-    <Card className="p-4 sm:p-5 shadow-premium hover:shadow-premium-lg transition-shadow duration-200">
+  const card = (
+    <Card className={`p-4 sm:p-5 shadow-premium transition-shadow duration-200 hover:shadow-premium-lg ${to ? 'cursor-pointer' : ''}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs sm:text-sm text-muted-foreground font-medium truncate">{label}</p>
@@ -24,4 +25,7 @@ export default function DashboardKpi({ icon: Icon, label, value, sub, color = 'p
       </div>
     </Card>
   );
+
+  if (to) return <Link to={to}>{card}</Link>;
+  return card;
 }

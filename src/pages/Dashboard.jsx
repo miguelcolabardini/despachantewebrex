@@ -105,23 +105,24 @@ export default function Dashboard() {
 
       {/* ── KPIs LINHA 1 ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
-        <DashboardKpi icon={FileText} label="Processos Ativos" value={kpis.ativos} color="primary" />
-        <DashboardKpi icon={CheckCircle} label="Finalizados" value={kpis.finalizados} color="success" />
-        <DashboardKpi icon={Users} label="Clientes Ativos" value={kpis.clientesAtivos} color="highlight" />
+        <DashboardKpi icon={FileText} label="Processos Ativos" value={kpis.ativos} color="primary" to="/app/processos" />
+        <DashboardKpi icon={CheckCircle} label="Finalizados" value={kpis.finalizados} color="success" to="/app/processos" />
+        <DashboardKpi icon={Users} label="Clientes Ativos" value={kpis.clientesAtivos} color="highlight" to="/app/clientes" />
         <DashboardKpi
           icon={DollarSign}
           label="Receita do Mês"
           value={`R$ ${kpis.recebidoMes.toLocaleString('pt-BR', { minimumFractionDigits: 0 })}`}
           color="success"
+          to="/app/financeiro"
         />
       </div>
 
       {/* ── KPIs LINHA 2 ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <DashboardKpi icon={Clock} label="Pendências" value={kpis.pendencias} sub="Aguardando docs/taxas" color="warning" />
-        <DashboardKpi icon={FolderOpen} label="Docs Pendentes" value={kpis.docsPendentes} color="warning" />
-        <DashboardKpi icon={PenLine} label="Assinaturas Pendentes" value={kpis.assinaturasPendentes} color="purple" />
-        <DashboardKpi icon={CreditCard} label="Cobranças Vencidas" value={kpis.cobrancasVencidas} color="danger" />
+        <DashboardKpi icon={Clock} label="Pendências" value={kpis.pendencias} sub="Aguardando docs/taxas" color="warning" to="/app/processos" />
+        <DashboardKpi icon={FolderOpen} label="Docs Pendentes" value={kpis.docsPendentes} color="warning" to="/app/documentos" />
+        <DashboardKpi icon={PenLine} label="Assinaturas Pendentes" value={kpis.assinaturasPendentes} color="purple" to="/app/documentos" />
+        <DashboardKpi icon={CreditCard} label="Cobranças Vencidas" value={kpis.cobrancasVencidas} color="danger" to="/app/financeiro" />
       </div>
 
       {/* ── GRÁFICOS ── */}
