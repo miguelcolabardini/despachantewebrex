@@ -51,11 +51,14 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
         },
         {
           "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
         }
       ]
     },
@@ -63,22 +66,25 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
         },
         {
           "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
         }
       ]
     },
     "update": {
       "user_condition": {
-        "role": "admin"
+        "role": "super_admin"
       }
     },
     "delete": {
       "user_condition": {
-        "role": "admin"
+        "role": "super_admin"
       }
     }
   }
