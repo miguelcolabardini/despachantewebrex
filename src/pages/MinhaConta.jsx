@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -8,11 +8,19 @@ import PageHeader from '@/components/shared/PageHeader';
 import { User, Mail, Shield, LogOut, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { getPerfil, getPerfilLabel, getPerfilColor } from '@/utils/permissoes';
+import { isPlanoPremium } from '@/utils/planoHelper';
+import BackupDados from '@/components/conta/BackupDados';
+import ImportarCSV from '@/components/conta/ImportarCSV';
 
 export default function MinhaConta() {
   const { user, logout } = useAuth();
   const [nome, setNome] = useState(user?.full_name || '');
   const [salvando, setSalvando] = useState(false);
+  const [premium, setPremium] = useState(false);
+
+  useEffect(() => {
+    isPlanoPremium().then(setPremium);
+  }, []);
 
   async function salvar() {
     setSalvando(true);
@@ -65,6 +73,10 @@ export default function MinhaConta() {
           </Button>
         </div>
       </div>
+
+      <BackupDados />
+
+      <ImportarCSV isPremium={premium} />
 
       <div className="bg-card rounded-xl border border-border shadow-sm p-5">
         <h3 className="text-sm font-semibold text-foreground mb-3">Sessão</h3>
