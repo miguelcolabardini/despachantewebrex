@@ -24,6 +24,21 @@ Deno.serve(async (req) => {
       ],
     };
 
+    // === GOVERNANÇA DE CRÉDITOS IA (fail-closed) ===
+    const planos = await sdk.entities.PlanoEmpresa.filter({ empresa_id: empresaId }).catch(() => []);
+    const plano = planos[0];
+    if (!plano) return Response.json({ error: 'Nenhum plano configurado para sua empresa. Contate o administrador.' }, { status: 403 });
+    if (plano.plano !== 'premium') {
+      const limiteCreditos = plano.creditos_ia_limite ?? 0;
+      if (limiteCreditos === 0) return Response.json({ error: 'Seu plano não inclui créditos de IA.' }, { status: 403 });
+      const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+      const usos = await sdk.entities.UsoIA.filter({ empresa_id: empresaId }).catch(() => []);
+      const creditosUsados = usos.filter(u => (u.data || u.created_date || '') >= inicioMes).reduce((acc, u) => acc + (u.creditos_estimados || 0), 0);
+      if (creditosUsados + 1 > limiteCreditos) {
+        return Response.json({ error: `Limite mensal de ${limiteCreditos} créditos de IA atingido. Usados: ${creditosUsados}.` }, { status: 403 });
+      }
+    }
+
     const [processos, clientes, cobrancas, documentos, notificacoes, assinaturas, acessosPortal, tiposServico] = await Promise.all([
       sdk.entities.Processo.filter(tenantFilter, '-created_date', 500).catch(() => []),
       sdk.entities.Cliente.filter(tenantFilter).catch(() => []),
@@ -247,6 +262,16 @@ Responda com base EXCLUSIVAMENTE nos dados acima. Se houver ações sugeridas, i
         required: ["resposta"]
       }
     });
+
+    // === REGISTRO DE CONSUMO IA ===
+    await sdk.entities.UsoIA.create({
+      empresa_id: empresaId,
+      usuario_id: user.id,
+      tipo: 'mensagem',
+      data: new Date().toISOString(),
+      creditos_estimados: 1,
+      usou_cache: false,
+    }).catch(() => {});
 
     return Response.json({
       sucesso: true,
