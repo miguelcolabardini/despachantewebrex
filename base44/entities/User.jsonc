@@ -14,6 +14,18 @@
     "empresa_id": {
       "type": "string",
       "description": "ID do usu\u00e1rio-administrador dono da empresa. Se vazio, o pr\u00f3prio usu\u00e1rio \u00e9 o admin (empresa_id = seu pr\u00f3prio id)."
+    },
+    "perfil_interno": {
+      "type": "string",
+      "enum": [
+        "administrador",
+        "financeiro",
+        "atendimento",
+        "operacional",
+        "funcionario"
+      ],
+      "default": "funcionario",
+      "description": "Perfil interno do usu\u00e1rio dentro da empresa. N\u00e3o afeta o role nativo da Base44."
     }
   },
   "required": [
@@ -42,7 +54,13 @@
           }
         },
         {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
           "data.empresa_id": "{{user.empresa_id}}"
+        },
+        {
+          "data.created_by_id": "{{user.id}}"
         },
         {
           "data._id": "{{user.id}}"
@@ -58,6 +76,12 @@
         },
         {
           "data._id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.created_by_id": "{{user.id}}"
         }
       ]
     },
