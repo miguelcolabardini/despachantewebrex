@@ -16,7 +16,7 @@ import {
 const INTEGRATIONS = [
   {
     type: 'googledocs',
-    connectorId: '6a4ecb185cae3e511509188e',
+    connectorId: '6a50584949fac90971104242',
     name: 'Google Docs',
     description: 'Geração automática de contratos, procurações, declarações e recibos a partir de modelos.',
     icon: FileText,
@@ -29,7 +29,7 @@ const INTEGRATIONS = [
   },
   {
     type: 'googlesheets',
-    connectorId: '6a4ecb6f01824642ee47dd19',
+    connectorId: '6a50586267bc24f563e9eed9',
     name: 'Google Sheets',
     description: 'Sincronização automática de relatórios financeiros com planilhas Google.',
     icon: Table2,
@@ -43,7 +43,7 @@ const INTEGRATIONS = [
   },
   {
     type: 'airtable',
-    connectorId: '6a4ecb3e5c4d78ac37d45eed',
+    connectorId: '6a505873f7bbf8915953f4f1',
     name: 'Airtable',
     description: 'Sincronização de dados com bases Airtable — importar, exportar e sincronizar.',
     icon: Database,

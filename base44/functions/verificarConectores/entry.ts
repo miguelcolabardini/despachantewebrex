@@ -9,9 +9,9 @@ Deno.serve(async (req) => {
     }
 
     const connectors = [
-      { type: 'googledocs', id: '6a4ecb185cae3e511509188e' },
-      { type: 'googlesheets', id: '6a4ecb6f01824642ee47dd19' },
-      { type: 'airtable', id: '6a4ecb3e5c4d78ac37d45eed' },
+      { type: 'googledocs', id: '6a50584949fac90971104242' },
+      { type: 'googlesheets', id: '6a50586267bc24f563e9eed9' },
+      { type: 'airtable', id: '6a505873f7bbf8915953f4f1' },
     ];
 
     const status = {};
