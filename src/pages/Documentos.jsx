@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -9,7 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Upload, Search, FileText, Trash2, Download, FolderOpen, CheckCircle, XCircle, Clock, Paperclip, Filter } from 'lucide-react';
+import {
+  Upload, Search, FileText, Trash2, Download, FolderOpen, Folder,
+  CheckCircle, XCircle, Clock, Paperclip, ChevronDown, ChevronRight, User, Filter
+} from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -39,6 +42,8 @@ const STATUS_ICONS = {
   rejeitado: { icon: XCircle, color: 'text-red-500', bg: 'bg-red-50', label: 'Rejeitado' },
 };
 
+const tipoLabels = Object.fromEntries(TIPOS_DOC.map(t => [t.value, t.label]));
+
 export default function Documentos() {
   const qc = useQueryClient();
   const { user } = useAuth();
@@ -50,6 +55,7 @@ export default function Documentos() {
   const [arquivo, setArquivo] = useState(null);
   const [motivoRejeicao, setMotivoRejeicao] = useState('');
   const [docRejeitando, setDocRejeitando] = useState(null);
+  const [expandedClientes, setExpandedClientes] = useState(new Set());
 
   const { data: documentos = [], isLoading } = useQuery({
     queryKey: ['documentos'],
@@ -93,15 +99,17 @@ export default function Documentos() {
     setDocRejeitando(null);
   }
 
-  const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
-  const processoMap = Object.fromEntries(processos.map(p => [p.id, p.numero || p.id.slice(-6)]));
+  const clienteMap = useMemo(() => Object.fromEntries(clientes.map(c => [c.id, c])), [clientes]);
+  const processoMap = useMemo(() => Object.fromEntries(processos.map(p => [p.id, p.numero || p.id.slice(-6)])), [processos]);
 
-  const filtered = documentos.filter(d => {
-    const matchSearch = d.nome?.toLowerCase().includes(search.toLowerCase()) ||
+  const filtered = useMemo(() => documentos.filter(d => {
+    const matchSearch = !search ||
+      d.nome?.toLowerCase().includes(search.toLowerCase()) ||
+      (tipoLabels[d.tipo] || d.tipo || '').toLowerCase().includes(search.toLowerCase()) ||
       clienteMap[d.cliente_id]?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'todos' || d.status === statusFilter || (!d.status && statusFilter === 'pendente');
     return matchSearch && matchStatus;
-  });
+  }), [documentos, search, statusFilter, clienteMap]);
 
   const statsDocs = {
     todos: documentos.length,
@@ -111,32 +119,73 @@ export default function Documentos() {
     rejeitados: documentos.filter(d => d.status === 'rejeitado').length,
   };
 
+  // Agrupar documentos por cliente → categoria
+  const groupedData = useMemo(() => {
+    const groups = {};
+    filtered.forEach(d => {
+      const cid = d.cliente_id || '_sem_cliente';
+      if (!groups[cid]) {
+        groups[cid] = {
+          clienteId: cid,
+          clienteNome: cid === '_sem_cliente' ? 'Sem cliente vinculado' : (clienteMap[cid] || 'Cliente não encontrado'),
+          categorias: {},
+        };
+      }
+      const cat = d.tipo || 'outro';
+      if (!groups[cid].categorias[cat]) {
+        groups[cid].categorias[cat] = [];
+      }
+      groups[cid].categorias[cat].push(d);
+    });
+    return Object.values(groups).sort((a, b) => a.clienteNome.localeCompare(b.clienteNome));
+  }, [filtered, clienteMap]);
+
+  function toggleCliente(cid) {
+    setExpandedClientes(prev => {
+      const next = new Set(prev);
+      if (next.has(cid)) next.delete(cid);
+      else next.add(cid);
+      return next;
+    });
+  }
+
+  function expandAll() {
+    setExpandedClientes(new Set(groupedData.map(g => g.clienteId)));
+  }
+
+  function collapseAll() {
+    setExpandedClientes(new Set());
+  }
+
   async function handleUpload() {
     if (!arquivo || !form.nome) return;
     setUploading(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file: arquivo });
-    await base44.entities.Documento.create({
-      ...form,
-      file_url,
-      empresa_id: resolveEmpresaId(user),
-      tamanho_kb: Math.round(arquivo.size / 1024),
-      status: form.status || 'pendente',
-    });
-    qc.invalidateQueries(['documentos']);
-    setOpen(false);
-    setForm({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true });
-    setArquivo(null);
-    setUploading(false);
-    toast.success('Documento enviado com sucesso!');
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file: arquivo });
+      await base44.entities.Documento.create({
+        ...form,
+        file_url,
+        empresa_id: resolveEmpresaId(user),
+        tamanho_kb: Math.round(arquivo.size / 1024),
+        status: form.status || 'pendente',
+      });
+      qc.invalidateQueries(['documentos']);
+      setOpen(false);
+      setForm({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true });
+      setArquivo(null);
+      toast.success('Documento enviado com sucesso!');
+    } catch {
+      toast.error('Erro ao enviar documento.');
+    } finally {
+      setUploading(false);
+    }
   }
-
-  const tipoLabels = Object.fromEntries(TIPOS_DOC.map(t => [t.value, t.label]));
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <PageHeader
         title="Documentos"
-        subtitle={`${documentos.length} documentos armazenados`}
+        subtitle={`${documentos.length} documentos • ${groupedData.length} clientes`}
         action={
           <Button onClick={() => setOpen(true)} className="gap-2">
             <Upload className="w-4 h-4" /> Enviar Documento
@@ -166,104 +215,164 @@ export default function Documentos() {
         })}
       </div>
 
-      <div className="relative mb-5">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Buscar por nome ou cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+      {/* Search + expand/collapse */}
+      <div className="flex items-center gap-3 mb-5 flex-wrap">
+        <div className="relative flex-1 min-w-48">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Buscar por nome, cliente ou tipo..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+        </div>
+        <Button size="sm" variant="ghost" onClick={expandAll} className="text-xs gap-1 h-9">
+          <ChevronDown className="w-3.5 h-3.5" /> Expandir todos
+        </Button>
+        <Button size="sm" variant="ghost" onClick={collapseAll} className="text-xs gap-1 h-9">
+          <ChevronRight className="w-3.5 h-3.5" /> Recolher todos
+        </Button>
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {[...Array(6)].map((_, i) => <div key={i} className="h-24 bg-muted animate-pulse rounded-xl" />)}
+        <div className="space-y-3">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-16 bg-muted animate-pulse rounded-xl" />)}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : groupedData.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <FolderOpen className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="font-medium">Nenhum documento encontrado</p>
-          <Button onClick={() => setOpen(true)} variant="link" className="text-primary mt-2">Enviar primeiro documento</Button>
+          <p className="font-medium">{search || statusFilter !== 'todos' ? 'Nenhum documento encontrado' : 'Nenhum documento cadastrado'}</p>
+          {!search && statusFilter === 'todos' && (
+            <Button onClick={() => setOpen(true)} variant="link" className="text-primary mt-2">Enviar primeiro documento</Button>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {filtered.map(d => {
-            const statusInfo = STATUS_ICONS[d.status] || STATUS_ICONS.pendente;
-            const StatusIcon = statusInfo.icon;
+        <div className="space-y-3">
+          {groupedData.map(group => {
+            const isExpanded = expandedClientes.has(group.clienteId);
+            const totalDocs = Object.values(group.categorias).reduce((acc, arr) => acc + arr.length, 0);
+            const catCount = Object.keys(group.categorias).length;
             return (
-              <div key={d.id} className="bg-card rounded-xl border border-border p-4 shadow-sm hover:shadow-md transition-shadow">
-                <div className="flex items-start gap-3">
-                  <div className={`w-10 h-10 rounded-lg ${statusInfo.bg} flex items-center justify-center flex-shrink-0`}>
-                    <StatusIcon className={`w-5 h-5 ${statusInfo.color}`} />
+              <div key={group.clienteId} className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                {/* Cliente header — drill-down */}
+                <button
+                  onClick={() => toggleCliente(group.clienteId)}
+                  className="w-full flex items-center gap-3 px-5 py-4 hover:bg-muted/30 transition-colors text-left"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <User className="w-5 h-5 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-foreground truncate">{d.nome}</p>
-                      {d.obrigatorio && (
-                        <span className="text-[10px] bg-amber-100 text-amber-700 px-1 rounded font-medium flex-shrink-0">Obrig.</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusInfo.bg} ${statusInfo.color}`}>
-                        {statusInfo.label}
-                      </span>
-                      <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{tipoLabels[d.tipo] || d.tipo}</span>
-                      {clienteMap[d.cliente_id] && (
-                        <span className="text-xs text-muted-foreground">{clienteMap[d.cliente_id]}</span>
-                      )}
-                    </div>
-                    {d.motivo_rejeicao && (
-                      <p className="text-xs text-red-500 mt-1">Motivo: {d.motivo_rejeicao}</p>
-                    )}
-                    {d.created_date && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {format(parseISO(d.created_date), 'dd/MM/yyyy')}
-                        {d.tamanho_kb && ` • ${d.tamanho_kb} KB`}
-                      </p>
-                    )}
+                    <p className="text-sm font-semibold text-foreground truncate">{group.clienteNome}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {totalDocs} documento(s) • {catCount} categoria(s)
+                    </p>
                   </div>
-                </div>
-                {/* Actions */}
-                <div className="flex items-center gap-1 mt-2 ml-[52px]">
-                  {d.file_url && (
-                    <a href={d.file_url} target="_blank" rel="noopener noreferrer">
-                      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1"><Download className="w-3 h-3" /> Ver</Button>
-                    </a>
-                  )}
-                  {d.status === 'enviado' && (
-                    <>
-                      <Button size="sm" variant="ghost" className="h-7 text-xs text-emerald-600 hover:bg-emerald-50" onClick={() => aprovarDoc(d.id)}>
-                        <CheckCircle className="w-3 h-3 mr-1" /> Aprovar
-                      </Button>
-                      <Button size="sm" variant="ghost" className="h-7 text-xs text-red-500 hover:bg-red-50" onClick={() => setDocRejeitando(d.id)}>
-                        <XCircle className="w-3 h-3 mr-1" /> Rejeitar
-                      </Button>
-                    </>
-                  )}
-                  <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => deleteMutation.mutate(d.id)}>
-                    <Trash2 className="w-3 h-3 mr-1" /> Excluir
-                  </Button>
-                </div>
-                {/* Rejection reason */}
-                {docRejeitando === d.id && (
-                  <div className="mt-2 ml-[52px] p-3 bg-red-50 border border-red-200 rounded-lg">
-                    <p className="text-xs font-semibold text-red-800 mb-2">Motivo da rejeição:</p>
-                    <div className="flex gap-2">
-                      <select
-                        className="flex-1 h-8 text-xs border border-red-200 rounded px-2 bg-white"
-                        value={motivoRejeicao}
-                        onChange={e => setMotivoRejeicao(e.target.value)}
-                      >
-                        <option value="">Selecione...</option>
-                        <option value="Documento ilegível">Documento ilegível</option>
-                        <option value="Documento vencido">Documento vencido</option>
-                        <option value="Documento incorreto">Documento incorreto</option>
-                        <option value="Documento incompleto">Documento incompleto</option>
-                        <option value="Foto de baixa qualidade">Foto de baixa qualidade</option>
-                      </select>
-                      <Button size="sm" className="h-8 text-xs bg-red-600 hover:bg-red-700" onClick={() => rejeitarDoc(d.id)} disabled={!motivoRejeicao}>
-                        Confirmar
-                      </Button>
-                      <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setDocRejeitando(null); setMotivoRejeicao(''); }}>
-                        Cancelar
-                      </Button>
-                    </div>
+                  {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                </button>
+
+                {/* Categorias + documentos */}
+                {isExpanded && (
+                  <div className="border-t border-border divide-y divide-border">
+                    {Object.entries(group.categorias)
+                      .sort((a, b) => (tipoLabels[a[0]] || a[0]).localeCompare(tipoLabels[b[0]] || b[0]))
+                      .map(([cat, docs]) => (
+                      <div key={cat} className="px-5 py-3">
+                        {/* Categoria header */}
+                        <div className="flex items-center gap-2 mb-2">
+                          <Folder className="w-4 h-4 text-amber-500" />
+                          <span className="text-xs font-semibold text-foreground uppercase tracking-wide">
+                            {tipoLabels[cat] || cat}
+                          </span>
+                          <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded-full text-muted-foreground">
+                            {docs.length}
+                          </span>
+                        </div>
+                        {/* Documentos */}
+                        <div className="space-y-2 ml-6">
+                          {docs.map(d => {
+                            const statusInfo = STATUS_ICONS[d.status] || STATUS_ICONS.pendente;
+                            const StatusIcon = statusInfo.icon;
+                            return (
+                              <div key={d.id} className="bg-muted/20 rounded-lg p-3 border border-border/50">
+                                <div className="flex items-start gap-3">
+                                  <div className={`w-8 h-8 rounded-lg ${statusInfo.bg} flex items-center justify-center flex-shrink-0`}>
+                                    <StatusIcon className={`w-4 h-4 ${statusInfo.color}`} />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <p className="text-sm font-medium text-foreground truncate">{d.nome}</p>
+                                      {d.obrigatorio && (
+                                        <span className="text-[10px] bg-amber-100 text-amber-700 px-1 rounded font-medium flex-shrink-0">Obrig.</span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusInfo.bg} ${statusInfo.color}`}>
+                                        {statusInfo.label}
+                                      </span>
+                                      {d.processo_id && processoMap[d.processo_id] && (
+                                        <span className="text-xs text-muted-foreground">Proc: {processoMap[d.processo_id]}</span>
+                                      )}
+                                      {d.created_date && (
+                                        <span className="text-xs text-muted-foreground">
+                                          {format(parseISO(d.created_date), 'dd/MM/yyyy')}
+                                          {d.tamanho_kb && ` • ${d.tamanho_kb} KB`}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {d.motivo_rejeicao && (
+                                      <p className="text-xs text-red-500 mt-1">Motivo: {d.motivo_rejeicao}</p>
+                                    )}
+                                  </div>
+                                </div>
+                                {/* Actions */}
+                                <div className="flex items-center gap-1 mt-2 ml-[44px]">
+                                  {d.file_url && (
+                                    <a href={d.file_url} target="_blank" rel="noopener noreferrer">
+                                      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1"><Download className="w-3 h-3" /> Ver</Button>
+                                    </a>
+                                  )}
+                                  {d.status === 'enviado' && (
+                                    <>
+                                      <Button size="sm" variant="ghost" className="h-7 text-xs text-emerald-600 hover:bg-emerald-50" onClick={() => aprovarDoc(d.id)}>
+                                        <CheckCircle className="w-3 h-3 mr-1" /> Aprovar
+                                      </Button>
+                                      <Button size="sm" variant="ghost" className="h-7 text-xs text-red-500 hover:bg-red-50" onClick={() => setDocRejeitando(d.id)}>
+                                        <XCircle className="w-3 h-3 mr-1" /> Rejeitar
+                                      </Button>
+                                    </>
+                                  )}
+                                  <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => deleteMutation.mutate(d.id)}>
+                                    <Trash2 className="w-3 h-3 mr-1" /> Excluir
+                                  </Button>
+                                </div>
+                                {/* Rejection reason */}
+                                {docRejeitando === d.id && (
+                                  <div className="mt-2 ml-[44px] p-3 bg-red-50 border border-red-200 rounded-lg">
+                                    <p className="text-xs font-semibold text-red-800 mb-2">Motivo da rejeição:</p>
+                                    <div className="flex gap-2">
+                                      <select
+                                        className="flex-1 h-8 text-xs border border-red-200 rounded px-2 bg-white"
+                                        value={motivoRejeicao}
+                                        onChange={e => setMotivoRejeicao(e.target.value)}
+                                      >
+                                        <option value="">Selecione...</option>
+                                        <option value="Documento ilegível">Documento ilegível</option>
+                                        <option value="Documento vencido">Documento vencido</option>
+                                        <option value="Documento incorreto">Documento incorreto</option>
+                                        <option value="Documento incompleto">Documento incompleto</option>
+                                        <option value="Foto de baixa qualidade">Foto de baixa qualidade</option>
+                                      </select>
+                                      <Button size="sm" className="h-8 text-xs bg-red-600 hover:bg-red-700" onClick={() => rejeitarDoc(d.id)} disabled={!motivoRejeicao}>
+                                        Confirmar
+                                      </Button>
+                                      <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setDocRejeitando(null); setMotivoRejeicao(''); }}>
+                                        Cancelar
+                                      </Button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
