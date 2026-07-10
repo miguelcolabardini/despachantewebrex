@@ -18,6 +18,14 @@
         "both"
       ],
       "default": "manual"
+    },
+    "gatilhos_ativos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Lista de gatilhos autom\u00e1ticos habilitados (boas_vindas, status_aguardando_docs, etc.)"
     }
   },
   "required": [],
@@ -31,6 +39,9 @@
         },
         {
           "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -48,6 +59,9 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
+          "data.empresa_id": "{{user.empresa_id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         }
       ]
@@ -63,6 +77,9 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
+          "data.empresa_id": "{{user.empresa_id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         }
       ]
@@ -76,6 +93,9 @@
         },
         {
           "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
         },
         {
           "created_by_id": "{{user.id}}"
