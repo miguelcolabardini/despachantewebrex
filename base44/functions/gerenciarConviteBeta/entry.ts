@@ -133,12 +133,25 @@ Deno.serve(async (req) => {
         return Response.json({ error: 'Já existe um convite pendente para este e-mail' }, { status: 400 });
       }
 
-      const token = crypto.randomUUID();
+      // Gerar código de acesso curto e único (ex: DF-A3X7K2)
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let codigoCurto = '';
+      for (let i = 0; i < 6; i++) {
+        codigoCurto += chars[Math.floor(Math.random() * chars.length)];
+      }
+      const token = 'DF-' + codigoCurto;
+
+      // Garantir unicidade
+      const existente = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
+      if (existente && existente.length > 0) {
+        return Response.json({ error: 'Código duplicado, tente novamente' }, { status: 500 });
+      }
+
       const validade = new Date();
       validade.setDate(validade.getDate() + (validade_dias || 30));
 
       await base44.asServiceRole.entities.ConviteBeta.create({
-        email,
+        email: email || '',
         token,
         nome_empresa: nome_empresa || '',
         plano: plano || 'start',
@@ -149,21 +162,10 @@ Deno.serve(async (req) => {
         criado_por: user.id
       });
 
-      // Enviar e-mail com o link do convite
       const appUrl = req.headers.get("origin") || `https://${req.headers.get("host")}`;
       const inviteLink = `${appUrl}/convite/${token}`;
 
-      try {
-        await base44.asServiceRole.integrations.Core.SendEmail({
-          to: email,
-          subject: 'Convite — Despacha Flow Pro (Beta)',
-          body: `Olá!\n\nVocê foi convidado para participar da fase Beta do Despacha Flow Pro.\n\nPara criar sua conta, acesse o link abaixo:\n\n${inviteLink}\n\nEste convite expira em ${validade_dias || 30} dias.\n\n— Equipe Despacha Flow Pro`
-        });
-      } catch (_e) {
-        // Email falhou — convite foi criado, admin pode copiar o link manualmente
-      }
-
-      return Response.json({ success: true, token, inviteLink });
+      return Response.json({ success: true, token, inviteLink, codigo: token });
     }
 
     if (action === 'cancelar') {
@@ -186,23 +188,12 @@ Deno.serve(async (req) => {
       if (!convite) return Response.json({ error: 'Convite não encontrado' }, { status: 404 });
       if (convite.status !== 'pendente') return Response.json({ error: 'Apenas convites pendentes podem ser reenviados' }, { status: 400 });
 
-      // Renovar validade
+      // Renovar validade (sem enviar email — admin compartilha o código manualmente)
       const validade = new Date();
       validade.setDate(validade.getDate() + 30);
       await base44.asServiceRole.entities.ConviteBeta.update(convite_id, {
         validade: validade.toISOString()
       });
-
-      const appUrl = req.headers.get("origin") || `https://${req.headers.get("host")}`;
-      const inviteLink = `${appUrl}/convite/${convite.token}`;
-
-      try {
-        await base44.asServiceRole.integrations.Core.SendEmail({
-          to: convite.email,
-          subject: 'Reenvio: Convite — Despacha Flow Pro (Beta)',
-          body: `Olá!\n\nEste é um reenvio do seu convite para a fase Beta do Despacha Flow Pro.\n\nPara criar sua conta, acesse:\n\n${inviteLink}\n\nEste convite expira em 30 dias.\n\n— Equipe Despacha Flow Pro`
-        });
-      } catch (_e) {}
 
       return Response.json({ success: true });
     }

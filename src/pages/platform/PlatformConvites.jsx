@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Mail, UserPlus, XCircle, Send, Loader2, Clock, CheckCircle2, Copy } from 'lucide-react';
+import { Mail, UserPlus, XCircle, Send, Loader2, Clock, CheckCircle2, Copy, KeyRound, RefreshCw, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { safeFormat } from '@/utils/platformData';
 
@@ -19,6 +19,7 @@ export default function PlatformConvites() {
   const [validadeDias, setValidadeDias] = useState(30);
   const [criando, setCriando] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
+  const [codigoGerado, setCodigoGerado] = useState(null);
 
   const { data: convites = [] } = useQuery({
     queryKey: ['convites_beta'],
@@ -30,7 +31,7 @@ export default function PlatformConvites() {
     if (!email) return;
     setCriando(true);
     try {
-      await base44.functions.invoke('gerenciarConviteBeta', {
+      const res = await base44.functions.invoke('gerenciarConviteBeta', {
         action: 'criar',
         email,
         nome_empresa: nomeEmpresa,
@@ -38,7 +39,8 @@ export default function PlatformConvites() {
         perfil,
         validade_dias: Number(validadeDias)
       });
-      toast.success('Convite criado e enviado para ' + email);
+      setCodigoGerado(res.data);
+      toast.success('Código de acesso gerado!');
       setEmail(''); setNomeEmpresa(''); setPlano('start'); setPerfil('administrador'); setValidadeDias(30);
       queryClient.invalidateQueries({ queryKey: ['convites_beta'] });
     } catch (err) {
@@ -78,6 +80,11 @@ export default function PlatformConvites() {
     const link = `${window.location.origin}/convite/${token}`;
     navigator.clipboard.writeText(link);
     toast.success('Link copiado!');
+  };
+
+  const handleCopyCodigo = (token) => {
+    navigator.clipboard.writeText(token);
+    toast.success('Código copiado: ' + token);
   };
 
   const statusConfig = {
@@ -121,6 +128,35 @@ export default function PlatformConvites() {
         </div>
       </div>
 
+      {/* Código gerado — destaque */}
+      {codigoGerado && (
+        <Card className="bg-emerald-500/5 border-emerald-500/20 p-5 mb-6">
+          <div className="flex items-center gap-2 mb-3">
+            <KeyRound className="w-5 h-5 text-emerald-400" />
+            <h3 className="text-sm font-semibold text-white">Código de Acesso Gerado!</h3>
+          </div>
+          <p className="text-xs text-slate-400 mb-3">Compartilhe este código com o colaborador via WhatsApp, Telegram ou outro canal. Ele deverá acessar o link abaixo ou digitar o código na tela de cadastro.</p>
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch">
+            <div className="flex-1 flex items-center gap-3 bg-slate-900 border border-slate-700 rounded-lg px-4 py-3">
+              <KeyRound className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+              <div>
+                <p className="text-xs text-slate-500">Código de acesso</p>
+                <p className="text-lg font-bold text-emerald-400 tracking-wider font-mono">{codigoGerado.codigo}</p>
+              </div>
+            </div>
+            <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => handleCopyCodigo(codigoGerado.codigo)}>
+              <Copy className="w-4 h-4 mr-2" /> Copiar código
+            </Button>
+            <Button variant="outline" className="border-slate-700 text-slate-300 hover:text-white" onClick={() => handleCopyLink(codigoGerado.token)}>
+              <ExternalLink className="w-4 h-4 mr-2" /> Copiar link
+            </Button>
+            <Button variant="ghost" className="text-slate-400" onClick={() => setCodigoGerado(null)}>
+              <XCircle className="w-4 h-4" />
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {/* Formulário de criação */}
       <Card className="bg-slate-900 border-slate-800 p-5 mb-6">
         <div className="flex items-center gap-2 mb-4">
@@ -129,8 +165,8 @@ export default function PlatformConvites() {
         </div>
         <form onSubmit={handleCriar} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           <div className="space-y-1">
-            <Label className="text-slate-300">E-mail</Label>
-            <Input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="empresa@email.com" required className="bg-slate-800 border-slate-700 text-white" />
+            <Label className="text-slate-300">E-mail (opcional)</Label>
+            <Input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="empresa@email.com (referência)" className="bg-slate-800 border-slate-700 text-white" />
           </div>
           <div className="space-y-1">
             <Label className="text-slate-300">Nome da Empresa</Label>
@@ -165,7 +201,7 @@ export default function PlatformConvites() {
           </div>
           <div className="flex items-end">
             <Button type="submit" disabled={criando} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">
-              {criando ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Criando...</> : <><Mail className="w-4 h-4 mr-2" /> Criar Convite</>}
+              {criando ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Gerando...</> : <><KeyRound className="w-4 h-4 mr-2" /> Gerar Código</>}
             </Button>
           </div>
         </form>
@@ -189,7 +225,12 @@ export default function PlatformConvites() {
                     <SIcon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-white truncate">{c.email}</p>
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <p className="text-sm font-medium text-white truncate">{c.email || c.nome_empresa || 'Convite'}</p>
+                      {c.status === 'pendente' && (
+                        <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">{c.token}</span>
+                      )}
+                    </div>
                     <p className="text-xs text-slate-500 truncate">
                       {c.nome_empresa || '—'} · {c.plano} · Criado em {safeFormat(c.criado_em || c.created_date, 'dd/MM/yyyy')}
                       {c.validade && ` · Expira em ${safeFormat(c.validade, 'dd/MM/yyyy')}`}
@@ -200,13 +241,16 @@ export default function PlatformConvites() {
                   <span className={`text-xs px-2 py-0.5 rounded-full ${sc.color}`}>{sc.label}</span>
                   {c.status === 'pendente' && (
                     <>
-                      <Button size="sm" variant="ghost" className="text-slate-400 hover:text-white h-8" onClick={() => handleCopyLink(c.token)} title="Copiar link">
-                        <Copy className="w-3.5 h-3.5" />
+                      <Button size="sm" variant="ghost" className="text-emerald-400 hover:text-emerald-300 h-8" onClick={() => handleCopyCodigo(c.token)} title="Copiar código de acesso">
+                        <KeyRound className="w-3.5 h-3.5" />
                       </Button>
-                      <Button size="sm" variant="ghost" className="text-indigo-400 hover:text-indigo-300 h-8" disabled={actionLoading === c.id + '_resend'} onClick={() => handleReenviar(c.id)}>
-                        {actionLoading === c.id + '_resend' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                      <Button size="sm" variant="ghost" className="text-slate-400 hover:text-white h-8" onClick={() => handleCopyLink(c.token)} title="Copiar link completo">
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </Button>
-                      <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300 h-8" disabled={actionLoading === c.id + '_cancel'} onClick={() => handleCancelar(c.id)}>
+                      <Button size="sm" variant="ghost" className="text-indigo-400 hover:text-indigo-300 h-8" disabled={actionLoading === c.id + '_resend'} onClick={() => handleReenviar(c.id)} title="Renovar validade">
+                        {actionLoading === c.id + '_resend' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                      </Button>
+                      <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300 h-8" disabled={actionLoading === c.id + '_cancel'} onClick={() => handleCancelar(c.id)} title="Cancelar convite">
                         {actionLoading === c.id + '_cancel' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
                       </Button>
                     </>
