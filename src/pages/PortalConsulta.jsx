@@ -78,14 +78,17 @@ export default function PortalConsulta() {
   const [assinandoId, setAssinandoId] = useState(null);
   const [formAssinatura, setFormAssinatura] = useState({ nome: '', cpf: '' });
 
-  useEffect(() => { carregarDados(); }, [codigo]);
+  // CPF state for direct URL access without cpf param
+  const [cpfState, setCpfState] = useState(cpfParam || '');
+  const [needCpf, setNeedCpf] = useState(!cpfParam);
+
+  useEffect(() => { if (!needCpf) carregarDados(); }, [codigo, needCpf]);
 
   async function carregarDados() {
     setLoading(true);
     setErro('');
     try {
-      const payload = { portal_token: codigo };
-      if (cpfParam) payload.cpf = cpfParam;
+      const payload = { portal_token: codigo, cpf: cpfState.replace(/\D/g, '') };
       const res = await base44.functions.invoke('portalConsulta', payload);
 
       if (res.data?.error) { setErro(res.data.error); setLoading(false); return; }
@@ -101,7 +104,8 @@ export default function PortalConsulta() {
       setEmpresa(data.empresa);
       setAssinaturas(data.assinaturas || []);
     } catch (e) {
-      setErro('Erro ao carregar dados do processo.');
+      const errorMsg = e?.response?.data?.error || e?.data?.error || e?.message || 'Erro ao carregar dados do processo.';
+      setErro(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -194,6 +198,53 @@ export default function PortalConsulta() {
   const assinaturasPendentes = assinaturas.filter(a => a.status === 'pendente' || a.status === 'visualizado');
   const assinaturasAssinadas = assinaturas.filter(a => a.status === 'assinado');
   const assinaturasRecusadas = assinaturas.filter(a => a.status === 'recusado');
+
+  if (needCpf) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center px-4">
+        <div className="text-center max-w-sm w-full">
+          <div className="w-16 h-16 rounded-2xl bg-blue-500/10 flex items-center justify-center mx-auto mb-4">
+            <Shield className="w-8 h-8 text-blue-400" />
+          </div>
+          <h2 className="text-white text-lg font-bold mb-2">Validação de Acesso</h2>
+          <p className="text-slate-400 text-sm mb-6">Informe seu CPF para acessar os detalhes do processo.</p>
+          <form
+            onSubmit={(e) => { e.preventDefault(); if (cpfState.replace(/\D/g, '').length === 11) { setNeedCpf(false); } }}
+            className="space-y-3"
+          >
+            <input
+              className="w-full h-12 text-base border border-white/10 rounded-lg px-4 bg-white/5 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="000.000.000-00"
+              value={cpfState}
+              onChange={(e) => {
+                const nums = e.target.value.replace(/\D/g, '').slice(0, 11);
+                let f = nums;
+                if (nums.length > 3) f = `${nums.slice(0, 3)}.${nums.slice(3)}`;
+                if (nums.length > 6) f = `${nums.slice(0, 3)}.${nums.slice(3, 6)}.${nums.slice(6)}`;
+                if (nums.length > 9) f = `${nums.slice(0, 3)}.${nums.slice(3, 6)}.${nums.slice(6, 9)}-${nums.slice(9)}`;
+                setCpfState(f);
+              }}
+            />
+            <button
+              type="submit"
+              className="w-full h-12 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors disabled:opacity-50"
+              disabled={cpfState.replace(/\D/g, '').length !== 11}
+            >
+              Acessar Processo
+            </button>
+          </form>
+          {erro && (
+            <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm mt-3">
+              {erro}
+            </div>
+          )}
+          <Link to="/portal" className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 text-sm mt-4">
+            <ArrowLeft className="w-4 h-4" /> Voltar para consulta
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

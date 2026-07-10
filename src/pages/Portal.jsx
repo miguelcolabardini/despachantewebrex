@@ -41,7 +41,8 @@ export default function Portal() {
       params.set('cpf', cpf.replace(/\D/g, ''));
       navigate(`/portal/consulta/${encodeURIComponent(codigoLimpo)}?${params.toString()}`);
     } catch (e) {
-      setErro('Erro ao consultar. Tente novamente.');
+      const errorMsg = e?.response?.data?.error || e?.data?.error || e?.message || 'Erro ao consultar. Tente novamente.';
+      setErro(errorMsg);
     } finally {
       setLoading(false);
     }

@@ -159,6 +159,6 @@ Deno.serve(async (req) => {
       } : null,
     });
   } catch (error) {
-    return Response.json({ error: 'Erro interno ao consultar processo.' }, { status: 500 });
+    return Response.json({ error: 'Erro interno ao consultar processo: ' + (error.message || 'erro desconhecido') }, { status: 500 });
   }
 });

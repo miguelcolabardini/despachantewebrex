@@ -19,8 +19,9 @@ Deno.serve(async (req) => {
 
     const processo = processos[0];
 
-    // Validar propriedade: só o dono do processo ou admin da plataforma pode gerar/obter o token
-    if (processo.created_by_id !== user.id && user.role !== 'admin') {
+    // Validar propriedade: criador, admin da plataforma, ou membro da mesma empresa
+    const userEmpresaId = user.empresa_id || user.id;
+    if (processo.created_by_id !== user.id && user.role !== 'admin' && processo.empresa_id !== userEmpresaId) {
       return Response.json({ error: 'Você não tem permissão sobre este processo.' }, { status: 403 });
     }
 

@@ -9,6 +9,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import LandingPage from '@/pages/LandingPage';
 import Dashboard from '@/pages/Dashboard';
 import Clientes from '@/pages/Clientes';
+import ClienteDetalhe from '@/pages/ClienteDetalhe';
 import Veiculos from '@/pages/Veiculos';
 import Processos from '@/pages/Processos';
 import ProcessoNovo from '@/pages/ProcessoNovo';
@@ -68,6 +69,7 @@ const AuthenticatedApp = () => {
       <Route path="/app" element={<AppLayout />}>
         <Route index element={<DashboardEntry />} />
         <Route path="clientes" element={<Clientes />} />
+        <Route path="clientes/:id" element={<ClienteDetalhe />} />
         <Route path="veiculos" element={<Veiculos />} />
         <Route path="processos" element={<Processos />} />
         <Route path="processos/novo" element={<ProcessoNovo />} />

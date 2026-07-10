@@ -41,11 +41,17 @@ export default function Clientes() {
       setForm(emptyForm);
       toast.success(editing ? 'Cliente atualizado!' : 'Cliente cadastrado!');
     },
+    onError: (error) => {
+      toast.error(error?.response?.data?.error || error?.data?.error || error?.message || 'Erro ao salvar cliente.');
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.Cliente.delete(id),
     onSuccess: () => { qc.invalidateQueries(['clientes']); toast.success('Cliente removido.'); },
+    onError: (error) => {
+      toast.error(error?.response?.data?.error || error?.data?.error || error?.message || 'Erro ao remover cliente.');
+    },
   });
 
   const filtered = clientes.filter(c =>
@@ -64,6 +70,18 @@ export default function Clientes() {
     setEditing(null);
     setForm(emptyForm);
     setOpen(true);
+  }
+
+  function validateForm() {
+    if (!form.nome.trim()) return 'Nome é obrigatório.';
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return 'E-mail inválido.';
+    return null;
+  }
+
+  function handleSubmit() {
+    const err = validateForm();
+    if (err) { toast.error(err); return; }
+    saveMutation.mutate(form);
   }
 
   return (
@@ -170,7 +188,7 @@ export default function Clientes() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={() => saveMutation.mutate(form)} disabled={!form.nome || saveMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.nome.trim() || saveMutation.isPending}>
               {saveMutation.isPending ? 'Salvando...' : 'Salvar'}
             </Button>
           </DialogFooter>
