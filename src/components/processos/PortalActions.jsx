@@ -1,32 +1,29 @@
 import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Globe, Copy, ExternalLink, MessageCircle, Link2, Loader2 } from 'lucide-react';
+import { Copy, ExternalLink, MessageCircle, Link2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function PortalActions({ processo, cliente }) {
-  const [token, setToken] = useState(processo?.portal_token || '');
+  const [token, setToken] = useState(cliente?.portal_token || '');
   const [gerando, setGerando] = useState(false);
 
   const link = token ? `${window.location.origin}/portal/consulta/${token}` : '';
 
   async function garantirToken() {
     if (token) return token;
+    if (!cliente?.id) {
+      toast.error('Cliente não identificado.');
+      return null;
+    }
     setGerando(true);
     try {
-      const res = await base44.functions.invoke('portalGerarToken', { processo_id: processo.id });
-      if (res.data?.error) {
-        toast.error(res.data.error);
-        return null;
-      }
+      const res = await base44.functions.invoke('portalGerarToken', { cliente_id: cliente.id });
+      if (res.data?.error) { toast.error(res.data.error); return null; }
       setToken(res.data.portal_token);
       return res.data.portal_token;
-    } catch {
-      toast.error('Erro ao gerar link do portal.');
-      return null;
-    } finally {
-      setGerando(false);
-    }
+    } catch { toast.error('Erro ao gerar link do portal.'); return null; }
+    finally { setGerando(false); }
   }
 
   async function copiarLink() {
@@ -37,7 +34,6 @@ export default function PortalActions({ processo, cliente }) {
       await navigator.clipboard.writeText(url);
       toast.success('Link copiado!');
     } catch {
-      // fallback
       const input = document.createElement('input');
       input.value = url;
       document.body.appendChild(input);
@@ -59,7 +55,7 @@ export default function PortalActions({ processo, cliente }) {
     if (!t) return;
     const url = `${window.location.origin}/portal/consulta/${t}`;
     const nome = cliente?.nome || 'cliente';
-    const msg = `Olá ${nome}.\n\nVocê pode acompanhar seu processo em tempo real através do Portal do Cliente:\n\n${url}\n\nQualquer dúvida estou à disposição.`;
+    const msg = `Olá ${nome}.\n\nAcesse seu portal para acompanhar todos os seus processos em tempo real:\n\n${url}\n\nQualquer dúvida estou à disposição.`;
     const telefone = (cliente?.telefone || '').replace(/\D/g, '');
     const waUrl = `https://wa.me/${telefone}?text=${encodeURIComponent(msg)}`;
     window.open(waUrl, '_blank');

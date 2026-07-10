@@ -28,16 +28,27 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Esta assinatura não está mais pendente.' }, { status: 400 });
     }
 
-    // Buscar o processo para obter o cliente_id e validar o portal_token
+    // Buscar o processo
     const processos = await sdk.entities.Processo.filter({ id: processo_id });
     if (!processos || processos.length === 0) {
       return Response.json({ error: 'Processo não encontrado.' }, { status: 404 });
     }
     const processo = processos[0];
 
-    // Validar portal_token se fornecido (camada extra de segurança)
-    if (portal_token && processo.portal_token && portal_token.trim() !== processo.portal_token.trim()) {
-      return Response.json({ error: 'Token de acesso inválido.' }, { status: 403 });
+    // Validar token: cliente.portal_token (novo) OU processo.portal_token (backward compat)
+    if (portal_token) {
+      let tokenValid = false;
+      if (processo.portal_token && processo.portal_token.trim() === portal_token.trim()) {
+        tokenValid = true;
+      } else if (processo.cliente_id) {
+        const cli = await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null);
+        if (cli && cli.portal_token && cli.portal_token.trim() === portal_token.trim()) {
+          tokenValid = true;
+        }
+      }
+      if (!tokenValid) {
+        return Response.json({ error: 'Token de acesso inválido.' }, { status: 403 });
+      }
     }
 
     // Buscar o cliente vinculado ao processo e comparar o CPF
@@ -68,11 +79,8 @@ Deno.serve(async (req) => {
     const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 
     const evidencia = JSON.stringify({
-      nome,
-      cpf,
-      data_hora: agora,
-      ip,
-      navegador: userAgent,
+      nome, cpf,
+      data_hora: agora, ip, navegador: userAgent,
       hash_documento: hashHex,
     });
 
@@ -89,11 +97,10 @@ Deno.serve(async (req) => {
     // Registrar log de acesso
     try {
       await sdk.entities.PortalAcesso.create({
+        cliente_id: assinatura.cliente_id || processo.cliente_id || '',
         processo_id,
-        cliente_id: assinatura.cliente_id || '',
-        portal_token: processo.portal_token || '',
-        ip,
-        navegador: userAgent,
+        portal_token: portal_token || '',
+        ip, navegador: userAgent,
         acao: 'assinatura_realizada',
         data_acesso: agora,
       });
@@ -103,7 +110,8 @@ Deno.serve(async (req) => {
     try {
       await sdk.entities.HistoricoNotificacao.create({
         processo_id,
-        cliente_id: assinatura.cliente_id || '',
+        cliente_id: assinatura.cliente_id || processo.cliente_id || '',
+        empresa_id: processo.empresa_id || '',
         status_processo: 'assinatura_concluida',
         mensagem_enviada: `Assinatura do documento concluída por ${nome} (CPF: ${cpf.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2')}).`,
         modo_envio: 'assisted',

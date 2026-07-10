@@ -2,13 +2,13 @@
   "name": "PortalAcesso",
   "type": "object",
   "properties": {
-    "processo_id": {
-      "type": "string",
-      "description": "ID do processo acessado"
-    },
     "cliente_id": {
       "type": "string",
-      "description": "ID do cliente que acessou"
+      "description": "ID do cliente (chave principal no novo modelo por CPF)"
+    },
+    "processo_id": {
+      "type": "string",
+      "description": "ID do processo (opcional/contextual)"
     },
     "portal_token": {
       "type": "string",
@@ -29,7 +29,8 @@
         "download_documento",
         "upload_documento",
         "assinatura_visualizada",
-        "assinatura_realizada"
+        "assinatura_realizada",
+        "acesso_assinatura"
       ],
       "description": "Tipo de a\u00e7\u00e3o realizada no portal"
     },
@@ -40,7 +41,6 @@
     }
   },
   "required": [
-    "processo_id",
     "acao"
   ],
   "rls": {

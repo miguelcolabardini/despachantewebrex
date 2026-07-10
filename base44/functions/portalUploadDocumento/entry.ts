@@ -45,15 +45,25 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Arquivo excede o limite de 10MB.' }, { status: 400 });
     }
 
-    // Buscar o processo e validar o portal_token
+    // Buscar o processo
     const processos = await sdk.entities.Processo.filter({ id: processo_id });
     if (!processos || processos.length === 0) {
       return Response.json({ error: 'Processo não encontrado.' }, { status: 404 });
     }
     const processo = processos[0];
 
-    if (!processo.portal_token || processo.portal_token.trim() !== portal_token.trim()) {
-      return Response.json({ error: 'Token de acesso inválido para este processo.' }, { status: 403 });
+    // Validar token: cliente.portal_token (novo) OU processo.portal_token (backward compat)
+    let tokenValid = false;
+    if (processo.portal_token && processo.portal_token.trim() === portal_token.trim()) {
+      tokenValid = true;
+    } else if (processo.cliente_id) {
+      const cli = await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null);
+      if (cli && cli.portal_token && cli.portal_token.trim() === portal_token.trim()) {
+        tokenValid = true;
+      }
+    }
+    if (!tokenValid) {
+      return Response.json({ error: 'Token de acesso inválido.' }, { status: 403 });
     }
 
     // Verificar se o documento existe e pertence ao processo
@@ -95,11 +105,10 @@ Deno.serve(async (req) => {
       const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'desconhecido';
       const userAgent = req.headers.get('user-agent') || 'desconhecido';
       await sdk.entities.PortalAcesso.create({
+        cliente_id: doc.cliente_id || processo.cliente_id || '',
         processo_id,
-        cliente_id: doc.cliente_id || '',
-        portal_token: processo.portal_token || '',
-        ip,
-        navegador: userAgent,
+        portal_token: portal_token,
+        ip, navegador: userAgent,
         acao: 'upload_documento',
         data_acesso: new Date().toISOString(),
       });
@@ -109,7 +118,8 @@ Deno.serve(async (req) => {
     try {
       await sdk.entities.HistoricoNotificacao.create({
         processo_id,
-        cliente_id: doc.cliente_id || '',
+        cliente_id: doc.cliente_id || processo.cliente_id || '',
+        empresa_id: processo.empresa_id || '',
         status_processo: 'documento_enviado',
         mensagem_enviada: `Documento "${doc.nome}" enviado pelo cliente via portal.`,
         modo_envio: 'assisted',

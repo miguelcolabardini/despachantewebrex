@@ -23,7 +23,7 @@ export default function Portal() {
     e.preventDefault();
     setErro('');
     const codigoLimpo = codigo.trim();
-    if (!codigoLimpo) { setErro('Informe o código do processo.'); return; }
+    if (!codigoLimpo) { setErro('Informe o código de acesso.'); return; }
     if (!cpf.trim()) { setErro('Informe o CPF para validar o acesso.'); return; }
 
     setLoading(true);
@@ -98,10 +98,10 @@ export default function Portal() {
             Acesse de qualquer dispositivo
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3">
-            Consulte seu Processo
+            Acesse seu Portal
           </h2>
           <p className="text-slate-400 max-w-md mx-auto text-sm sm:text-base">
-            Informe o código de acesso e seu CPF fornecidos pelo seu despachante para acompanhar o andamento.
+            Informe o código de acesso e seu CPF fornecidos pelo seu despachante para acompanhar todos os seus processos.
           </p>
         </div>
 
@@ -149,7 +149,7 @@ export default function Portal() {
             ) : (
               <Search className="w-5 h-5" />
             )}
-            {loading ? 'Consultando...' : 'Consultar Processo'}
+            {loading ? 'Acessando...' : 'Acessar Portal'}
           </Button>
         </form>
 

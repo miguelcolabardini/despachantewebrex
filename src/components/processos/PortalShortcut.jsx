@@ -8,29 +8,24 @@ export default function PortalShortcut({ processo, cliente }) {
   const [loading, setLoading] = useState(false);
 
   async function enviar() {
-    if (!cliente?.telefone) {
-      toast.error('Cliente sem telefone cadastrado.');
-      return;
-    }
+    if (!cliente?.telefone) { toast.error('Cliente sem telefone cadastrado.'); return; }
+    if (!cliente?.id) { toast.error('Cliente não identificado.'); return; }
     setLoading(true);
     try {
-      let token = processo?.portal_token;
+      let token = cliente?.portal_token;
       if (!token) {
-        const res = await base44.functions.invoke('portalGerarToken', { processo_id: processo.id });
+        const res = await base44.functions.invoke('portalGerarToken', { cliente_id: cliente.id });
         if (res.data?.error) { toast.error(res.data.error); return; }
         token = res.data.portal_token;
       }
       const url = `${window.location.origin}/portal/consulta/${token}`;
       const nome = cliente?.nome || 'cliente';
-      const msg = `Olá ${nome}.\n\nVocê pode acompanhar seu processo em tempo real através do Portal do Cliente:\n\n${url}\n\nQualquer dúvida estou à disposição.`;
+      const msg = `Olá ${nome}.\n\nAcesse seu portal para acompanhar todos os seus processos em tempo real:\n\n${url}\n\nQualquer dúvida estou à disposição.`;
       const telefone = cliente.telefone.replace(/\D/g, '');
       window.open(`https://wa.me/${telefone}?text=${encodeURIComponent(msg)}`, '_blank');
       toast.success('Link gerado e aberto no WhatsApp!');
-    } catch {
-      toast.error('Erro ao gerar link do portal.');
-    } finally {
-      setLoading(false);
-    }
+    } catch { toast.error('Erro ao gerar link do portal.'); }
+    finally { setLoading(false); }
   }
 
   return (

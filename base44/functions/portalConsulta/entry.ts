@@ -7,7 +7,7 @@ Deno.serve(async (req) => {
     const { portal_token, cpf } = body || {};
 
     if (!portal_token) {
-      return Response.json({ error: 'Código de acesso (portal_token) é obrigatório.' }, { status: 400 });
+      return Response.json({ error: 'Código de acesso é obrigatório.' }, { status: 400 });
     }
     if (!cpf) {
       return Response.json({ error: 'CPF é obrigatório para validar o acesso.' }, { status: 400 });
@@ -15,105 +15,135 @@ Deno.serve(async (req) => {
 
     const sdk = base44.asServiceRole;
 
-    // Buscar processo exclusivamente por token
-    const processos = await sdk.entities.Processo.filter({ portal_token: portal_token.trim() });
+    // Resolver token: Cliente primeiro (novo fluxo), depois Processo (backward compat)
+    let cliente = null;
 
-    if (!processos || processos.length === 0) {
-      return Response.json({ error: 'Processo não encontrado. Verifique o código informado.' }, { status: 404 });
+    const clientes = await sdk.entities.Cliente.filter({ portal_token: portal_token.trim() });
+    if (clientes && clientes.length > 0) {
+      cliente = clientes[0];
     }
-
-    const processo = processos[0];
-
-    // Validar CPF obrigatoriamente contra o cliente vinculado
-    const cliente = processo.cliente_id
-      ? await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null)
-      : null;
 
     if (!cliente) {
-      return Response.json({ error: 'Não foi possível validar o titular do processo.' }, { status: 403 });
+      const processos = await sdk.entities.Processo.filter({ portal_token: portal_token.trim() });
+      if (processos && processos.length > 0) {
+        const proc = processos[0];
+        if (proc.cliente_id) {
+          cliente = await sdk.entities.Cliente.get(proc.cliente_id).catch(() => null);
+        }
+      }
     }
 
+    if (!cliente) {
+      return Response.json({ error: 'Código de acesso não encontrado. Verifique o código informado.' }, { status: 404 });
+    }
+
+    // Validar CPF
     const cpfLimpo = cpf.replace(/\D/g, '');
     const clienteCpfLimpo = (cliente.cpf_cnpj || '').replace(/\D/g, '');
     if (!clienteCpfLimpo || cpfLimpo !== clienteCpfLimpo) {
-      return Response.json({ error: 'CPF não confere com o titular do processo.' }, { status: 403 });
+      return Response.json({ error: 'CPF não confere com o titular do cadastro.' }, { status: 403 });
     }
 
-    // Buscar dados relacionados
-    const [veiculo, tipoServico, cobrancas, documentosEntidade, notificacoes, users, assinaturas] = await Promise.all([
-      processo.veiculo_id ? sdk.entities.Veiculo.get(processo.veiculo_id).catch(() => null) : null,
-      processo.tipo_servico_id ? sdk.entities.TipoServico.get(processo.tipo_servico_id).catch(() => null) : null,
-      sdk.entities.Cobranca.filter({ processo_id: processo.id }).catch(() => []),
-      sdk.entities.Documento.filter({ processo_id: processo.id }).catch(() => []),
-      sdk.entities.HistoricoNotificacao.filter({ processo_id: processo.id }, '-data_envio', 5).catch(() => []),
-      sdk.entities.User.list().catch(() => []),
-      sdk.entities.AssinaturaDocumento.filter({ processo_id: processo.id }).catch(() => []),
-    ]);
+    // Buscar todos os processos do cliente
+    const todosProcessos = await sdk.entities.Processo.filter({ cliente_id: cliente.id }, '-created_date', 100).catch(() => []);
 
-    const responsavel = processo.responsavel_id
-      ? users?.find(u => u.id === processo.responsavel_id) || null
-      : null;
+    // Buscar responsáveis de uma vez
+    const responsavelIds = [...new Set((todosProcessos || []).map(p => p.responsavel_id).filter(Boolean))];
+    const users = responsavelIds.length > 0
+      ? await sdk.entities.User.list().catch(() => [])
+      : [];
+
+    // Para cada processo, buscar dados relacionados em paralelo
+    const processosCompletos = await Promise.all((todosProcessos || []).map(async (p) => {
+      const [veiculo, tipoServico, cobrancas, documentosEntidade, assinaturas] = await Promise.all([
+        p.veiculo_id ? sdk.entities.Veiculo.get(p.veiculo_id).catch(() => null) : null,
+        p.tipo_servico_id ? sdk.entities.TipoServico.get(p.tipo_servico_id).catch(() => null) : null,
+        sdk.entities.Cobranca.filter({ processo_id: p.id }).catch(() => []),
+        sdk.entities.Documento.filter({ processo_id: p.id }).catch(() => []),
+        sdk.entities.AssinaturaDocumento.filter({ processo_id: p.id }).catch(() => []),
+      ]);
+
+      const docsChecklist = (p.documentos || []).map(doc => {
+        const entidadeDoc = documentosEntidade.find(de => de.nome === doc.nome);
+        return {
+          id: entidadeDoc?.id || null,
+          nome: doc.nome,
+          recebido: doc.recebido || false,
+          status: entidadeDoc?.status || (doc.recebido ? 'aprovado' : 'pendente'),
+          motivo_rejeicao: entidadeDoc?.motivo_rejeicao || '',
+          file_url: entidadeDoc?.file_url || '',
+          obrigatorio: entidadeDoc?.obrigatorio !== false,
+          tipo: entidadeDoc?.tipo || 'outro',
+        };
+      });
+
+      documentosEntidade.forEach(de => {
+        const exists = docsChecklist.find(dc => dc.nome === de.nome);
+        if (!exists) {
+          docsChecklist.push({
+            id: de.id, nome: de.nome,
+            recebido: de.status === 'aprovado' || de.status === 'enviado',
+            status: de.status || 'pendente',
+            motivo_rejeicao: de.motivo_rejeicao || '',
+            file_url: de.file_url || '',
+            obrigatorio: de.obrigatorio !== false,
+            tipo: de.tipo || 'outro',
+          });
+        }
+      });
+
+      const assinaturasMapped = (assinaturas || []).map(a => {
+        const doc = documentosEntidade.find(d => d.id === a.documento_id);
+        return {
+          id: a.id,
+          documento_id: a.documento_id,
+          documento_nome: doc?.nome || 'Documento',
+          file_url: doc?.file_url || '',
+          status: a.status,
+          assinado_em: a.assinado_em,
+          solicitado_em: a.created_date,
+        };
+      });
+
+      const resp = p.responsavel_id ? users.find(u => u.id === p.responsavel_id) : null;
+
+      return {
+        id: p.id,
+        numero: p.numero || p.id.slice(-6).toUpperCase(),
+        status: p.status,
+        prazo_estimado: p.prazo_estimado || '',
+        valor_cobrado: p.valor_cobrado || 0,
+        observacoes: p.observacoes || '',
+        created_date: p.created_date,
+        updated_date: p.updated_date,
+        documentos: docsChecklist,
+        cobrancas: (cobrancas || []).map(c => ({
+          id: c.id, descricao: c.descricao, valor: c.valor,
+          vencimento: c.vencimento, status: c.status, data_pagamento: c.data_pagamento,
+        })),
+        assinaturas: assinaturasMapped,
+        veiculo,
+        tipo_servico: tipoServico ? { nome: tipoServico.nome, categoria: tipoServico.categoria } : null,
+        responsavel: resp ? { full_name: resp.full_name } : null,
+      };
+    }));
+
+    // Notificações do cliente
+    const notificacoes = await sdk.entities.HistoricoNotificacao.filter({ cliente_id: cliente.id }, '-data_envio', 20).catch(() => []);
 
     // Empresa
     const empresa = await sdk.entities.ConfiguracaoEmpresa.list().catch(() => []);
     const empresaData = empresa?.length > 0 ? empresa[0] : null;
 
-    // Mesclar documentos do processo com a entidade Documento
-    const docsChecklist = (processo.documentos || []).map(doc => {
-      const entidadeDoc = documentosEntidade.find(de => de.nome === doc.nome);
-      return {
-        id: entidadeDoc?.id || null,
-        nome: doc.nome,
-        recebido: doc.recebido || false,
-        status: entidadeDoc?.status || (doc.recebido ? 'aprovado' : 'pendente'),
-        motivo_rejeicao: entidadeDoc?.motivo_rejeicao || '',
-        file_url: entidadeDoc?.file_url || '',
-        obrigatorio: entidadeDoc?.obrigatorio !== false,
-        tipo: entidadeDoc?.tipo || 'outro',
-      };
-    });
-
-    // Adicionar documentos da entidade que não estão no checklist
-    documentosEntidade.forEach(de => {
-      const exists = docsChecklist.find(dc => dc.nome === de.nome);
-      if (!exists) {
-        docsChecklist.push({
-          id: de.id,
-          nome: de.nome,
-          recebido: de.status === 'aprovado' || de.status === 'enviado',
-          status: de.status || 'pendente',
-          motivo_rejeicao: de.motivo_rejeicao || '',
-          file_url: de.file_url || '',
-          obrigatorio: de.obrigatorio !== false,
-          tipo: de.tipo || 'outro',
-        });
-      }
-    });
-
-    // Mapear assinaturas com nome do documento
-    const assinaturasMapped = (assinaturas || []).map(a => {
-      const doc = documentosEntidade.find(d => d.id === a.documento_id);
-      return {
-        id: a.id,
-        documento_id: a.documento_id,
-        documento_nome: doc?.nome || 'Documento',
-        status: a.status,
-        assinado_em: a.assinado_em,
-        motivo_rejeicao: a.motivo_rejeicao,
-        solicitado_em: a.created_date,
-      };
-    });
-
-    // Registrar acesso no log
+    // Registrar acesso
     const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'desconhecido';
     const userAgent = req.headers.get('user-agent') || 'desconhecido';
     try {
       await sdk.entities.PortalAcesso.create({
-        processo_id: processo.id,
-        cliente_id: processo.cliente_id || '',
-        portal_token: processo.portal_token || portal_token || '',
-        ip,
-        navegador: userAgent,
+        cliente_id: cliente.id,
+        processo_id: '',
+        portal_token: portal_token,
+        ip, navegador: userAgent,
         acao: 'visualizacao_portal',
         data_acesso: new Date().toISOString(),
       });
@@ -121,33 +151,14 @@ Deno.serve(async (req) => {
 
     return Response.json({
       sucesso: true,
-      processo: {
-        ...processo,
-        created_by_id: undefined,
-        portal_token: undefined,
-        documentos: docsChecklist,
-      },
-      cliente: cliente ? {
-        nome: cliente.nome,
-      } : null,
-      veiculo,
-      tipoServico: tipoServico ? { nome: tipoServico.nome, categoria: tipoServico.categoria } : null,
-      cobrancas: (cobrancas || []).map(c => ({
-        id: c.id,
-        descricao: c.descricao,
-        valor: c.valor,
-        vencimento: c.vencimento,
-        status: c.status,
-        data_pagamento: c.data_pagamento,
-      })),
+      cliente: { nome: cliente.nome },
+      processos: processosCompletos,
       notificacoes: (notificacoes || []).map(n => ({
         data_envio: n.data_envio,
         mensagem_enviada: n.mensagem_enviada,
         modo_envio: n.modo_envio,
         status_processo: n.status_processo,
       })),
-      assinaturas: assinaturasMapped,
-      responsavel: responsavel ? { full_name: responsavel.full_name } : null,
       empresa: empresaData ? {
         nome_empresa: empresaData.nome_empresa,
         logo_url: empresaData.logo_url,
@@ -159,6 +170,6 @@ Deno.serve(async (req) => {
       } : null,
     });
   } catch (error) {
-    return Response.json({ error: 'Erro interno ao consultar processo: ' + (error.message || 'erro desconhecido') }, { status: 500 });
+    return Response.json({ error: 'Erro interno: ' + (error.message || 'erro desconhecido') }, { status: 500 });
   }
 });

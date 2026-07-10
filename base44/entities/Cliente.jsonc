@@ -30,6 +30,10 @@
     "ativo": {
       "type": "boolean",
       "default": true
+    },
+    "portal_token": {
+      "type": "string",
+      "description": "Token \u00fanico de acesso ao Portal do Cliente (vinculado ao CPF)"
     }
   },
   "required": [

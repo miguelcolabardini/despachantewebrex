@@ -14,7 +14,7 @@ import {
   ArrowLeft, CheckSquare, Square, Clock, User,
   Car, FileText, CreditCard, ChevronRight, Sparkles,
   CheckCircle, XCircle, AlertTriangle, Upload,
-  Paperclip, FolderOpen, PenLine, Globe
+  Paperclip, FolderOpen, PenLine, Globe, Copy
 } from 'lucide-react';
 import PortalActions from '@/components/processos/PortalActions';
 import { gerarResumoProcesso } from '@/utils/aiHelpers';
@@ -165,6 +165,21 @@ export default function ProcessoDetalhe() {
       empresa_id: resolveEmpresaId(user),
       status: 'pendente',
     });
+  }
+
+  async function copiarLinkAssinatura(assinaturaId) {
+    try {
+      let token = cliente?.portal_token;
+      if (!token && cliente?.id) {
+        const res = await base44.functions.invoke('portalGerarToken', { cliente_id: cliente.id });
+        if (res.data?.error) { toast.error(res.data.error); return; }
+        token = res.data.portal_token;
+      }
+      if (!token) { toast.error('Não foi possível gerar o link.'); return; }
+      const url = `${window.location.origin}/portal/assinatura/${token}?doc=${assinaturaId}`;
+      await navigator.clipboard.writeText(url);
+      toast.success('Link de assinatura restrita copiado!');
+    } catch { toast.error('Erro ao copiar link.'); }
   }
 
   const docsEntidade = documentosEntidade || [];
@@ -606,6 +621,14 @@ export default function ProcessoDetalhe() {
                       )}
                       {a.status === 'assinado' && a.nome_assinante && (
                         <p className="text-[10px] opacity-60">{a.nome_assinante}</p>
+                      )}
+                      {a.status === 'pendente' && (
+                        <button
+                          onClick={() => copiarLinkAssinatura(a.id)}
+                          className="flex items-center gap-1 mt-1 text-[10px] text-purple-600 hover:text-purple-700 font-medium"
+                        >
+                          <Copy className="w-2.5 h-2.5" /> Copiar link de assinatura
+                        </button>
                       )}
                     </div>
                   );

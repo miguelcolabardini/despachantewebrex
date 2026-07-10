@@ -33,6 +33,7 @@ import Sobre from '@/pages/Sobre';
 import Contato from '@/pages/Contato';
 import Portal from '@/pages/Portal';
 import PortalConsulta from '@/pages/PortalConsulta';
+import PortalAssinatura from '@/pages/PortalAssinatura';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -63,6 +64,7 @@ const AuthenticatedApp = () => {
       {/* Portal do Cliente — público */}
       <Route path="/portal" element={<Portal />} />
       <Route path="/portal/consulta/:codigo" element={<PortalConsulta />} />
+      <Route path="/portal/assinatura/:token" element={<PortalAssinatura />} />
 
       {/* Sistema principal em /app */}
       <Route path="/app" element={<AppLayout />}>
