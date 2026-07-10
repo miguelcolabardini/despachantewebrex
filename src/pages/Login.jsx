@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
+import { LogIn, Mail, Lock, Loader2, AlertCircle } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { useAuth } from "@/lib/AuthContext";
@@ -17,7 +17,9 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Se já está autenticado, redireciona direto para o dashboard
+  const urlParams = new URLSearchParams(window.location.search);
+  const betaError = urlParams.get('error') === 'beta_unauthorized';
+
   useEffect(() => {
     if (!isLoadingAuth && isAuthenticated) {
       navigate("/app", { replace: true });
@@ -57,6 +59,13 @@ export default function Login() {
         </p>
       }
     >
+      {betaError && (
+        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <span>Sua conta ainda não foi autorizada para participar da fase Beta.</span>
+        </div>
+      )}
+
       <Button
         variant="outline"
         className="w-full h-12 text-sm font-medium mb-6"

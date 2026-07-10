@@ -1,27 +1,35 @@
 /**
- * CONFIGURAÇÃO DA FASE BETA
- * 
- * Centraliza flags de funcionalidades desativadas durante a fase Beta.
- * Para reativar no futuro, basta alterar os valores para true.
- * 
- * Nenhuma funcionalidade foi removida — apenas desativada.
+ * CONFIGURAÇÃO DA FASE BETA — MASTER SWITCH
+ *
+ * betaMode = true  → Bloqueia cadastro público, oculta planos/Stripe/checkout/upgrade.
+ *                    Apenas convites Beta criados pelo admin do SaaS permitem acesso.
+ *
+ * betaMode = false → Reativa TODA a arquitetura comercial automaticamente:
+ *                    cadastro público, planos, Stripe, checkout, upgrade de plano.
+ *                    Nenhuma reescrita de código necessária.
+ *
+ * Os flags individuais abaixo controlam recursos específicos quando betaMode = false.
+ * Durante Beta (betaMode = true), todos são ignorados e tratados como desativados.
  */
 export const BETA_CONFIG = {
-  // Fase Beta ativa
-  betaPhase: true,
+  // ═══ MASTER SWITCH ═══
+  betaMode: true,
 
-  // Cadastro público desativado — apenas o dono do SaaS cria usuários (via convite)
-  publicRegistrationEnabled: false,
+  // ═══ Flags individuais (ativos apenas quando betaMode = false) ═══
+  publicRegistrationEnabled: true,
+  plansVisibleOnLanding: true,
+  billingEnabled: true,
+  plansNavVisible: true,
+  planUpgradeEnabled: true,
 
-  // Planos e preços ocultos na landing page
-  plansVisibleOnLanding: false,
-
-  // Cobrança/Stripe desativado (arquitetura mantida intacta)
-  billingEnabled: false,
-
-  // Link "Planos" oculto na navbar (seção de preços está oculta)
-  plansNavVisible: false,
-
-  // Mensagem exibida no lugar de CTAs de registro
+  // ═══ Mensagens ═══
   betaNotice: 'Acesso restrito — fase Beta com convite',
+  betaUnauthorizedMessage: 'Sua conta ainda não foi autorizada para participar da fase Beta.',
 };
+
+// ═══ Helpers ═══
+export const isBetaActive = () => BETA_CONFIG.betaMode === true;
+export const isPublicRegistrationEnabled = () => !BETA_CONFIG.betaMode && BETA_CONFIG.publicRegistrationEnabled;
+export const isBillingEnabled = () => !BETA_CONFIG.betaMode && BETA_CONFIG.billingEnabled;
+export const arePlansVisible = () => !BETA_CONFIG.betaMode && BETA_CONFIG.plansVisibleOnLanding;
+export const isPlanUpgradeEnabled = () => !BETA_CONFIG.betaMode && BETA_CONFIG.planUpgradeEnabled;

@@ -1,0 +1,96 @@
+{
+  "name": "ConviteBeta",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "E-mail do convidado"
+    },
+    "token": {
+      "type": "string",
+      "description": "Token \u00fanico do convite"
+    },
+    "nome_empresa": {
+      "type": "string",
+      "description": "Nome da empresa piloto"
+    },
+    "plano": {
+      "type": "string",
+      "enum": [
+        "start",
+        "pro",
+        "premium"
+      ],
+      "default": "start"
+    },
+    "perfil": {
+      "type": "string",
+      "enum": [
+        "administrador",
+        "financeiro",
+        "atendimento",
+        "operacional",
+        "funcionario"
+      ],
+      "default": "administrador"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "aceito",
+        "cancelado",
+        "expirado"
+      ],
+      "default": "pendente"
+    },
+    "validade": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data de expira\u00e7\u00e3o do convite"
+    },
+    "criado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aceito_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "usuario_id": {
+      "type": "string",
+      "description": "ID do usu\u00e1rio que aceitou o convite"
+    },
+    "criado_por": {
+      "type": "string",
+      "description": "ID do admin que criou o convite"
+    }
+  },
+  "required": [
+    "email",
+    "token"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    }
+  }
+}

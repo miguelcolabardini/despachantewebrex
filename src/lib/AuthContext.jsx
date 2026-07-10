@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
+import { BETA_CONFIG } from '@/lib/beta-config';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
 
 const AuthContext = createContext();
@@ -104,6 +105,30 @@ export const AuthProvider = ({ children }) => {
           }
         } catch (_e) {
           // Silent fail — user logs in normally without convite
+        }
+      }
+
+      // Beta authorization check — bloqueia usuários não convidados
+      if (BETA_CONFIG.betaMode) {
+        try {
+          const betaCheck = await base44.functions.invoke('gerenciarConviteBeta', { action: 'validar_usuario' });
+          if (betaCheck.data?.autorizado) {
+            if (betaCheck.data?.processado) {
+              currentUser = await base44.auth.me();
+            }
+          } else {
+            await base44.auth.logout();
+            setAuthError({
+              type: 'beta_not_authorized',
+              message: 'Sua conta ainda não foi autorizada para participar da fase Beta.'
+            });
+            setIsLoadingAuth(false);
+            setIsAuthenticated(false);
+            setAuthChecked(true);
+            return;
+          }
+        } catch (_e) {
+          // Se a função falhar, permite usuários já existentes (backward compat)
         }
       }
 

@@ -45,6 +45,8 @@ import ResetPassword from '@/pages/ResetPassword';
 import Portal from '@/pages/Portal';
 import PortalConsulta from '@/pages/PortalConsulta';
 import PortalAssinatura from '@/pages/PortalAssinatura';
+import AceitarConvite from '@/pages/AceitarConvite';
+import PlatformConvites from '@/pages/platform/PlatformConvites';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -63,6 +65,7 @@ const AuthenticatedApp = () => {
   if (authError) {
     if (authError.type === 'user_not_registered') return <UserNotRegisteredError />;
     if (authError.type === 'auth_required') { navigateToLogin(); return null; }
+    if (authError.type === 'beta_not_authorized') { window.location.href = '/login?error=beta_unauthorized'; return null; }
   }
 
   return (
@@ -85,6 +88,9 @@ const AuthenticatedApp = () => {
       <Route path="/portal/consulta/:codigo" element={<PortalConsulta />} />
       <Route path="/portal/assinatura/:token" element={<PortalAssinatura />} />
 
+      {/* Aceitar Convite Beta — público */}
+      <Route path="/convite/:token" element={<AceitarConvite />} />
+
       {/* Platform Admin — shell separado para o dono da plataforma */}
       <Route path="/platform" element={<PlatformAdminLayout />}>
         <Route index element={<PlatformOverview />} />
@@ -92,6 +98,7 @@ const AuthenticatedApp = () => {
         <Route path="empresas/:empresaId" element={<PlatformEmpresaDetalhe />} />
         <Route path="creditos" element={<PlatformCreditos />} />
         <Route path="planos" element={<PlatformPlanos />} />
+        <Route path="convites" element={<PlatformConvites />} />
         <Route path="conta" element={<PlatformConta />} />
       </Route>
 

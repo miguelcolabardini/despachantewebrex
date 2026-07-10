@@ -19,30 +19,21 @@ import { ptBR } from 'date-fns/locale';
 export default function Dashboard() {
   const { user } = useAuth();
 
-  const { data: processos = [] } = useQuery({
-    queryKey: ['processos'],
-    queryFn: () => base44.entities.Processo.list('-created_date', 500),
-  });
-  const { data: clientes = [] } = useQuery({
-    queryKey: ['clientes'],
-    queryFn: () => base44.entities.Cliente.list(),
-  });
-  const { data: cobrancas = [] } = useQuery({
-    queryKey: ['cobrancas'],
-    queryFn: () => base44.entities.Cobranca.list('-created_date', 500),
-  });
-  const { data: documentos = [] } = useQuery({
-    queryKey: ['documentos_dash'],
-    queryFn: () => base44.entities.Documento.list('-created_date', 500),
-  });
-  const { data: assinaturasDash = [] } = useQuery({
-    queryKey: ['assinaturas_dash'],
-    queryFn: () => base44.entities.AssinaturaDocumento.list('-created_date', 500),
-  });
-  const { data: tiposServico = [] } = useQuery({
-    queryKey: ['tipos_servico_dash'],
-    queryFn: () => base44.entities.TipoServico.list(),
-  });
+  const processosQ = useQuery({ queryKey: ['processos'], queryFn: () => base44.entities.Processo.list('-created_date', 500) });
+  const clientesQ = useQuery({ queryKey: ['clientes'], queryFn: () => base44.entities.Cliente.list() });
+  const cobrancasQ = useQuery({ queryKey: ['cobrancas'], queryFn: () => base44.entities.Cobranca.list('-created_date', 500) });
+  const documentosQ = useQuery({ queryKey: ['documentos_dash'], queryFn: () => base44.entities.Documento.list('-created_date', 500) });
+  const assinaturasQ = useQuery({ queryKey: ['assinaturas_dash'], queryFn: () => base44.entities.AssinaturaDocumento.list('-created_date', 500) });
+  const tiposQ = useQuery({ queryKey: ['tipos_servico_dash'], queryFn: () => base44.entities.TipoServico.list() });
+
+  const processos = processosQ.data || [];
+  const clientes = clientesQ.data || [];
+  const cobrancas = cobrancasQ.data || [];
+  const documentos = documentosQ.data || [];
+  const assinaturasDash = assinaturasQ.data || [];
+  const tiposServico = tiposQ.data || [];
+
+  const dadosCarregando = processosQ.isLoading || clientesQ.isLoading || cobrancasQ.isLoading || documentosQ.isLoading || assinaturasQ.isLoading || tiposQ.isLoading;
 
   const hoje = new Date();
   const inicioMes = startOfMonth(hoje);
@@ -85,6 +76,17 @@ export default function Dashboard() {
 
   function getClienteNome(id) {
     return clientes.find(c => c.id === id)?.nome || '—';
+  }
+
+  if (dadosCarregando) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+          <p className="text-sm text-muted-foreground">Carregando dados...</p>
+        </div>
+      </div>
+    );
   }
 
   return (

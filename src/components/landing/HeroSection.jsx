@@ -79,7 +79,7 @@ export default function HeroSection() {
               className="border-white/20 text-white hover:bg-white/8 h-12 px-8 rounded-none text-sm tracking-widest uppercase font-semibold"
               onClick={() => document.getElementById('como-funciona')?.scrollIntoView({ behavior: 'smooth' })}
             >
-              Ver Demonstração <ChevronRight className="h-4 w-4" />
+              Solicitar Demonstração <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
 

@@ -36,6 +36,10 @@ export default function PlatformOverview() {
     queryKey: ['convites_platform'],
     queryFn: () => base44.entities.ConviteEquipe.list('-created_date', 100),
   });
+  const { data: convitesBeta = [] } = useQuery({
+    queryKey: ['convites_beta_platform'],
+    queryFn: () => base44.entities.ConviteBeta.list('-created_date', 200),
+  });
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -93,7 +97,7 @@ export default function PlatformOverview() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <PlatformKpiCard icon={Building2} label="Empresas ativas" value={planos.filter(p => p.ativo).length} sub={`${planos.length} total`} color="bg-emerald-500/10 text-emerald-400" />
+        <PlatformKpiCard icon={Building2} label="Participantes Beta" value={convitesBeta.filter(c => c.status === 'aceito').length} sub={`${convitesBeta.filter(c => c.status === 'pendente').length} pendentes`} color="bg-emerald-500/10 text-emerald-400" />
         <PlatformKpiCard icon={FileText} label="Processos totais" value={processos.length} sub={`${processos.filter(p => p.status !== 'cancelado' && p.status !== 'finalizado').length} ativos`} color="bg-blue-500/10 text-blue-400" />
         <PlatformKpiCard icon={Brain} label="Chamadas de IA" value={usoIA.length} sub={`${totalCacheHits} cache hits`} color="bg-purple-500/10 text-purple-400" />
         <PlatformKpiCard icon={Zap} label="Créditos consumidos" value={totalCreditos} sub={`-${economiaCreditos} poupados`} color="bg-orange-500/10 text-orange-400" />
