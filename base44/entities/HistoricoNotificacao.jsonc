@@ -12,6 +12,18 @@
     "cliente_id": {
       "type": "string"
     },
+    "gatilho": {
+      "type": "string",
+      "description": "Tipo de gatilho que originou a notifica\u00e7\u00e3o (boas_vindas, status_em_andamento, cobranca_criada, etc.)"
+    },
+    "referencia_id": {
+      "type": "string",
+      "description": "ID da entidade que disparou a notifica\u00e7\u00e3o (processo_id, cobranca_id, documento_id, etc.) \u2014 usado para deduplica\u00e7\u00e3o"
+    },
+    "modelo_id": {
+      "type": "string",
+      "description": "ID do ModeloMensagem utilizado"
+    },
     "status_processo": {
       "type": "string"
     },
@@ -59,6 +71,9 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
+          "data.empresa_id": "{{user.empresa_id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         }
       ]
@@ -72,6 +87,9 @@
         },
         {
           "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -89,6 +107,9 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
+          "data.empresa_id": "{{user.empresa_id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         }
       ]
@@ -102,6 +123,9 @@
         },
         {
           "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
         },
         {
           "created_by_id": "{{user.id}}"
