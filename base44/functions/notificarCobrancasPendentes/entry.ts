@@ -10,6 +10,15 @@ Deno.serve(async (req) => {
     }
     const sdk = base44.asServiceRole;
 
+    // Restringir processamento ao empresa_id do administrador que chamou
+    const empresaId = user.empresa_id || user.id;
+    const tenantFilter = {
+      $or: [
+        { empresa_id: empresaId },
+        { created_by_id: empresaId },
+      ],
+    };
+
     // Buscar administradores
     const users = await sdk.entities.User.list();
     const admins = users.filter(u => (u.role === 'admin' || u.role === 'super_admin') && u.email);
@@ -18,10 +27,10 @@ Deno.serve(async (req) => {
       return Response.json({ message: 'Nenhum administrador com e-mail encontrado.' });
     }
 
-    // Buscar cobranças e clientes
+    // Buscar cobranças e clientes — filtrado pelo tenant do chamador
     const [cobrancas, clientes] = await Promise.all([
-      sdk.entities.Cobranca.list('-created_date', 1000).catch(() => []),
-      sdk.entities.Cliente.list().catch(() => []),
+      sdk.entities.Cobranca.filter(tenantFilter, '-created_date', 1000).catch(() => []),
+      sdk.entities.Cliente.filter(tenantFilter).catch(() => []),
     ]);
 
     const clienteMap = Object.fromEntries((clientes || []).map(c => [c.id, c.nome]));

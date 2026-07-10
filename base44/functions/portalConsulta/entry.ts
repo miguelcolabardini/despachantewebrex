@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     // Buscar responsáveis de uma vez
     const responsavelIds = [...new Set((todosProcessos || []).map(p => p.responsavel_id).filter(Boolean))];
     const users = responsavelIds.length > 0
-      ? await sdk.entities.User.list().catch(() => [])
+      ? await sdk.entities.User.filter({ id: { $in: responsavelIds } }).catch(() => [])
       : [];
 
     // Para cada processo, buscar dados relacionados em paralelo
@@ -131,8 +131,11 @@ Deno.serve(async (req) => {
     // Notificações do cliente
     const notificacoes = await sdk.entities.HistoricoNotificacao.filter({ cliente_id: cliente.id }, '-data_envio', 20).catch(() => []);
 
-    // Empresa
-    const empresa = await sdk.entities.ConfiguracaoEmpresa.list().catch(() => []);
+    // Empresa — filtra pelo empresa_id do cliente/processo para evitar vazamento entre inquilinos
+    const empresaId = cliente.empresa_id || (todosProcessos[0]?.empresa_id || '');
+    const empresa = empresaId
+      ? await sdk.entities.ConfiguracaoEmpresa.filter({ created_by_id: empresaId }).catch(() => [])
+      : [];
     const empresaData = empresa?.length > 0 ? empresa[0] : null;
 
     // Registrar acesso

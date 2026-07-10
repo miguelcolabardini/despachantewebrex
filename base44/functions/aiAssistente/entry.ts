@@ -39,20 +39,22 @@ Deno.serve(async (req) => {
       }
     }
 
-    const [processos, clientes, cobrancas, documentos, notificacoes, assinaturas, acessosPortal, tiposServico] = await Promise.all([
+    const [processos, clientes, cobrancas, documentos, notificacoes, assinaturas, tiposServico] = await Promise.all([
       sdk.entities.Processo.filter(tenantFilter, '-created_date', 500).catch(() => []),
       sdk.entities.Cliente.filter(tenantFilter).catch(() => []),
       sdk.entities.Cobranca.filter(tenantFilter, '-created_date', 500).catch(() => []),
       sdk.entities.Documento.filter(tenantFilter, '-created_date', 500).catch(() => []),
       sdk.entities.HistoricoNotificacao.filter(tenantFilter, '-created_date', 500).catch(() => []),
       sdk.entities.AssinaturaDocumento.filter(tenantFilter, '-created_date', 500).catch(() => []),
-      sdk.entities.PortalAcesso.filter({}, '-created_date', 500).catch(() => []),
       sdk.entities.TipoServico.list().catch(() => []),
     ]);
 
-    // Filtrar acessos do portal apenas para processos desta empresa
+    // Filtrar acessos do portal apenas para processos desta empresa (previne vazamento entre inquilinos)
     const processoIds = new Set((processos || []).map(p => p.id));
-    const acessosFiltrados = (acessosPortal || []).filter(a => processoIds.has(a.processo_id));
+    const acessosPortal = processoIds.size > 0
+      ? await sdk.entities.PortalAcesso.filter({ processo_id: { $in: [...processoIds] } }, '-created_date', 500).catch(() => [])
+      : [];
+    const acessosFiltrados = acessosPortal || [];
 
     const hoje = new Date();
     const hojeStr = hoje.toISOString().slice(0, 10);
