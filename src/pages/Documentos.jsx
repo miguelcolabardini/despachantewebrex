@@ -52,7 +52,7 @@ export default function Documentos() {
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true });
-  const [arquivo, setArquivo] = useState(null);
+  const [arquivos, setArquivos] = useState([]);
   const [motivoRejeicao, setMotivoRejeicao] = useState('');
   const [docRejeitando, setDocRejeitando] = useState(null);
   const [expandedClientes, setExpandedClientes] = useState(new Set());
@@ -158,24 +158,31 @@ export default function Documentos() {
   }
 
   async function handleUpload() {
-    if (!arquivo || !form.nome) return;
+    if (arquivos.length === 0 || !form.nome) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: arquivo });
-      await base44.entities.Documento.create({
-        ...form,
-        file_url,
-        empresa_id: resolveEmpresaId(user),
-        tamanho_kb: Math.round(arquivo.size / 1024),
-        status: form.status || 'pendente',
-      });
+      let successCount = 0;
+      for (let i = 0; i < arquivos.length; i++) {
+        const file = arquivos[i];
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        const docName = arquivos.length > 1 ? `${form.nome} (${i + 1})` : form.nome;
+        await base44.entities.Documento.create({
+          ...form,
+          nome: docName,
+          file_url,
+          empresa_id: resolveEmpresaId(user),
+          tamanho_kb: Math.round(file.size / 1024),
+          status: form.status || 'pendente',
+        });
+        successCount++;
+      }
       qc.invalidateQueries(['documentos']);
       setOpen(false);
       setForm({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true });
-      setArquivo(null);
-      toast.success('Documento enviado com sucesso!');
+      setArquivos([]);
+      toast.success(successCount > 1 ? `${successCount} documentos enviados!` : 'Documento enviado com sucesso!');
     } catch {
-      toast.error('Erro ao enviar documento.');
+      toast.error('Erro ao enviar documento(s).');
     } finally {
       setUploading(false);
     }
@@ -404,25 +411,32 @@ export default function Documentos() {
               </Select>
             </div>
             <div>
-              <Label>Arquivo *</Label>
+              <Label>Arquivo(s) *</Label>
               <div
                 className="mt-1 border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary transition-colors"
                 onClick={() => document.getElementById('file-upload').click()}
               >
                 <Upload className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
-                {arquivo ? (
-                  <p className="text-sm font-medium text-foreground">{arquivo.name}</p>
+                {arquivos.length > 0 ? (
+                  <div className="space-y-1">
+                    {arquivos.map((f, i) => (
+                      <p key={i} className="text-sm font-medium text-foreground truncate">{f.name} <span className="text-muted-foreground">({Math.round(f.size / 1024)} KB)</span></p>
+                    ))}
+                  </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">Clique para selecionar o arquivo</p>
+                  <p className="text-sm text-muted-foreground">Clique para selecionar um ou mais arquivos</p>
                 )}
-                <input id="file-upload" type="file" className="hidden" onChange={e => setArquivo(e.target.files[0])} />
+                <input id="file-upload" type="file" multiple className="hidden" onChange={e => setArquivos(Array.from(e.target.files))} />
               </div>
+              {arquivos.length > 1 && (
+                <p className="text-xs text-muted-foreground mt-1">{arquivos.length} arquivos selecionados — cada um será enviado como um documento separado.</p>
+              )}
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={handleUpload} disabled={!form.nome || !arquivo || uploading}>
-              {uploading ? 'Enviando...' : 'Enviar'}
+            <Button onClick={handleUpload} disabled={!form.nome || arquivos.length === 0 || uploading}>
+              {uploading ? 'Enviando...' : arquivos.length > 1 ? `Enviar ${arquivos.length} documentos` : 'Enviar'}
             </Button>
           </DialogFooter>
         </DialogContent>

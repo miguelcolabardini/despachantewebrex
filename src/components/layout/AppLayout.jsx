@@ -4,6 +4,7 @@ import { Menu, Zap } from 'lucide-react';
 import Sidebar from './Sidebar';
 import ProfileGuard from '@/components/ProfileGuard';
 import AssistenteIA from '@/components/AssistenteIA';
+import PushNotifications from '@/components/PushNotifications';
 import { useAuth } from '@/lib/AuthContext';
 import { isPlatformOwner } from '@/components/AdminGuard';
 
@@ -65,6 +66,7 @@ export default function AppLayout() {
       </div>
 
       <AssistenteIA />
+      <PushNotifications />
     </div>
   );
 }
