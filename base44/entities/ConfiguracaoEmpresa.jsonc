@@ -27,8 +27,10 @@
   },
   "required": [],
   "rls": {
-    "create": {},
-    "read": {},
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": null,
     "update": {
       "user_condition": {
         "role": "admin"

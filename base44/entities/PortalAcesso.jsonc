@@ -44,7 +44,7 @@
     "acao"
   ],
   "rls": {
-    "create": {},
+    "create": null,
     "read": {
       "user_condition": {
         "role": "admin"
