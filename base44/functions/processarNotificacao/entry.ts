@@ -65,9 +65,9 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
 
-    let user = null;
-    try { user = await base44.auth.me(); } catch (e) { /* scheduled invocation — no user */ }
-    const sdk = user ? base44 : base44.asServiceRole;
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
+    const sdk = base44.asServiceRole;
 
     const payload = await req.json();
     const triggerType = determineTrigger(payload);
