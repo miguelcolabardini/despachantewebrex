@@ -1,13 +1,15 @@
 import { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, FileText, Brain, Zap, AlertTriangle, TrendingUp, RefreshCw, Crown, CheckCircle2, XCircle, Activity, Sparkles, UserPlus, Clock } from 'lucide-react';
-import { PLANOS_INFO, TIPOS_IA, safeFormat, aggregateUsageByCompany, buildDailySeries, buildCumulativeSeries } from '@/utils/platformData';
+import { Building2, FileText, Brain, Zap, AlertTriangle, TrendingUp, RefreshCw, Crown, CheckCircle2, XCircle, Activity, Sparkles, UserPlus, Clock, Heart, DollarSign, Users } from 'lucide-react';
+import { PLANOS_INFO, TIPOS_IA, safeFormat, aggregateUsageByCompany, buildDailySeries, buildCumulativeSeries, calculateHealthScore, getEngagementStats, getRevenueProjection, getChurnRiskCompanies } from '@/utils/platformData';
 import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
 import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
 import CreditEvolutionChart from '@/components/platform/CreditEvolutionChart';
 import PlanDistributionChart from '@/components/platform/PlanDistributionChart';
 import CompanyGrowthChart from '@/components/platform/CompanyGrowthChart';
+import HealthScoreCard from '@/components/platform/HealthScoreCard';
+import ChurnRiskCard from '@/components/platform/ChurnRiskCard';
 
 export default function PlatformOverview() {
   const [refreshing, setRefreshing] = useState(false);
@@ -69,6 +71,21 @@ export default function PlatformOverview() {
     return dist;
   }, [planos]);
 
+  const engagement = useMemo(() => getEngagementStats(planos, usoIA, processos), [planos, usoIA, processos]);
+  const revenue = useMemo(() => getRevenueProjection(planos), [planos]);
+  const churnRisk = useMemo(() => getChurnRiskCompanies(planos, usoIA, processos, consumoPorEmpresa), [planos, usoIA, processos, consumoPorEmpresa]);
+
+  const companiesWithHealth = useMemo(() => planos.map(plano => {
+    const owner = usuarios.find(u => u.id === plano.empresa_id);
+    const health = calculateHealthScore(plano.empresa_id, { planos, usoIA, processos, consumoPorEmpresa });
+    return { plano, ownerName: owner?.full_name || owner?.email || '—', health };
+  }), [planos, usuarios, usoIA, processos, consumoPorEmpresa]);
+
+  const avgHealthScore = useMemo(() => {
+    if (companiesWithHealth.length === 0) return 0;
+    return Math.round(companiesWithHealth.reduce((s, c) => s + c.health.score, 0) / companiesWithHealth.length);
+  }, [companiesWithHealth]);
+
   const activityFeed = useMemo(() => {
     const events = [];
     planos.forEach(p => {
@@ -81,8 +98,11 @@ export default function PlatformOverview() {
     convites.forEach(c => {
       events.push({ date: c.created_date || c.criado_em, icon: UserPlus, color: 'text-cyan-400', title: 'Convite de equipe enviado', desc: c.email });
     });
+    convitesBeta.forEach(c => {
+      if (c.status === 'aceito') events.push({ date: c.aceito_em || c.created_date, icon: CheckCircle2, color: 'text-emerald-400', title: 'Convite Beta aceito', desc: c.email });
+    });
     return events.filter(e => e.date).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 15);
-  }, [planos, usuarios, usoIA, convites]);
+  }, [planos, usuarios, usoIA, convites, convitesBeta]);
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
@@ -101,6 +121,14 @@ export default function PlatformOverview() {
         <PlatformKpiCard icon={FileText} label="Processos totais" value={processos.length} sub={`${processos.filter(p => p.status !== 'cancelado' && p.status !== 'finalizado').length} ativos`} color="bg-blue-500/10 text-blue-400" />
         <PlatformKpiCard icon={Brain} label="Chamadas de IA" value={usoIA.length} sub={`${totalCacheHits} cache hits`} color="bg-purple-500/10 text-purple-400" />
         <PlatformKpiCard icon={Zap} label="Créditos consumidos" value={totalCreditos} sub={`-${economiaCreditos} poupados`} color="bg-orange-500/10 text-orange-400" />
+      </div>
+
+      {/* Nova linha de KPIs de negócio */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <PlatformKpiCard icon={DollarSign} label="MRR estimado" value={`R$ ${revenue.mrr.toLocaleString('pt-BR')}`} sub={`ARR: R$ ${(revenue.arr / 1000).toFixed(0)}k`} color="bg-emerald-500/10 text-emerald-400" />
+        <PlatformKpiCard icon={Users} label="Taxa de engajamento" value={`${engagement.taxaEngajamento}%`} sub={`${engagement.ativas7d} de ${engagement.totalEmpresas} ativas (7d)`} color="bg-cyan-500/10 text-cyan-400" />
+        <PlatformKpiCard icon={Heart} label="Health Score médio" value={avgHealthScore} sub={avgHealthScore >= 75 ? 'Plataforma saudável' : avgHealthScore >= 50 ? 'Saúde moderada' : 'Atenção necessária'} color="bg-pink-500/10 text-pink-400" />
+        <PlatformKpiCard icon={AlertTriangle} label="Risco de churn" value={churnRisk.length} sub={`${churnRisk.filter(c => c.risco === 'alto').length} alto risco`} color="bg-red-500/10 text-red-400" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
@@ -126,6 +154,37 @@ export default function PlatformOverview() {
           <div><h3 className="text-sm font-semibold text-white">Crescimento de Empresas</h3><p className="text-xs text-slate-500">Total acumulado nos últimos 30 dias</p></div>
         </div>
         <div className="p-4"><CompanyGrowthChart data={growthSeries} /></div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <HealthScoreCard companies={companiesWithHealth} usuarios={usuarios} />
+        <ChurnRiskCard companies={churnRisk} usuarios={usuarios} />
+      </div>
+
+      {/* Receita por plano */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6">
+        <div className="flex items-center gap-2.5 mb-4">
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center"><DollarSign className="w-4 h-4 text-emerald-400" /></div>
+          <div>
+            <h3 className="text-sm font-semibold text-white">Receita Recorrente por Plano</h3>
+            <p className="text-xs text-slate-500">MRR: R$ {revenue.mrr.toLocaleString('pt-BR')}/mês · ARPU: R$ {revenue.arpu}/empresa</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {Object.entries(PLANOS_INFO).map(([key, info]) => (
+            <div key={key} className={`rounded-lg p-4 ${info.bg} border ${info.border}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className={`text-sm font-bold ${info.cor}`}>{info.nome}</span>
+                <span className="text-xs text-slate-400">{revenue.empresasPorPlano[key] || 0} empresas</span>
+              </div>
+              <p className="text-xl font-bold text-white">R$ {(revenue.porPlano[key] || 0).toLocaleString('pt-BR')}<span className="text-xs font-normal text-slate-500">/mês</span></p>
+              <div className="mt-2 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div className={`h-full rounded-full ${info.bg.replace('/10', '/60')}`} style={{ width: `${revenue.mrr > 0 ? ((revenue.porPlano[key] || 0) / revenue.mrr) * 100 : 0}%` }} />
+              </div>
+              <p className="text-[10px] text-slate-500 mt-1">{revenue.mrr > 0 ? Math.round(((revenue.porPlano[key] || 0) / revenue.mrr) * 100) : 0}% do MRR total</p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
