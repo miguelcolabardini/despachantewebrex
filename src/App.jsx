@@ -42,6 +42,7 @@ import Contato from '@/pages/Contato';
 import Login from '@/pages/Login';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
+import Register from '@/pages/Register';
 import Portal from '@/pages/Portal';
 import PortalConsulta from '@/pages/PortalConsulta';
 import PortalAssinatura from '@/pages/PortalAssinatura';
@@ -80,8 +81,8 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Cadastro público desativado na fase Beta — redireciona para login */}
-      <Route path="/register" element={<Navigate to="/login" replace />} />
+      {/* Cadastro — requer token de convite Beta */}
+      <Route path="/register" element={<Register />} />
 
       {/* Portal do Cliente — público */}
       <Route path="/portal" element={<Portal />} />

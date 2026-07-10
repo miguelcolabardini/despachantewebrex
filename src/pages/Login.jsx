@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,9 +54,13 @@ export default function Login() {
       title="Bem-vindo de volta"
       subtitle="Acesse sua conta para continuar"
       footer={
-        <p className="text-xs text-muted-foreground text-center">
-          Acesso restrito — fase Beta com convite
-        </p>
+        <div className="text-center space-y-1">
+          <p className="text-xs text-muted-foreground">
+            Não tem uma conta?{' '}
+            <Link to="/register" className="text-primary font-medium hover:underline">Cadastre-se</Link>
+          </p>
+          <p className="text-xs text-muted-foreground">Acesso restrito — fase Beta com convite</p>
+        </div>
       }
     >
       {betaError && (
