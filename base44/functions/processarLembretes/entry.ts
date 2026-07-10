@@ -44,8 +44,13 @@ Deno.serve(async (req) => {
     }
     const sdk = base44.asServiceRole;
 
+    // Resolver empresa_id do chamador (dono ou funcionário vinculado)
+    const empresaId = user.empresa_id || user.id;
+
     // Verificar se o gatilho lembrete_prazo esta habilitado em alguma empresa
-    const configs = await sdk.entities.ConfiguracaoWhatsApp.list();
+    const configs = await sdk.entities.ConfiguracaoWhatsApp.filter({
+      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+    });
     const enabledConfigs = configs.filter(c =>
       c.whatsapp_enabled && (c.gatilhos_ativos || []).includes('lembrete_prazo')
     );
@@ -54,7 +59,11 @@ Deno.serve(async (req) => {
     }
 
     // Buscar modelo ativo para lembrete_prazo
-    const modelos = await sdk.entities.ModeloMensagem.filter({ gatilho: 'lembrete_prazo', ativo: true });
+    const modelos = await sdk.entities.ModeloMensagem.filter({
+      gatilho: 'lembrete_prazo',
+      ativo: true,
+      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+    });
     if (!modelos || modelos.length === 0) {
       return Response.json({ sucesso: true, message: 'Nenhum modelo ativo para lembrete de prazo.' });
     }
@@ -67,7 +76,9 @@ Deno.serve(async (req) => {
     limite.setDate(limite.getDate() + 3);
     const limiteStr = limite.toISOString().slice(0, 10);
 
-    const processos = await sdk.entities.Processo.list('-created_date', 500);
+    const processos = await sdk.entities.Processo.filter({
+      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+    }, '-created_date', 500);
     const proximos = processos.filter(p =>
       p.prazo_estimado &&
       p.prazo_estimado >= hojeStr &&
@@ -86,6 +97,7 @@ Deno.serve(async (req) => {
         const existing = await sdk.entities.HistoricoNotificacao.filter({
           gatilho: 'lembrete_prazo',
           referencia_id: proc.id,
+          $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
         });
         const hasActive = (existing || []).some(e =>
           ['pendente', 'aberto', 'enviado'].includes(e.status_envio)
@@ -93,12 +105,12 @@ Deno.serve(async (req) => {
         if (hasActive) { duplicadas++; continue; }
 
         const cliente = proc.cliente_id
-          ? (await sdk.entities.Cliente.filter({ id: proc.cliente_id }))[0]
+          ? (await sdk.entities.Cliente.filter({ id: proc.cliente_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
           : null;
         if (!cliente) { semCliente++; continue; }
 
         const veiculo = proc.veiculo_id
-          ? (await sdk.entities.Veiculo.filter({ id: proc.veiculo_id }))[0]
+          ? (await sdk.entities.Veiculo.filter({ id: proc.veiculo_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
           : null;
         const tipoServico = proc.tipo_servico_id
           ? (await sdk.entities.TipoServico.filter({ id: proc.tipo_servico_id }))[0]
@@ -128,7 +140,7 @@ Deno.serve(async (req) => {
         await sdk.entities.HistoricoNotificacao.create({
           processo_id: proc.id,
           cliente_id: proc.cliente_id || '',
-          empresa_id: proc.empresa_id || '',
+          empresa_id: empresaId,
           gatilho: 'lembrete_prazo',
           referencia_id: proc.id,
           modelo_id: modelo.id,

@@ -69,6 +69,9 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
     const sdk = base44.asServiceRole;
 
+    // Resolver empresa_id do chamador (dono ou funcionário vinculado)
+    const empresaId = user.empresa_id || user.id;
+
     const payload = await req.json();
     const triggerType = determineTrigger(payload);
 
@@ -77,7 +80,9 @@ Deno.serve(async (req) => {
     }
 
     // Verificar configuração
-    const configs = await sdk.entities.ConfiguracaoWhatsApp.list();
+    const configs = await sdk.entities.ConfiguracaoWhatsApp.filter({
+      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+    });
     const config = configs[0];
     if (!config || !config.whatsapp_enabled) {
       return Response.json({ processed: false, reason: 'whatsapp disabled' });
@@ -89,27 +94,32 @@ Deno.serve(async (req) => {
     }
 
     // Buscar modelo ativo para este gatilho
-    const modelos = await sdk.entities.ModeloMensagem.filter({ gatilho: triggerType, ativo: true });
+    const modelos = await sdk.entities.ModeloMensagem.filter({
+      gatilho: triggerType,
+      ativo: true,
+      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+    });
     if (!modelos || modelos.length === 0) {
       return Response.json({ processed: false, reason: 'no active model for gatilho: ' + triggerType });
     }
     const modelo = modelos[0];
 
-    // Resolver processo baseado no tipo de entidade
+    // Resolver processo — sempre re-busca do DB com filtro de tenant (não confia no payload)
     const { event, data: entityData } = payload;
     const entityName = event?.entity_name;
     let processo = null;
     const referenciaId = event?.entity_id || entityData?.id || '';
 
-    if (triggerType === 'lembrete_prazo') {
-      processo = entityData;
-    } else if (entityName === 'Processo') {
-      processo = entityData;
-    } else if (entityName === 'Cobranca' || entityName === 'Documento' || entityName === 'AssinaturaDocumento') {
-      if (entityData?.processo_id) {
-        const procs = await sdk.entities.Processo.filter({ id: entityData.processo_id });
-        processo = procs[0] || null;
-      }
+    const processoId = (triggerType === 'lembrete_prazo' || entityName === 'Processo')
+      ? (entityData?.id || '')
+      : (entityData?.processo_id || '');
+
+    if (processoId) {
+      const procs = await sdk.entities.Processo.filter({
+        id: processoId,
+        $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+      });
+      processo = procs[0] || null;
     }
 
     if (!processo) {
@@ -118,10 +128,10 @@ Deno.serve(async (req) => {
 
     // Buscar cliente, veiculo, tipoServico
     const cliente = processo.cliente_id
-      ? (await sdk.entities.Cliente.filter({ id: processo.cliente_id }))[0]
+      ? (await sdk.entities.Cliente.filter({ id: processo.cliente_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
       : null;
     const veiculo = processo.veiculo_id
-      ? (await sdk.entities.Veiculo.filter({ id: processo.veiculo_id }))[0]
+      ? (await sdk.entities.Veiculo.filter({ id: processo.veiculo_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
       : null;
     const tipoServico = processo.tipo_servico_id
       ? (await sdk.entities.TipoServico.filter({ id: processo.tipo_servico_id }))[0]
@@ -152,6 +162,7 @@ Deno.serve(async (req) => {
     const existing = await sdk.entities.HistoricoNotificacao.filter({
       gatilho: triggerType,
       referencia_id: referenciaId,
+      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
     });
     const hasActive = (existing || []).some(e =>
       ['pendente', 'aberto', 'enviado'].includes(e.status_envio)
@@ -167,8 +178,6 @@ Deno.serve(async (req) => {
       const text = encodeURIComponent(mensagemFinal);
       linkWhatsApp = 'https://wa.me/' + phone + '?text=' + text;
     }
-
-    const empresaId = processo.empresa_id || (user ? (user.empresa_id || user.id) : '');
 
     const historico = await sdk.entities.HistoricoNotificacao.create({
       processo_id: processo.id,
