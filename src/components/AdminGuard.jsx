@@ -2,10 +2,15 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 
 const OWNER_EMAIL = import.meta.env.VITE_OWNER_EMAIL || '';
+const PLATFORM_OWNER_EMAIL = 'webexprextechnology@gmail.com';
 
 export function isPlatformOwner(user) {
   if (!user) return false;
-  return user.role === 'super_admin' || (OWNER_EMAIL && user.email === OWNER_EMAIL);
+  return (
+    user.role === 'super_admin' ||
+    (OWNER_EMAIL && user.email === OWNER_EMAIL) ||
+    user.email === PLATFORM_OWNER_EMAIL
+  );
 }
 
 export default function AdminGuard({ children }) {
