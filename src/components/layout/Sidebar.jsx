@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { isPlatformOwner } from '@/components/AdminGuard';
+import { canAccessPath } from '@/utils/permissoes';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
@@ -57,6 +58,7 @@ const navGroups = [
     label: 'Administração',
     items: [
       { icon: Settings, label: 'Configurações', path: '/app/configuracoes' },
+      { icon: Users, label: 'Equipe', path: '/app/equipe' },
       { icon: ShieldCheck, label: 'Admin SaaS', path: '/app/admin-saas' },
     ]
   },
@@ -70,7 +72,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
     ...group,
     items: group.items.filter(item => {
       if (item.path === '/app/admin-saas') return isPlatformOwner(user);
-      return true;
+      return canAccessPath(user, item.path);
     }),
   })).filter(group => group.items.length > 0);
 

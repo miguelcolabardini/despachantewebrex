@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import PageHeader from '@/components/shared/PageHeader';
 import { User, Mail, Shield, LogOut, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { getPerfil, getPerfilLabel, getPerfilColor } from '@/utils/permissoes';
 
 export default function MinhaConta() {
   const { user, logout } = useAuth();
@@ -43,8 +44,8 @@ export default function MinhaConta() {
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Mail className="w-3 h-3" /> {user?.email}
             </p>
-            <span className="inline-flex items-center gap-1 mt-1 text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
-              <Shield className="w-3 h-3" /> {user?.role === 'admin' ? 'Administrador' : 'Usuário'}
+            <span className={`inline-flex items-center gap-1 mt-1 text-[10px] px-2 py-0.5 rounded-full font-medium ${getPerfilColor(getPerfil(user))}`}>
+              <Shield className="w-3 h-3" /> {getPerfilLabel(getPerfil(user))}
             </span>
           </div>
         </div>

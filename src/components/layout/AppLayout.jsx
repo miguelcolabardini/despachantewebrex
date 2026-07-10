@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Menu, Zap } from 'lucide-react';
 import Sidebar from './Sidebar';
+import ProfileGuard from '@/components/ProfileGuard';
 import AssistenteIA from '@/components/AssistenteIA';
 
 export default function AppLayout() {
@@ -35,7 +36,9 @@ export default function AppLayout() {
         </div>
 
         <main className="flex-1 overflow-y-auto">
-          <Outlet />
+          <ProfileGuard>
+            <Outlet />
+          </ProfileGuard>
         </main>
       </div>
 
