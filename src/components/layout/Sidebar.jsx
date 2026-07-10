@@ -1,4 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '@/lib/AuthContext';
+import { isPlatformOwner } from '@/components/AdminGuard';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
@@ -63,6 +65,15 @@ const navGroups = [
 
 export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }) {
   const location = useLocation();
+  const { user } = useAuth();
+
+  const visibleGroups = navGroups.map(group => ({
+    ...group,
+    items: group.items.filter(item => {
+      if (item.path === '/app/admin-saas') return isPlatformOwner(user);
+      return true;
+    }),
+  })).filter(group => group.items.length > 0);
 
   const isActive = (path) => {
     if (path === '/app') return location.pathname === '/app';
@@ -120,7 +131,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
 
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto py-3 px-2 scrollbar-thin">
-          {navGroups.map((group, gi) => (
+          {visibleGroups.map((group, gi) => (
             <div key={gi} className="mb-4">
               {!collapsed && (
                 <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">

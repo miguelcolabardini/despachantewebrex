@@ -22,6 +22,8 @@ import MinhaConta from '@/pages/MinhaConta';
 import Integracoes from '@/pages/Integracoes';
 import CentralAutomacoes from '@/pages/CentralAutomacoes';
 import AdminSaaS from '@/pages/AdminSaaS';
+import AdminGuard from '@/components/AdminGuard';
+import DashboardEntry from '@/components/DashboardEntry';
 import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
 import ConsultaVeiculo from '@/pages/ConsultaVeiculo';
@@ -64,7 +66,7 @@ const AuthenticatedApp = () => {
 
       {/* Sistema principal em /app */}
       <Route path="/app" element={<AppLayout />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={<DashboardEntry />} />
         <Route path="clientes" element={<Clientes />} />
         <Route path="veiculos" element={<Veiculos />} />
         <Route path="processos" element={<Processos />} />
@@ -82,7 +84,7 @@ const AuthenticatedApp = () => {
         <Route path="notificacoes" element={<CentralNotificacoes />} />
         <Route path="integracoes" element={<Integracoes />} />
         <Route path="automacoes" element={<CentralAutomacoes />} />
-        <Route path="admin-saas" element={<AdminSaaS />} />
+        <Route path="admin-saas" element={<AdminGuard><AdminSaaS /></AdminGuard>} />
         <Route path="portal" element={<CentralPortal />} />
         <Route path="minha-conta" element={<MinhaConta />} />
       </Route>
