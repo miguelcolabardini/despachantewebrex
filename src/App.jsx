@@ -32,6 +32,7 @@ import PlatformEmpresas from '@/pages/platform/PlatformEmpresas';
 import PlatformCreditos from '@/pages/platform/PlatformCreditos';
 import PlatformPlanos from '@/pages/platform/PlatformPlanos';
 import PlatformConta from '@/pages/platform/PlatformConta';
+import PlatformEmpresaDetalhe from '@/pages/platform/PlatformEmpresaDetalhe';
 import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
 import Documentos from '@/pages/Documentos';
@@ -77,6 +78,7 @@ const AuthenticatedApp = () => {
       <Route path="/platform" element={<PlatformAdminLayout />}>
         <Route index element={<PlatformOverview />} />
         <Route path="empresas" element={<PlatformEmpresas />} />
+        <Route path="empresas/:empresaId" element={<PlatformEmpresaDetalhe />} />
         <Route path="creditos" element={<PlatformCreditos />} />
         <Route path="planos" element={<PlatformPlanos />} />
         <Route path="conta" element={<PlatformConta />} />
