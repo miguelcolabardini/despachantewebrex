@@ -12,6 +12,10 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'assinatura_id, processo_id, nome e cpf são obrigatórios.' }, { status: 400 });
     }
 
+    if (!portal_token || !portal_token.trim()) {
+      return Response.json({ error: 'Token de acesso é obrigatório.' }, { status: 400 });
+    }
+
     // Buscar assinatura
     let assinatura;
     try {
@@ -36,19 +40,17 @@ Deno.serve(async (req) => {
     const processo = processos[0];
 
     // Validar token: cliente.portal_token (novo) OU processo.portal_token (backward compat)
-    if (portal_token) {
-      let tokenValid = false;
-      if (processo.portal_token && processo.portal_token.trim() === portal_token.trim()) {
+    let tokenValid = false;
+    if (processo.portal_token && processo.portal_token.trim() === portal_token.trim()) {
+      tokenValid = true;
+    } else if (processo.cliente_id) {
+      const cli = await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null);
+      if (cli && cli.portal_token && cli.portal_token.trim() === portal_token.trim()) {
         tokenValid = true;
-      } else if (processo.cliente_id) {
-        const cli = await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null);
-        if (cli && cli.portal_token && cli.portal_token.trim() === portal_token.trim()) {
-          tokenValid = true;
-        }
       }
-      if (!tokenValid) {
-        return Response.json({ error: 'Token de acesso inválido.' }, { status: 403 });
-      }
+    }
+    if (!tokenValid) {
+      return Response.json({ error: 'Token de acesso inválido.' }, { status: 403 });
     }
 
     // Buscar o cliente vinculado ao processo e comparar o CPF
