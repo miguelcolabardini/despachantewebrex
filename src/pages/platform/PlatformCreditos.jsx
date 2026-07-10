@@ -7,6 +7,7 @@ import { Zap, TrendingUp, Brain, MessageSquare, FileText, RefreshCw, BarChart3, 
 import { PLANOS_INFO, TIPOS_IA, safeFormat, aggregateUsageByCompany, projectLimitReach, calculateTrend, getDailyAvg } from '@/utils/platformData';
 import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
 import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
+import ConsumoColaboradores from '@/components/platform/ConsumoColaboradores';
 
 const TIPOS_IA_ICONS = {
   mensagem: MessageSquare,
@@ -230,6 +231,8 @@ export default function PlatformCreditos() {
           ) : <p className="text-sm text-slate-500 text-center py-8">Nenhum cache hit registrado.</p>}
         </PlatformSectionCard>
       </div>
+
+      <ConsumoColaboradores usoIA={usoIA} usuarios={usuarios} planos={planos} />
 
       <PlatformSectionCard icon={Brain} title="Consumo por Tipo de IA" subtitle="Distribuição das execuções">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
