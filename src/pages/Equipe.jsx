@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { UserPlus, Mail, ShieldCheck, AlertCircle, Users } from 'lucide-react';
+import { UserPlus, Mail, ShieldCheck, AlertCircle, Users, Clock, X, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { PERFIS, getPerfil, getPerfilLabel, getPerfilColor } from '@/utils/permissoes';
 
@@ -26,6 +26,11 @@ export default function Equipe() {
     queryFn: () => base44.entities.User.list(),
   });
 
+  const { data: convites = [] } = useQuery({
+    queryKey: ['convites_equipe'],
+    queryFn: () => base44.entities.ConviteEquipe.filter({ empresa_id: resolveEmpresaId(user) }),
+  });
+
   const { data: planos = [] } = useQuery({
     queryKey: ['plano_empresa_equipe'],
     queryFn: () => base44.entities.PlanoEmpresa.filter({ empresa_id: resolveEmpresaId(user) }),
@@ -34,7 +39,9 @@ export default function Equipe() {
   const plano = planos[0];
   const limiteUsuarios = plano?.usuarios_limite ?? 1;
   const funcionariosCount = usuarios.filter(u => u.id !== user.id).length;
-  const limiteOk = limiteUsuarios === -1 || funcionariosCount < limiteUsuarios;
+  const convitesPendentes = convites.filter(c => c.status === 'pendente');
+  const totalAssentos = funcionariosCount + convitesPendentes.length;
+  const limiteOk = limiteUsuarios === -1 || totalAssentos < limiteUsuarios;
 
   const updatePerfilMutation = useMutation({
     mutationFn: ({ userId, perfil, empresaId }) =>
@@ -46,6 +53,14 @@ export default function Equipe() {
     onError: () => toast.error('Erro ao atualizar perfil.'),
   });
 
+  const cancelarConviteMutation = useMutation({
+    mutationFn: (conviteId) => base44.entities.ConviteEquipe.update(conviteId, { status: 'cancelado' }),
+    onSuccess: () => {
+      qc.invalidateQueries(['convites_equipe']);
+      toast.success('Convite cancelado.');
+    },
+  });
+
   async function handleInvite() {
     if (!inviteEmail.trim()) return;
     if (!limiteOk) {
@@ -54,22 +69,45 @@ export default function Equipe() {
     }
     setInviting(true);
     try {
-      await base44.users.inviteUser(inviteEmail.trim(), 'user');
-      try {
-        const found = await base44.entities.User.filter({ email: inviteEmail.trim() });
-        if (found && found.length > 0) {
-          await base44.entities.User.update(found[0].id, {
-            perfil_interno: invitePerfil,
-            empresa_id: resolveEmpresaId(user),
-          });
-          toast.success(`Convite enviado e perfil "${getPerfilLabel(invitePerfil)}" atribuído!`);
-        } else {
-          toast.success('Convite enviado! Após o cadastro, defina o perfil do funcionário.');
-        }
-      } catch {
-        toast.success('Convite enviado! Após o cadastro, defina o perfil do funcionário.');
+      const email = inviteEmail.trim().toLowerCase();
+      const empresaId = resolveEmpresaId(user);
+
+      // Verificar convite pendente duplicado
+      if (convites.some(c => c.email === email && c.status === 'pendente')) {
+        toast.error('Já existe um convite pendente para este e-mail.');
+        setInviting(false);
+        return;
       }
-      qc.invalidateQueries(['equipe_usuarios']);
+
+      // Criar registro de convite
+      await base44.entities.ConviteEquipe.create({
+        email,
+        empresa_id: empresaId,
+        perfil_interno: invitePerfil,
+        status: 'pendente',
+        criado_em: new Date().toISOString(),
+      });
+
+      // Enviar convite pela plataforma (cria o usuário no sistema)
+      try {
+        await base44.users.inviteUser(email, 'user');
+      } catch (_e) {
+        // Usuário já pode existir — o convite ainda será processado no próximo login
+      }
+
+      // Enviar e-mail com instruções claras
+      try {
+        await base44.integrations.Core.SendEmail({
+          to: email,
+          subject: 'Convite para entrar na equipe',
+          body: `Olá!\n\nVocê foi convidado para fazer parte da equipe no Despacha Flow Pro.\n\nPara entrar, basta:\n1. Acessar o sistema (use o link do convite da plataforma)\n2. Fazer login com Google OU criar uma conta com este e-mail (${email})\n3. Pronto! Você será automaticamente vinculado à empresa.\n\nImportante: use exatamente este e-mail (${email}) para fazer login, pois o vínculo é automático.\n\nSe já tem uma conta com este e-mail, basta fazer login normalmente.`,
+        });
+      } catch (_e) {
+        // E-mail de instruções é complementar — o convite da plataforma já foi enviado
+      }
+
+      toast.success(`Convite enviado para ${email}! O funcionário será vinculado automaticamente ao fazer login.`);
+      qc.invalidateQueries(['convites_equipe']);
       setInviteOpen(false);
       setInviteEmail('');
       setInvitePerfil('funcionario');
@@ -102,7 +140,7 @@ export default function Equipe() {
           <p className="text-xs text-muted-foreground">
             {limiteUsuarios === -1
               ? 'Ilimitado'
-              : `${funcionariosCount} de ${limiteUsuarios} funcionários cadastrados`}
+              : `${totalAssentos} de ${limiteUsuarios} assentos ocupados (${funcionariosCount} ativos + ${convitesPendentes.length} convites pendentes)`}
           </p>
         </div>
         {!limiteOk && (
@@ -111,6 +149,37 @@ export default function Equipe() {
           </span>
         )}
       </div>
+
+      {/* Convites pendentes */}
+      {convitesPendentes.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Clock className="w-4 h-4 text-amber-600" />
+            <h2 className="text-sm font-semibold text-amber-800">Convites Pendentes ({convitesPendentes.length})</h2>
+          </div>
+          <div className="space-y-2">
+            {convitesPendentes.map(c => (
+              <div key={c.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-amber-100">
+                <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+                  <Mail className="w-3.5 h-3.5 text-amber-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{c.email}</p>
+                  <p className="text-xs text-muted-foreground">Perfil: {getPerfilLabel(c.perfil_interno)}</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 text-xs text-destructive hover:bg-red-50"
+                  onClick={() => cancelarConviteMutation.mutate(c.id)}
+                >
+                  <X className="w-3 h-3 mr-1" /> Cancelar
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Lista de usuários */}
       <div className="bg-card rounded-xl border border-border shadow-sm">
@@ -166,7 +235,7 @@ export default function Equipe() {
                 </div>
               );
             })}
-            {usuarios.length <= 1 && (
+            {usuarios.length <= 1 && convitesPendentes.length === 0 && (
               <div className="py-12 text-center text-muted-foreground">
                 <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
                 <p className="font-medium">Nenhum funcionário cadastrado</p>
@@ -211,7 +280,6 @@ export default function Equipe() {
                 placeholder="funcionario@email.com"
                 className="mt-1"
               />
-              <p className="text-[11px] text-muted-foreground mt-1">O convite será enviado para este e-mail.</p>
             </div>
             <div>
               <Label>Perfil de Acesso</Label>
@@ -226,6 +294,23 @@ export default function Equipe() {
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Instruções claras */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex gap-2">
+              <Info className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
+              <div className="text-xs text-blue-800 space-y-1">
+                <p className="font-semibold">Como o funcionário entra:</p>
+                <p>1. Ele recebe um e-mail de convite neste endereço.</p>
+                <p>2. Faz login com Google ou cria uma senha usando o <strong>mesmo e-mail</strong>.</p>
+                <p>3. Pronto! Ele será vinculado à sua empresa automaticamente com o perfil escolhido — sem nenhum passo extra.</p>
+              </div>
+            </div>
+
+            {convitesPendentes.length > 0 && (
+              <p className="text-[11px] text-muted-foreground">
+                Você tem {convitesPendentes.length} convite(s) pendente(s). Convites pendentes ocupam assentos do seu plano.
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancelar</Button>

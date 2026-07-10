@@ -1,0 +1,109 @@
+{
+  "name": "ConviteEquipe",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID do dono da empresa que emitiu o convite"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "E-mail do funcion\u00e1rio convidado"
+    },
+    "perfil_interno": {
+      "type": "string",
+      "enum": [
+        "administrador",
+        "financeiro",
+        "atendimento",
+        "operacional",
+        "funcionario"
+      ],
+      "default": "funcionario",
+      "description": "Perfil que ser\u00e1 atribu\u00eddo ao funcion\u00e1rio ao aceitar o convite"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "aceito",
+        "cancelado"
+      ],
+      "default": "pendente"
+    },
+    "criado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aceito_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "usuario_id": {
+      "type": "string",
+      "description": "ID do usu\u00e1rio que aceitou o convite"
+    }
+  },
+  "required": [
+    "email",
+    "empresa_id",
+    "perfil_interno"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        }
+      ]
+    }
+  }
+}

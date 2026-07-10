@@ -1,13 +1,29 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, Navigate } from 'react-router-dom';
 import { Menu, Zap } from 'lucide-react';
 import Sidebar from './Sidebar';
 import ProfileGuard from '@/components/ProfileGuard';
 import AssistenteIA from '@/components/AssistenteIA';
+import { useAuth } from '@/lib/AuthContext';
+import { isPlatformOwner } from '@/components/AdminGuard';
 
 export default function AppLayout() {
+  const { user, isLoadingAuth } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Platform owner is redirected to the separate admin shell — never sees the despachante app
+  if (isLoadingAuth) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (isPlatformOwner(user)) {
+    return <Navigate to="/platform" replace />;
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">

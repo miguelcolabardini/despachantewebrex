@@ -26,6 +26,12 @@ import CentralAutomacoes from '@/pages/CentralAutomacoes';
 import AdminSaaS from '@/pages/AdminSaaS';
 import AdminGuard from '@/components/AdminGuard';
 import DashboardEntry from '@/components/DashboardEntry';
+import PlatformAdminLayout from '@/components/platform/PlatformAdminLayout';
+import PlatformOverview from '@/pages/platform/PlatformOverview';
+import PlatformEmpresas from '@/pages/platform/PlatformEmpresas';
+import PlatformCreditos from '@/pages/platform/PlatformCreditos';
+import PlatformPlanos from '@/pages/platform/PlatformPlanos';
+import PlatformConta from '@/pages/platform/PlatformConta';
 import Orcamentos from '@/pages/Orcamentos';
 import Agendamentos from '@/pages/Agendamentos';
 import Documentos from '@/pages/Documentos';
@@ -67,6 +73,15 @@ const AuthenticatedApp = () => {
       <Route path="/portal/consulta/:codigo" element={<PortalConsulta />} />
       <Route path="/portal/assinatura/:token" element={<PortalAssinatura />} />
 
+      {/* Platform Admin — shell separado para o dono da plataforma */}
+      <Route path="/platform" element={<PlatformAdminLayout />}>
+        <Route index element={<PlatformOverview />} />
+        <Route path="empresas" element={<PlatformEmpresas />} />
+        <Route path="creditos" element={<PlatformCreditos />} />
+        <Route path="planos" element={<PlatformPlanos />} />
+        <Route path="conta" element={<PlatformConta />} />
+      </Route>
+
       {/* Sistema principal em /app */}
       <Route path="/app" element={<AppLayout />}>
         <Route index element={<DashboardEntry />} />
@@ -87,7 +102,7 @@ const AuthenticatedApp = () => {
         <Route path="notificacoes" element={<CentralNotificacoes />} />
         <Route path="integracoes" element={<Integracoes />} />
         <Route path="automacoes" element={<CentralAutomacoes />} />
-        <Route path="admin-saas" element={<AdminGuard><AdminSaaS /></AdminGuard>} />
+        <Route path="admin-saas" element={<Navigate to="/platform" replace />} />
         <Route path="portal" element={<CentralPortal />} />
         <Route path="minha-conta" element={<MinhaConta />} />
         <Route path="equipe" element={<Equipe />} />

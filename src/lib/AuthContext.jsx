@@ -93,7 +93,20 @@ export const AuthProvider = ({ children }) => {
     try {
       // Now check if the user is authenticated
       setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
+      let currentUser = await base44.auth.me();
+
+      // Auto-link pending team invitations (silent — fails gracefully)
+      if (currentUser?.email) {
+        try {
+          const res = await base44.functions.invoke('processarConvitePendente', {});
+          if (res.data?.processado) {
+            currentUser = await base44.auth.me();
+          }
+        } catch (_e) {
+          // Silent fail — user logs in normally without convite
+        }
+      }
+
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsLoadingAuth(false);

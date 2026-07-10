@@ -7,7 +7,7 @@ export default function DashboardEntry() {
   const { user } = useAuth();
 
   if (isPlatformOwner(user)) {
-    return <Navigate to="/app/admin-saas" replace />;
+    return <Navigate to="/platform" replace />;
   }
 
   return <Dashboard />;

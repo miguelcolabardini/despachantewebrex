@@ -59,7 +59,6 @@ const navGroups = [
     items: [
       { icon: Settings, label: 'Configurações', path: '/app/configuracoes' },
       { icon: Users, label: 'Equipe', path: '/app/equipe' },
-      { icon: ShieldCheck, label: 'Admin SaaS', path: '/app/admin-saas' },
     ]
   },
 ];
@@ -70,10 +69,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
 
   const visibleGroups = navGroups.map(group => ({
     ...group,
-    items: group.items.filter(item => {
-      if (item.path === '/app/admin-saas') return isPlatformOwner(user);
-      return canAccessPath(user, item.path);
-    }),
+    items: group.items.filter(item => canAccessPath(user, item.path)),
   })).filter(group => group.items.length > 0);
 
   const isActive = (path) => {
