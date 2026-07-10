@@ -9,7 +9,13 @@
       "type": "string"
     },
     "preco_padrao": {
-      "type": "number"
+      "type": "number",
+      "description": "Valor cobrado do cliente (valor final)"
+    },
+    "taxa_operacional": {
+      "type": "number",
+      "default": 0,
+      "description": "Custo operacional interno (NUNCA exibido ao cliente)"
     },
     "prazo_dias": {
       "type": "number",

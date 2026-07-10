@@ -25,7 +25,7 @@ const CATEGORIAS = [
   { value: 'outro', label: 'Outro' },
 ];
 
-const emptyForm = { nome: '', descricao: '', preco_padrao: '', prazo_dias: '', categoria: 'outro', documentos_necessarios: [] };
+const emptyForm = { nome: '', descricao: '', preco_padrao: '', taxa_operacional: '', prazo_dias: '', categoria: 'outro', documentos_necessarios: [] };
 
 export default function Configuracoes() {
   const qc = useQueryClient();
@@ -61,6 +61,7 @@ export default function Configuracoes() {
     setForm({
       nome: s.nome || '', descricao: s.descricao || '',
       preco_padrao: s.preco_padrao?.toString() || '',
+      taxa_operacional: s.taxa_operacional?.toString() || '',
       prazo_dias: s.prazo_dias?.toString() || '',
       categoria: s.categoria || 'outro',
       documentos_necessarios: s.documentos_necessarios || [],
@@ -82,6 +83,7 @@ export default function Configuracoes() {
     saveMutation.mutate({
       ...form,
       preco_padrao: parseFloat(form.preco_padrao) || 0,
+      taxa_operacional: parseFloat(form.taxa_operacional) || 0,
       prazo_dias: parseInt(form.prazo_dias) || undefined,
     });
   }
@@ -154,9 +156,14 @@ export default function Configuracoes() {
                     )}
                   </div>
                 </div>
-                <p className="text-sm font-bold text-foreground flex-shrink-0">
-                  R$ {(s.preco_padrao || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                </p>
+                <div className="text-right flex-shrink-0">
+                  <p className="text-sm font-bold text-foreground">
+                    R$ {(s.preco_padrao || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    Lucro: R$ {Math.max(0, (s.preco_padrao || 0) - (s.taxa_operacional || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </p>
+                </div>
                 <div className="flex gap-1 flex-shrink-0">
                   <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(s)}><Pencil className="w-3.5 h-3.5" /></Button>
                   <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteMutation.mutate(s.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
@@ -192,9 +199,21 @@ export default function Configuracoes() {
                 <Input type="number" value={form.prazo_dias} onChange={e => setForm({ ...form, prazo_dias: e.target.value })} placeholder="30" className="mt-1" />
               </div>
             </div>
-            <div>
-              <Label>Preço Padrão (R$) *</Label>
-              <Input type="number" step="0.01" value={form.preco_padrao} onChange={e => setForm({ ...form, preco_padrao: e.target.value })} placeholder="0,00" className="mt-1" />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Valor Cobrado (R$) *</Label>
+                <Input type="number" step="0.01" value={form.preco_padrao} onChange={e => setForm({ ...form, preco_padrao: e.target.value })} placeholder="0,00" className="mt-1" />
+              </div>
+              <div>
+                <Label>Taxa Operacional (R$)</Label>
+                <Input type="number" step="0.01" value={form.taxa_operacional} onChange={e => setForm({ ...form, taxa_operacional: e.target.value })} placeholder="0,00" className="mt-1" />
+              </div>
+            </div>
+            <div className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-2.5 flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">Lucro Líquido (calculado)</span>
+              <span className="text-sm font-bold text-primary">
+                R$ {Math.max(0, (parseFloat(form.preco_padrao) || 0) - (parseFloat(form.taxa_operacional) || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </span>
             </div>
             <div>
               <Label>Descrição</Label>
