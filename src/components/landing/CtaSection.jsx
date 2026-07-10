@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export default function CtaSection() {
   const navigate = useNavigate();
@@ -25,19 +25,12 @@ export default function CtaSection() {
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button
             className="bg-red-600 hover:bg-red-700 text-white font-black text-sm px-12 h-14 rounded-none uppercase tracking-widest shadow-xl shadow-red-900/30"
-            onClick={() => navigate('/app')}
+            onClick={() => navigate('/login')}
           >
-            Começar Grátis Agora <ArrowRight className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            className="border-white/15 text-slate-300 hover:bg-white/5 hover:text-white h-14 px-10 rounded-none text-sm uppercase tracking-widest font-bold"
-            onClick={() => navigate('/app')}
-          >
-            Ver Demonstração <ChevronRight className="h-4 w-4" />
+            Acessar Plataforma <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
-        <p className="text-xs text-slate-600 mt-8 tracking-widest uppercase">14 dias grátis • Sem cartão de crédito • Cancele quando quiser</p>
+        <p className="text-xs text-slate-600 mt-8 tracking-widest uppercase">Acesso por convite — fase Beta</p>
       </div>
     </section>
   );

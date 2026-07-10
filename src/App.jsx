@@ -39,6 +39,9 @@ import Documentos from '@/pages/Documentos';
 import NovoOrcamento from '@/pages/NovoOrcamento';
 import Sobre from '@/pages/Sobre';
 import Contato from '@/pages/Contato';
+import Login from '@/pages/Login';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
 import Portal from '@/pages/Portal';
 import PortalConsulta from '@/pages/PortalConsulta';
 import PortalAssinatura from '@/pages/PortalAssinatura';
@@ -68,6 +71,14 @@ const AuthenticatedApp = () => {
       <Route path="/" element={<LandingPage />} />
       <Route path="/sobre" element={<Sobre />} />
       <Route path="/contato" element={<Contato />} />
+
+      {/* Auth — público */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+
+      {/* Cadastro público desativado na fase Beta — redireciona para login */}
+      <Route path="/register" element={<Navigate to="/login" replace />} />
 
       {/* Portal do Cliente — público */}
       <Route path="/portal" element={<Portal />} />

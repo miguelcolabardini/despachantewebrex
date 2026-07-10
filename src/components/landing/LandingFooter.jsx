@@ -23,7 +23,6 @@ export default function LandingFooter() {
             <ul className="space-y-3 text-sm">
               {[
                 { label: 'Funcionalidades', href: '#funcionalidades' },
-                { label: 'Planos', href: '#planos' },
                 { label: 'Como Funciona', href: '#como-funciona' },
                 { label: 'Sobre', href: '/sobre' },
                 { label: 'Portal do Cliente', href: '/portal' },

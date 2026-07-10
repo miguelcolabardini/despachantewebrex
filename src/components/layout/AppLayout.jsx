@@ -8,17 +8,23 @@ import { useAuth } from '@/lib/AuthContext';
 import { isPlatformOwner } from '@/components/AdminGuard';
 
 export default function AppLayout() {
-  const { user, isLoadingAuth } = useAuth();
+  const { user, isAuthenticated, isLoadingAuth } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Platform owner is redirected to the separate admin shell — never sees the despachante app
+  // Aguarda resolução completa do auth antes de qualquer decisão
   if (isLoadingAuth) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
       </div>
     );
+  }
+
+  // Guarda explícita: se não autenticado, redireciona para login
+  // Isso corrige o bug onde o Dashboard renderizava com user=null
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />;
   }
 
   if (isPlatformOwner(user)) {

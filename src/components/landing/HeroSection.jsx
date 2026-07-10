@@ -70,9 +70,9 @@ export default function HeroSection() {
           <div className="flex flex-col sm:flex-row gap-3">
             <Button
               className="bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-8 h-12 rounded-none tracking-widest uppercase shadow-lg shadow-red-900/30"
-              onClick={() => navigate('/app')}
+              onClick={() => navigate('/login')}
             >
-              Começar Agora <ArrowRight className="h-4 w-4" />
+              Entrar <ArrowRight className="h-4 w-4" />
             </Button>
             <Button
               variant="outline"
@@ -83,7 +83,7 @@ export default function HeroSection() {
             </Button>
           </div>
 
-          <p className="text-xs text-slate-500 mt-6 tracking-wide">Sem cartão de crédito • 14 dias grátis</p>
+          <p className="text-xs text-slate-500 mt-6 tracking-wide">Acesso por convite — fase Beta</p>
         </div>
       </div>
 

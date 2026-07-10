@@ -6,7 +6,6 @@ import { Menu, X, Zap } from 'lucide-react';
 const links = [
   { label: 'Funcionalidades', href: '#funcionalidades' },
   { label: 'Como Funciona', href: '#como-funciona' },
-  { label: 'Planos', href: '#planos' },
   { label: 'Sobre', href: '/sobre' },
   { label: 'Contato', href: '/contato' },
   { label: 'Portal', href: '/portal' },
@@ -48,17 +47,10 @@ export default function LandingNavbar() {
         {/* Desktop CTA */}
         <div className="hidden md:flex items-center gap-3">
           <Button
-            variant="ghost"
-            className="text-slate-400 hover:text-white hover:bg-white/5 text-xs font-bold tracking-widest uppercase h-9 px-5"
-            onClick={() => navigate('/app')}
+            className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-5 h-9 rounded-none tracking-widest uppercase"
+            onClick={() => navigate('/login')}
           >
             Entrar
-          </Button>
-          <Button
-            className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-5 h-9 rounded-none tracking-widest uppercase"
-            onClick={() => navigate('/app')}
-          >
-            Começar Grátis
           </Button>
         </div>
 
@@ -76,11 +68,8 @@ export default function LandingNavbar() {
             </a>
           ))}
           <div className="flex flex-col gap-2 pt-2 border-t border-white/10">
-            <Button variant="outline" className="border-white/15 text-white hover:bg-white/5 w-full text-xs uppercase tracking-widest rounded-none" onClick={() => navigate('/app')}>
+            <Button className="bg-red-600 hover:bg-red-700 text-white w-full text-xs uppercase tracking-widest rounded-none font-bold" onClick={() => navigate('/login')}>
               Entrar
-            </Button>
-            <Button className="bg-red-600 hover:bg-red-700 text-white w-full text-xs uppercase tracking-widest rounded-none font-bold" onClick={() => navigate('/app')}>
-              Começar Grátis
             </Button>
           </div>
         </div>
