@@ -224,16 +224,23 @@ Deno.serve(async (req) => {
       }
     }
 
+    if (action === 'listar') {
+      const convites = await base44.asServiceRole.entities.ConviteBeta.list('-created_date', 200);
+      return Response.json({ convites });
+    }
+
     if (action === 'criar') {
       const { email, nome_empresa, plano, perfil, validade_dias } = body;
 
-      // Verificar convite pendente existente (apenas se email foi informado)
+      // Cancelar convites pendentes existentes para o mesmo email (apenas se email foi informado)
       if (email) {
         const existing = await base44.asServiceRole.entities.ConviteBeta.filter({
           email, status: 'pendente'
         });
         if (existing && existing.length > 0) {
-          return Response.json({ error: 'Já existe um convite pendente para este e-mail' }, { status: 400 });
+          for (const c of existing) {
+            await base44.asServiceRole.entities.ConviteBeta.update(c.id, { status: 'cancelado' });
+          }
         }
       }
 

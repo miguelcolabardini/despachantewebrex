@@ -23,7 +23,10 @@ export default function PlatformConvites() {
 
   const { data: convites = [] } = useQuery({
     queryKey: ['convites_beta'],
-    queryFn: () => base44.entities.ConviteBeta.list('-created_date', 200),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('gerenciarConviteBeta', { action: 'listar' });
+      return res.data?.convites || [];
+    },
   });
 
   const handleCriar = async (e) => {
