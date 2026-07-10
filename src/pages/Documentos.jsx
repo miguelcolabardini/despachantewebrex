@@ -99,7 +99,7 @@ export default function Documentos() {
     setDocRejeitando(null);
   }
 
-  const clienteMap = useMemo(() => Object.fromEntries(clientes.map(c => [c.id, c])), [clientes]);
+  const clienteMap = useMemo(() => Object.fromEntries(clientes.map(c => [c.id, c.nome])), [clientes]);
   const processoMap = useMemo(() => Object.fromEntries(processos.map(p => [p.id, p.numero || p.id.slice(-6)])), [processos]);
 
   const filtered = useMemo(() => documentos.filter(d => {
