@@ -17,9 +17,29 @@
         "status",
         "boas_vindas",
         "documentos",
+        "assinatura",
+        "lembrete",
         "outro"
       ],
       "default": "outro"
+    },
+    "gatilho": {
+      "type": "string",
+      "enum": [
+        "",
+        "boas_vindas",
+        "status_aguardando_docs",
+        "status_em_andamento",
+        "status_aguardando_taxas",
+        "status_finalizado",
+        "status_cancelado",
+        "cobranca_criada",
+        "documento_solicitado",
+        "assinatura_solicitada",
+        "lembrete_prazo"
+      ],
+      "default": "",
+      "description": "Gatilho autom\u00e1tico associado a este template"
     },
     "status_gatilho": {
       "type": "string",
@@ -31,7 +51,8 @@
         "cancelado",
         ""
       ],
-      "default": ""
+      "default": "",
+      "description": "Status do processo que dispara este modelo (legado, auto-sincronizado com gatilho)"
     },
     "mensagem": {
       "type": "string",
@@ -58,6 +79,9 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
+          "data.empresa_id": "{{user.empresa_id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         }
       ]
@@ -71,6 +95,9 @@
         },
         {
           "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -88,6 +115,9 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
+          "data.empresa_id": "{{user.empresa_id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         }
       ]
@@ -101,6 +131,9 @@
         },
         {
           "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.empresa_id}}"
         },
         {
           "created_by_id": "{{user.id}}"
