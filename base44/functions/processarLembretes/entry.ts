@@ -1,0 +1,153 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+const STATUS_LABELS = {
+  aguardando_docs: 'Aguardando Documentos',
+  em_andamento: 'Em Andamento',
+  aguardando_taxas: 'Aguardando Taxas',
+  finalizado: 'Finalizado',
+  cancelado: 'Cancelado',
+};
+
+function replaceVariables(template, data) {
+  let result = template;
+  const vars = {
+    '{nome_cliente}': data.nome_cliente || '',
+    '{telefone}': data.telefone || '',
+    '{numero_processo}': data.numero_processo || '',
+    '{tipo_processo}': data.tipo_processo || '',
+    '{status}': data.status || '',
+    '{placa}': data.placa || '',
+    '{veiculo}': data.veiculo || '',
+    '{despachante}': data.despachante || 'DespachanteWebrex',
+    '{data_atual}': data.data_atual || new Date().toLocaleDateString('pt-BR'),
+    '{prazo}': data.prazo || '',
+  };
+  for (const [key, value] of Object.entries(vars)) {
+    result = result.replaceAll(key, value);
+  }
+  return result;
+}
+
+function formatPhone(telefone) {
+  const digits = telefone.replace(/\D/g, '');
+  if (digits.startsWith('55') && digits.length >= 12) return digits;
+  return '55' + digits;
+}
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const sdk = base44.asServiceRole;
+
+    // Verificar se o gatilho lembrete_prazo esta habilitado em alguma empresa
+    const configs = await sdk.entities.ConfiguracaoWhatsApp.list();
+    const enabledConfigs = configs.filter(c =>
+      c.whatsapp_enabled && (c.gatilhos_ativos || []).includes('lembrete_prazo')
+    );
+    if (enabledConfigs.length === 0) {
+      return Response.json({ sucesso: true, message: 'Lembrete de prazo nao habilitado.' });
+    }
+
+    // Buscar modelo ativo para lembrete_prazo
+    const modelos = await sdk.entities.ModeloMensagem.filter({ gatilho: 'lembrete_prazo', ativo: true });
+    if (!modelos || modelos.length === 0) {
+      return Response.json({ sucesso: true, message: 'Nenhum modelo ativo para lembrete de prazo.' });
+    }
+    const modelo = modelos[0];
+
+    // Processos com prazo_estimado dentro de 3 dias
+    const hoje = new Date();
+    const hojeStr = hoje.toISOString().slice(0, 10);
+    const limite = new Date();
+    limite.setDate(limite.getDate() + 3);
+    const limiteStr = limite.toISOString().slice(0, 10);
+
+    const processos = await sdk.entities.Processo.list('-created_date', 500);
+    const proximos = processos.filter(p =>
+      p.prazo_estimado &&
+      p.prazo_estimado >= hojeStr &&
+      p.prazo_estimado <= limiteStr &&
+      p.status !== 'finalizado' &&
+      p.status !== 'cancelado'
+    );
+
+    let criadas = 0;
+    let duplicadas = 0;
+    let semCliente = 0;
+
+    for (const proc of proximos) {
+      try {
+        // Deduplicacao
+        const existing = await sdk.entities.HistoricoNotificacao.filter({
+          gatilho: 'lembrete_prazo',
+          referencia_id: proc.id,
+        });
+        const hasActive = (existing || []).some(e =>
+          ['pendente', 'aberto', 'enviado'].includes(e.status_envio)
+        );
+        if (hasActive) { duplicadas++; continue; }
+
+        const cliente = proc.cliente_id
+          ? (await sdk.entities.Cliente.filter({ id: proc.cliente_id }))[0]
+          : null;
+        if (!cliente) { semCliente++; continue; }
+
+        const veiculo = proc.veiculo_id
+          ? (await sdk.entities.Veiculo.filter({ id: proc.veiculo_id }))[0]
+          : null;
+        const tipoServico = proc.tipo_servico_id
+          ? (await sdk.entities.TipoServico.filter({ id: proc.tipo_servico_id }))[0]
+          : null;
+
+        const templateData = {
+          nome_cliente: cliente.nome || 'Cliente',
+          telefone: cliente.telefone || '',
+          numero_processo: proc.numero || (proc.id || '').slice(-6).toUpperCase(),
+          tipo_processo: tipoServico?.nome || 'Servico',
+          status: STATUS_LABELS[proc.status] || proc.status,
+          placa: veiculo?.placa || '',
+          veiculo: veiculo ? [veiculo.marca, veiculo.modelo, veiculo.ano].filter(Boolean).join(' ') : '',
+          despachante: 'DespachanteWebrex',
+          data_atual: new Date().toLocaleDateString('pt-BR'),
+          prazo: proc.prazo_estimado ? new Date(proc.prazo_estimado).toLocaleDateString('pt-BR') : '',
+        };
+
+        const mensagemFinal = replaceVariables(modelo.mensagem, templateData);
+
+        let linkWhatsApp = null;
+        if (cliente.telefone) {
+          const phone = formatPhone(cliente.telefone);
+          linkWhatsApp = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(mensagemFinal);
+        }
+
+        await sdk.entities.HistoricoNotificacao.create({
+          processo_id: proc.id,
+          cliente_id: proc.cliente_id || '',
+          empresa_id: proc.empresa_id || '',
+          gatilho: 'lembrete_prazo',
+          referencia_id: proc.id,
+          modelo_id: modelo.id,
+          status_processo: proc.status,
+          mensagem_enviada: mensagemFinal,
+          modo_envio: 'assisted',
+          status_envio: 'pendente',
+          data_envio: new Date().toISOString(),
+          enviado_por: 'Sistema (Lembrete de Prazo)',
+        });
+        criadas++;
+      } catch (e) {
+        // continua para o proximo processo
+      }
+    }
+
+    return Response.json({
+      sucesso: true,
+      processos_verificados: proximos.length,
+      notificacoes_criadas: criadas,
+      duplicadas_evitadas: duplicadas,
+      sem_cliente: semCliente,
+    });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});

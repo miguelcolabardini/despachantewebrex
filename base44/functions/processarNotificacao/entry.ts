@@ -20,6 +20,9 @@ function replaceVariables(template, data) {
     '{veiculo}': data.veiculo || '',
     '{despachante}': data.despachante || 'DespachanteWebrex',
     '{data_atual}': data.data_atual || new Date().toLocaleDateString('pt-BR'),
+    '{valor_cobranca}': data.valor_cobranca || '',
+    '{vencimento}': data.vencimento || '',
+    '{prazo}': data.prazo || '',
   };
   for (const [key, value] of Object.entries(vars)) {
     result = result.replaceAll(key, value);
@@ -33,72 +36,129 @@ function formatPhone(telefone) {
   return '55' + digits;
 }
 
+function determineTrigger(payload) {
+  if (payload.trigger_type) return payload.trigger_type;
+
+  const { event, data, changed_fields } = payload;
+  if (!event) return null;
+
+  const entityName = event.entity_name;
+  const eventType = event.type;
+
+  if (entityName === 'Processo') {
+    if (eventType === 'create') return 'boas_vindas';
+    if (eventType === 'update' && Array.isArray(changed_fields) && changed_fields.includes('status') && data?.status) {
+      return 'status_' + data.status;
+    }
+  } else if (entityName === 'Cobranca' && eventType === 'create') {
+    return 'cobranca_criada';
+  } else if (entityName === 'Documento' && eventType === 'create') {
+    return 'documento_solicitado';
+  } else if (entityName === 'AssinaturaDocumento' && eventType === 'create') {
+    return 'assinatura_solicitada';
+  }
+
+  return null;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    let user = null;
+    try { user = await base44.auth.me(); } catch (e) { /* scheduled invocation — no user */ }
+    const sdk = user ? base44 : base44.asServiceRole;
 
     const payload = await req.json();
-    const { event, data: processo, changed_fields } = payload;
+    const triggerType = determineTrigger(payload);
 
-    // Só processa mudanças de status (não qualquer atualização)
-    if (!processo || !processo.status || event?.type !== 'update') {
-      return Response.json({ processed: false, reason: 'not a status update' });
-    }
-
-    // Verificar se o status realmente mudou (evita disparos em atualizações de outros campos)
-    if (changed_fields && Array.isArray(changed_fields) && !changed_fields.includes('status')) {
-      return Response.json({ processed: false, reason: 'status not changed' });
+    if (!triggerType) {
+      return Response.json({ processed: false, reason: 'no trigger determined' });
     }
 
     // Verificar configuração
-    const configs = await base44.entities.ConfiguracaoWhatsApp.list();
+    const configs = await sdk.entities.ConfiguracaoWhatsApp.list();
     const config = configs[0];
     if (!config || !config.whatsapp_enabled) {
       return Response.json({ processed: false, reason: 'whatsapp disabled' });
     }
-    if (config.notification_mode === 'manual') {
-      return Response.json({ processed: false, reason: 'manual mode only' });
+
+    const gatilhosAtivos = config.gatilhos_ativos || [];
+    if (!gatilhosAtivos.includes(triggerType)) {
+      return Response.json({ processed: false, reason: 'gatilho not enabled: ' + triggerType });
     }
 
-    // Buscar cliente e veículo
-    const cliente = processo.cliente_id
-      ? (await base44.entities.Cliente.filter({ id: processo.cliente_id }))[0]
-      : null;
-    const veiculo = processo.veiculo_id
-      ? (await base44.entities.Veiculo.filter({ id: processo.veiculo_id }))[0]
-      : null;
-    const tipoServico = processo.tipo_servico_id
-      ? (await base44.entities.TipoServico.filter({ id: processo.tipo_servico_id }))[0]
-      : null;
-
-    // Buscar modelo ativo para este status
-    const modelos = await base44.entities.ModeloMensagem.filter({
-      status_gatilho: processo.status,
-      ativo: true,
-    });
-
-    if (modelos.length === 0) {
-      return Response.json({ processed: false, reason: 'no active model for this status' });
+    // Buscar modelo ativo para este gatilho
+    const modelos = await sdk.entities.ModeloMensagem.filter({ gatilho: triggerType, ativo: true });
+    if (!modelos || modelos.length === 0) {
+      return Response.json({ processed: false, reason: 'no active model for gatilho: ' + triggerType });
     }
-
     const modelo = modelos[0];
 
-    // Preparar dados para substituição
+    // Resolver processo baseado no tipo de entidade
+    const { event, data: entityData } = payload;
+    const entityName = event?.entity_name;
+    let processo = null;
+    const referenciaId = event?.entity_id || entityData?.id || '';
+
+    if (triggerType === 'lembrete_prazo') {
+      processo = entityData;
+    } else if (entityName === 'Processo') {
+      processo = entityData;
+    } else if (entityName === 'Cobranca' || entityName === 'Documento' || entityName === 'AssinaturaDocumento') {
+      if (entityData?.processo_id) {
+        const procs = await sdk.entities.Processo.filter({ id: entityData.processo_id });
+        processo = procs[0] || null;
+      }
+    }
+
+    if (!processo) {
+      return Response.json({ processed: false, reason: 'processo not found' });
+    }
+
+    // Buscar cliente, veiculo, tipoServico
+    const cliente = processo.cliente_id
+      ? (await sdk.entities.Cliente.filter({ id: processo.cliente_id }))[0]
+      : null;
+    const veiculo = processo.veiculo_id
+      ? (await sdk.entities.Veiculo.filter({ id: processo.veiculo_id }))[0]
+      : null;
+    const tipoServico = processo.tipo_servico_id
+      ? (await sdk.entities.TipoServico.filter({ id: processo.tipo_servico_id }))[0]
+      : null;
+
+    // Preparar dados para substituicao
     const templateData = {
       nome_cliente: cliente?.nome || 'Cliente',
       telefone: cliente?.telefone || '',
       numero_processo: processo.numero || (processo.id || '').slice(-6).toUpperCase(),
-      tipo_processo: tipoServico?.nome || 'Serviço',
+      tipo_processo: tipoServico?.nome || 'Servico',
       status: STATUS_LABELS[processo.status] || processo.status,
       placa: veiculo?.placa || '',
       veiculo: veiculo ? [veiculo.marca, veiculo.modelo, veiculo.ano].filter(Boolean).join(' ') : '',
       despachante: 'DespachanteWebrex',
       data_atual: new Date().toLocaleDateString('pt-BR'),
+      valor_cobranca: entityName === 'Cobranca' && entityData?.valor
+        ? 'R$ ' + Number(entityData.valor).toFixed(2) : '',
+      vencimento: entityName === 'Cobranca' && entityData?.vencimento
+        ? entityData.vencimento : '',
+      prazo: processo.prazo_estimado
+        ? new Date(processo.prazo_estimado).toLocaleDateString('pt-BR') : '',
     };
 
     const mensagemFinal = replaceVariables(modelo.mensagem, templateData);
+
+    // Deduplicacao: verificar se ja existe notificacao ativa para esta referencia + gatilho
+    const existing = await sdk.entities.HistoricoNotificacao.filter({
+      gatilho: triggerType,
+      referencia_id: referenciaId,
+    });
+    const hasActive = (existing || []).some(e =>
+      ['pendente', 'aberto', 'enviado'].includes(e.status_envio)
+    );
+    if (hasActive) {
+      return Response.json({ processed: false, reason: 'duplicate — notification already in queue or sent' });
+    }
 
     // Gerar link WhatsApp
     let linkWhatsApp = null;
@@ -108,21 +168,26 @@ Deno.serve(async (req) => {
       linkWhatsApp = 'https://wa.me/' + phone + '?text=' + text;
     }
 
-    // Criar histórico de notificação
-    const historico = await base44.entities.HistoricoNotificacao.create({
+    const empresaId = processo.empresa_id || (user ? (user.empresa_id || user.id) : '');
+
+    const historico = await sdk.entities.HistoricoNotificacao.create({
       processo_id: processo.id,
       cliente_id: processo.cliente_id || '',
-      empresa_id: processo.empresa_id || user.id,
+      empresa_id: empresaId,
+      gatilho: triggerType,
+      referencia_id: referenciaId,
+      modelo_id: modelo.id,
       status_processo: processo.status,
       mensagem_enviada: mensagemFinal,
       modo_envio: 'assisted',
       status_envio: 'pendente',
       data_envio: new Date().toISOString(),
-      enviado_por: user.full_name || 'Sistema',
+      enviado_por: user?.full_name || 'Sistema (Automatico)',
     });
 
     return Response.json({
       processed: true,
+      gatilho: triggerType,
       message: mensagemFinal,
       whatsapp_link: linkWhatsApp,
       historico_id: historico.id,
