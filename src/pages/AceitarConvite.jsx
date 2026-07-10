@@ -21,6 +21,7 @@ export default function AceitarConvite() {
   const [submitting, setSubmitting] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
+  const [customEmail, setCustomEmail] = useState("");
 
   useEffect(() => {
     validarToken();
@@ -55,9 +56,14 @@ export default function AceitarConvite() {
       setError("A senha deve ter no mínimo 6 caracteres");
       return;
     }
+    const emailRegistro = conviteInfo.email || customEmail;
+    if (!emailRegistro) {
+      setError("Informe seu e-mail");
+      return;
+    }
     setSubmitting(true);
     try {
-      await base44.auth.register({ email: conviteInfo.email, password });
+      await base44.auth.register({ email: emailRegistro, password });
       setShowOtp(true);
     } catch (err) {
       setError(err.message || "Erro ao criar conta");
@@ -70,10 +76,18 @@ export default function AceitarConvite() {
     setError("");
     setSubmitting(true);
     try {
-      const result = await base44.auth.verifyOtp({ email: conviteInfo.email, otpCode });
+      const emailRegistro = conviteInfo.email || customEmail;
+      const result = await base44.auth.verifyOtp({ email: emailRegistro, otpCode });
       if (result?.access_token) {
         base44.auth.setToken(result.access_token);
       }
+      // Marcar convite como aceito no backend
+      try {
+        await base44.functions.invoke('gerenciarConviteBeta', {
+          action: 'aceitar_convite',
+          token
+        });
+      } catch (_e) {}
       window.location.href = "/app";
     } catch (err) {
       setError(err.message || "Código inválido");
@@ -108,7 +122,7 @@ export default function AceitarConvite() {
 
   if (showOtp) {
     return (
-      <AuthLayout icon={Mail} title="Verifique seu e-mail" subtitle={`Enviamos um código para ${conviteInfo.email}`}>
+      <AuthLayout icon={Mail} title="Verifique seu e-mail" subtitle={`Enviamos um código para ${conviteInfo.email || customEmail}`}>
         {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
         <div className="flex justify-center mb-6">
           <InputOTP maxLength={6} value={otpCode} onChange={setOtpCode} autoFocus autoComplete="one-time-code">
@@ -133,13 +147,23 @@ export default function AceitarConvite() {
     >
       {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label>E-mail</Label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input value={conviteInfo.email} disabled className="pl-10 h-12 bg-muted/50" />
+        {conviteInfo.email ? (
+          <div className="space-y-2">
+            <Label>E-mail</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input value={conviteInfo.email} disabled className="pl-10 h-12 bg-muted/50" />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="space-y-2">
+            <Label htmlFor="customEmail">Seu e-mail</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input id="customEmail" type="email" autoFocus placeholder="voce@email.com" value={customEmail} onChange={e => setCustomEmail(e.target.value)} className="pl-10 h-12" required />
+            </div>
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor="password">Senha</Label>
           <div className="relative">

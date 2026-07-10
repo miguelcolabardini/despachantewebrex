@@ -28,7 +28,6 @@ export default function PlatformConvites() {
 
   const handleCriar = async (e) => {
     e.preventDefault();
-    if (!email) return;
     setCriando(true);
     try {
       const res = await base44.functions.invoke('gerenciarConviteBeta', {

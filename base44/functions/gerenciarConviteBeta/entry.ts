@@ -41,6 +41,73 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // === ACEITAR CONVITE (usuário autenticado — marca convite como aceito após registro) ===
+    if (action === 'aceitar_convite') {
+      const { token } = body;
+      if (!token) return Response.json({ error: 'Token obrigatório' }, { status: 400 });
+
+      const convites = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
+      if (!convites || convites.length === 0) {
+        return Response.json({ error: 'Convite não encontrado' }, { status: 404 });
+      }
+
+      const convite = convites[0];
+      if (convite.status === 'aceito') {
+        return Response.json({ success: true, ja_aceito: true });
+      }
+      if (convite.status === 'cancelado') {
+        return Response.json({ error: 'Convite cancelado' }, { status: 400 });
+      }
+
+      const now = new Date().toISOString();
+      if (convite.validade && convite.validade < now) {
+        return Response.json({ error: 'Convite expirado' }, { status: 400 });
+      }
+
+      // Atualizar email do convite se estava vazio
+      const updateData = {
+        status: 'aceito',
+        aceito_em: now,
+        usuario_id: user.id
+      };
+      if (!convite.email && user.email) {
+        updateData.email = user.email;
+      }
+
+      await base44.asServiceRole.entities.ConviteBeta.update(convite.id, updateData);
+
+      // Configurar usuário
+      await base44.asServiceRole.entities.User.update(user.id, {
+        empresa_id: user.id,
+        perfil_interno: convite.perfil || 'administrador'
+      });
+
+      // Criar PlanoEmpresa se não existir
+      const planosExistentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({
+        empresa_id: user.id
+      });
+      if (!planosExistentes || planosExistentes.length === 0) {
+        const plano = convite.plano || 'start';
+        const limites = {
+          start: { processos: 30, usuarios: 1, creditos: 0, automacoes: 0 },
+          pro: { processos: 100, usuarios: 5, creditos: 50, automacoes: 100 },
+          premium: { processos: -1, usuarios: -1, creditos: 200, automacoes: 500 }
+        };
+        const l = limites[plano] || limites.start;
+        await base44.asServiceRole.entities.PlanoEmpresa.create({
+          empresa_id: user.id,
+          plano,
+          processos_limite: l.processos,
+          usuarios_limite: l.usuarios,
+          creditos_ia_limite: l.creditos,
+          automacoes_limite: l.automacoes,
+          ativo: true
+        });
+      }
+
+      return Response.json({ success: true });
+    }
+
     // === VALIDAR USUÁRIO (usuário autenticado — verifica autorização Beta) ===
     if (action === 'validar_usuario') {
       const ownerEmail = Deno.env.get("OWNER_EMAIL");
@@ -55,19 +122,54 @@ Deno.serve(async (req) => {
         return Response.json({ autorizado: true });
       }
 
-      // Verificar convite Beta pendente
+      // Verificar convite Beta pendente ou aceito (por email ou por usuario_id)
       const convites = await base44.asServiceRole.entities.ConviteBeta.filter({
         email: user.email
       });
 
-      const now = new Date().toISOString();
-      const conviteAceito = convites.find(c => c.status === 'aceito');
+      // Também buscar convites já aceitos por este usuario_id (quando email era opcional)
+      const convitesPorUsuario = await base44.asServiceRole.entities.ConviteBeta.filter({
+        usuario_id: user.id
+      });
 
+      const todosConvites = [...(convites || []), ...(convitesPorUsuario || [])];
+      const now = new Date().toISOString();
+
+      const conviteAceito = todosConvites.find(c => c.status === 'aceito');
       if (conviteAceito) {
+        // Se o convite foi aceito mas o usuário ainda não tem empresa_id, configurar
+        if (!user.empresa_id) {
+          await base44.asServiceRole.entities.User.update(user.id, {
+            empresa_id: user.id,
+            perfil_interno: conviteAceito.perfil || 'administrador'
+          });
+
+          const planosExistentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({
+            empresa_id: user.id
+          });
+          if (!planosExistentes || planosExistentes.length === 0) {
+            const plano = conviteAceito.plano || 'start';
+            const limites = {
+              start: { processos: 30, usuarios: 1, creditos: 0, automacoes: 0 },
+              pro: { processos: 100, usuarios: 5, creditos: 50, automacoes: 100 },
+              premium: { processos: -1, usuarios: -1, creditos: 200, automacoes: 500 }
+            };
+            const l = limites[plano] || limites.start;
+            await base44.asServiceRole.entities.PlanoEmpresa.create({
+              empresa_id: user.id,
+              plano,
+              processos_limite: l.processos,
+              usuarios_limite: l.usuarios,
+              creditos_ia_limite: l.creditos,
+              automacoes_limite: l.automacoes,
+              ativo: true
+            });
+          }
+        }
         return Response.json({ autorizado: true });
       }
 
-      const convitePendente = convites.find(c =>
+      const convitePendente = todosConvites.find(c =>
         c.status === 'pendente' && (!c.validade || c.validade > now)
       );
 
@@ -116,21 +218,23 @@ Deno.serve(async (req) => {
     // === Ações administrativas (apenas super_admin) ===
     if (user.role !== 'super_admin') {
       const ownerEmail = Deno.env.get("OWNER_EMAIL");
-      if (!(ownerEmail && user.email === ownerEmail)) {
+      const PLATFORM_OWNER_EMAIL = 'webexprextechnology@gmail.com';
+      if (!(ownerEmail && user.email === ownerEmail) && user.email !== PLATFORM_OWNER_EMAIL) {
         return Response.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
 
     if (action === 'criar') {
       const { email, nome_empresa, plano, perfil, validade_dias } = body;
-      if (!email) return Response.json({ error: 'E-mail obrigatório' }, { status: 400 });
 
-      // Verificar convite pendente existente
-      const existing = await base44.asServiceRole.entities.ConviteBeta.filter({
-        email, status: 'pendente'
-      });
-      if (existing && existing.length > 0) {
-        return Response.json({ error: 'Já existe um convite pendente para este e-mail' }, { status: 400 });
+      // Verificar convite pendente existente (apenas se email foi informado)
+      if (email) {
+        const existing = await base44.asServiceRole.entities.ConviteBeta.filter({
+          email, status: 'pendente'
+        });
+        if (existing && existing.length > 0) {
+          return Response.json({ error: 'Já existe um convite pendente para este e-mail' }, { status: 400 });
+        }
       }
 
       // Gerar código de acesso curto e único (ex: DF-A3X7K2)
