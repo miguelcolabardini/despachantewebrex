@@ -93,6 +93,9 @@ Deno.serve(async (req) => {
 
     for (const proc of proximos) {
       try {
+        // Defense-in-depth: skip any process not owned by the caller's tenant
+        if (proc.empresa_id !== empresaId && proc.created_by_id !== empresaId) continue;
+
         // Deduplicacao
         const existing = await sdk.entities.HistoricoNotificacao.filter({
           gatilho: 'lembrete_prazo',

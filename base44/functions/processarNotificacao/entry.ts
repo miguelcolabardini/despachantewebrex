@@ -126,6 +126,11 @@ Deno.serve(async (req) => {
       return Response.json({ processed: false, reason: 'processo not found' });
     }
 
+    // Defense-in-depth: explicit ownership verification (never trust the filter alone)
+    if (processo.empresa_id !== empresaId && processo.created_by_id !== empresaId) {
+      return Response.json({ processed: false, reason: 'processo not found' });
+    }
+
     // Buscar cliente, veiculo, tipoServico
     const cliente = processo.cliente_id
       ? (await sdk.entities.Cliente.filter({ id: processo.cliente_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
