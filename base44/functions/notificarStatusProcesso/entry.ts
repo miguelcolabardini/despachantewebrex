@@ -148,12 +148,16 @@ export default async function(req) {
     let mensagemWhatsApp = null;
 
     if (whatsappEnabled && gatilhoAtivo && cliente?.telefone) {
-      // Buscar modelo de mensagem para este gatilho
-      const modelos = await sdk.entities.ModeloMensagem.filter({
+      // Buscar modelo de mensagem para este gatilho (modelos globais ou da empresa)
+      const modelosEmpresa = await sdk.entities.ModeloMensagem.filter({
         gatilho: triggerType,
         ativo: true,
-        $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+        empresa_id: empresaId,
       });
+      const modelosGlobais = modelosEmpresa.length === 0
+        ? await sdk.entities.ModeloMensagem.filter({ gatilho: triggerType, ativo: true })
+        : [];
+      const modelos = modelosEmpresa.length > 0 ? modelosEmpresa : modelosGlobais;
 
       const templateData = {
         nome_cliente: nomeCliente,
