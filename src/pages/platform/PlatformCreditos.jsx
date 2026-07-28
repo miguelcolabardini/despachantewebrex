@@ -8,6 +8,7 @@ import { PLANOS_INFO, TIPOS_IA, safeFormat, aggregateUsageByCompany, projectLimi
 import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
 import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
 import ConsumoColaboradores from '@/components/platform/ConsumoColaboradores';
+import ConsumoDespachanteChart from '@/components/platform/ConsumoDespachanteChart';
 
 const TIPOS_IA_ICONS = {
   mensagem: MessageSquare,
@@ -253,6 +254,8 @@ export default function PlatformCreditos() {
           ) : <p className="text-sm text-slate-500 text-center py-8">Nenhum cache hit registrado.</p>}
         </PlatformSectionCard>
       </div>
+
+      <ConsumoDespachanteChart usoIA={usoIA} planos={planos} usuarios={usuarios} consumoPorEmpresa={consumoPorEmpresa} />
 
       <ConsumoColaboradores usoIA={usoIA} usuarios={usuarios} planos={planos} />
 
