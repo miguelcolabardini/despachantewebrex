@@ -208,14 +208,32 @@ export default function ProcessoDetalhe() {
 
   function atualizarStatus() {
     if (!novoStatus) return;
+    const statusAnterior = processo.status;
+    const statusNovo = novoStatus;
     const historico = [...(processo.historico || []), {
       data: new Date().toISOString(),
-      status_anterior: processo.status,
-      status_novo: novoStatus,
+      status_anterior: statusAnterior,
+      status_novo: statusNovo,
       observacao: obs,
       usuario: 'Despachante',
     }];
-    updateMutation.mutate({ status: novoStatus, historico, observacoes: processo.observacoes });
+    updateMutation.mutate(
+      { status: statusNovo, historico, observacoes: processo.observacoes },
+      {
+        onSuccess: async () => {
+          try {
+            await base44.functions.invoke('notificarStatusProcesso', {
+              processo_id: id,
+              status_anterior: statusAnterior,
+              status_novo: statusNovo,
+              observacao: obs,
+            });
+          } catch (e) {
+            console.error('Erro ao notificar cliente:', e);
+          }
+        },
+      }
+    );
   }
 
   const currentStep = STATUS_FLOW.indexOf(processo.status);

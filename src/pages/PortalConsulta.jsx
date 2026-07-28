@@ -1,11 +1,19 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { ArrowLeft, Shield, Clock, CheckCircle, AlertCircle, FileText, DollarSign, Car, MessageCircle, Phone, Mail, MapPin, XCircle, Paperclip, Upload, PenLine, Download } from 'lucide-react';
+import { ArrowLeft, Shield, Clock, CheckCircle, AlertCircle, FileText, DollarSign, Car, MessageCircle, Phone, Mail, MapPin, XCircle, Paperclip, Upload, PenLine, Download, BellRing } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 import PortalProcessoDetalhe from '@/components/portal/PortalProcessoDetalhe';
+
+const STATUS_LABELS_PORTAL = {
+  aguardando_docs: 'Aguardando Documentos',
+  em_andamento: 'Em Andamento',
+  aguardando_taxas: 'Aguardando Taxas',
+  finalizado: 'Finalizado',
+  cancelado: 'Cancelado',
+};
 
 const TIPOS_PERMITIDOS = 'application/pdf,image/jpeg,image/jpg,image/png';
 const TAMANHO_MAXIMO = 10 * 1024 * 1024;
@@ -28,6 +36,32 @@ export default function PortalConsulta() {
 
   useEffect(() => { if (!needCpf) carregarDados(); }, [codigo, needCpf]);
 
+  const lastStatusesRef = useRef({});
+  const pollIntervalRef = useRef(null);
+
+  const showStatusNotification = useCallback((proc, oldStatus) => {
+    const statusLabel = STATUS_LABELS_PORTAL[proc.status] || proc.status;
+    const numProc = proc.numero || proc.id.slice(-6).toUpperCase();
+    const title = '📊 Status do processo atualizado';
+    const body = `Processo #${numProc}: ${oldStatus ? STATUS_LABELS_PORTAL[oldStatus] || oldStatus + ' → ' : ''}${statusLabel}`;
+
+    toast.success(title, { description: body, duration: 8000, icon: <BellRing className="w-4 h-4" /> });
+
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        const n = new Notification(title, { body, icon: '/favicon.ico', tag: 'proc_' + proc.id });
+        n.onclick = () => { window.focus(); n.close(); };
+        setTimeout(() => n.close(), 10000);
+      } catch (e) { /* silent */ }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }, []);
+
   async function carregarDados() {
     setLoading(true);
     setErro('');
@@ -44,6 +78,14 @@ export default function PortalConsulta() {
       setProcessos(data.processos || []);
       setNotificacoes(data.notificacoes || []);
       setEmpresa(data.empresa);
+
+      // Inicializar referência de status na primeira carga
+      (data.processos || []).forEach(p => {
+        if (!lastStatusesRef.current[p.id]) {
+          lastStatusesRef.current[p.id] = p.status;
+        }
+      });
+
       if (data.processos?.length > 0 && !selectedProcessoId) {
         setSelectedProcessoId(data.processos[0].id);
       }
@@ -58,6 +100,41 @@ export default function PortalConsulta() {
   const processoSelecionado = processos.find(p => p.id === selectedProcessoId);
   const whatsappNumero = (empresa?.whatsapp_numero || empresa?.telefone || '').replace(/\D/g, '');
   const ultimaNotificacao = notificacoes[0];
+
+  // Polling para detectar mudanças de status em tempo real (página pública, sem auth)
+  useEffect(() => {
+    if (!cliente || processos.length === 0) return;
+
+    const checkUpdates = async () => {
+      try {
+        const res = await base44.functions.invoke('portalConsulta', {
+          portal_token: codigo,
+          cpf: cpfState.replace(/\D/g, ''),
+        });
+        if (res.data?.error || !res.data?.processos) return;
+
+        const novosProcessos = res.data.processos;
+        let houveMudanca = false;
+
+        novosProcessos.forEach(np => {
+          const statusAntigo = lastStatusesRef.current[np.id];
+          if (statusAntigo && statusAntigo !== np.status) {
+            showStatusNotification(np, statusAntigo);
+            houveMudanca = true;
+          }
+          lastStatusesRef.current[np.id] = np.status;
+        });
+
+        if (houveMudanca) {
+          setProcessos(novosProcessos);
+          setNotificacoes(res.data.notificacoes || []);
+        }
+      } catch (e) { /* silent */ }
+    };
+
+    pollIntervalRef.current = setInterval(checkUpdates, 15000);
+    return () => { if (pollIntervalRef.current) clearInterval(pollIntervalRef.current); };
+  }, [cliente, codigo, cpfState, showStatusNotification]);
 
   // CPF gate
   if (needCpf) {
