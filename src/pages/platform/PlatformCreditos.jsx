@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Zap, TrendingUp, Brain, MessageSquare, FileText, RefreshCw, BarChart3, ArrowUpDown, AlertTriangle, ChevronRight, Database, Radio } from 'lucide-react';
 import { PLANOS_INFO, TIPOS_IA, safeFormat, aggregateUsageByCompany, projectLimitReach, calculateTrend, getDailyAvg } from '@/utils/platformData';
@@ -9,6 +9,7 @@ import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
 import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
 import ConsumoColaboradores from '@/components/platform/ConsumoColaboradores';
 import ConsumoDespachanteChart from '@/components/platform/ConsumoDespachanteChart';
+import { usePlatformData } from '@/hooks/usePlatformData';
 
 const TIPOS_IA_ICONS = {
   mensagem: MessageSquare,
@@ -19,8 +20,6 @@ const TIPOS_IA_ICONS = {
   insight_executivo: Brain,
 };
 
-const RT_KEYS = ['uso_ia_platform', 'planos_platform', 'usuarios_platform'];
-
 export default function PlatformCreditos() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -28,15 +27,16 @@ export default function PlatformCreditos() {
   const [sortDir, setSortDir] = useState('desc');
   const [livePulse, setLivePulse] = useState(false);
 
-  const { data: usoIA = [] } = useQuery({ queryKey: ['uso_ia_platform'], queryFn: () => base44.entities.UsoIA.list('-created_date', 500), refetchInterval: 30000 });
-  const { data: planos = [] } = useQuery({ queryKey: ['planos_platform'], queryFn: () => base44.entities.PlanoEmpresa.list(), refetchInterval: 30000 });
-  const { data: usuarios = [] } = useQuery({ queryKey: ['usuarios_platform'], queryFn: () => base44.entities.User.list(), refetchInterval: 60000 });
+  const { data: platformData } = usePlatformData();
+  const usoIA = platformData?.usoIA || [];
+  const planos = platformData?.planos || [];
+  const usuarios = platformData?.usuarios || [];
 
   useEffect(() => {
     const invalidateAll = () => {
       setLivePulse(true);
       setTimeout(() => setLivePulse(false), 1500);
-      RT_KEYS.forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
+      queryClient.invalidateQueries({ queryKey: ['platform_data_all'] });
     };
     const subs = [
       base44.entities.UsoIA.subscribe(invalidateAll),

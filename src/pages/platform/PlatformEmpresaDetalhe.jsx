@@ -1,7 +1,5 @@
 import { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Building2, Crown, Users, FileText, Zap, Brain, Plug, Clock, CheckCircle2, XCircle, UserPlus, TrendingUp } from 'lucide-react';
 import { PLANOS_INFO, TIPOS_IA, safeFormat, buildDailySeries } from '@/utils/platformData';
 import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
@@ -9,17 +7,19 @@ import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
 import CreditEvolutionChart from '@/components/platform/CreditEvolutionChart';
 import WeeklyBetaReport from '@/components/platform/WeeklyBetaReport';
 import EmpresaFinancialReport from '@/components/platform/EmpresaFinancialReport';
+import { usePlatformData } from '@/hooks/usePlatformData';
 
 export default function PlatformEmpresaDetalhe() {
   const { empresaId } = useParams();
   const navigate = useNavigate();
 
-  const { data: planos = [] } = useQuery({ queryKey: ['planos_platform'], queryFn: () => base44.entities.PlanoEmpresa.list() });
-  const { data: usuarios = [] } = useQuery({ queryKey: ['usuarios_platform'], queryFn: () => base44.entities.User.list() });
-  const { data: usoIA = [] } = useQuery({ queryKey: ['uso_ia_empresa', empresaId], queryFn: () => base44.entities.UsoIA.filter({ empresa_id: empresaId }) });
-  const { data: processos = [] } = useQuery({ queryKey: ['processos_empresa', empresaId], queryFn: () => base44.entities.Processo.filter({ empresa_id: empresaId }) });
-  const { data: logs = [] } = useQuery({ queryKey: ['logs_empresa', empresaId], queryFn: () => base44.entities.LogIntegracao.filter({ empresa_id: empresaId }) });
-  const { data: convites = [] } = useQuery({ queryKey: ['convites_empresa', empresaId], queryFn: () => base44.entities.ConviteEquipe.filter({ empresa_id: empresaId }) });
+  const { data: platformData } = usePlatformData();
+  const planos = platformData?.planos || [];
+  const usuarios = platformData?.usuarios || [];
+  const usoIA = useMemo(() => (platformData?.usoIA || []).filter(u => u.empresa_id === empresaId), [platformData, empresaId]);
+  const processos = useMemo(() => (platformData?.processos || []).filter(p => p.empresa_id === empresaId), [platformData, empresaId]);
+  const logs = useMemo(() => (platformData?.logsIntegracao || []).filter(l => l.empresa_id === empresaId), [platformData, empresaId]);
+  const convites = useMemo(() => (platformData?.convitesEquipe || []).filter(c => c.empresa_id === empresaId), [platformData, empresaId]);
 
   const plano = planos.find(p => p.empresa_id === empresaId);
   const owner = usuarios.find(u => u.id === empresaId);

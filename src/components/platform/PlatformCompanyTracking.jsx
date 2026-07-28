@@ -1,20 +1,12 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { PLANOS_INFO, TIPOS_IA, safeFormat } from '@/utils/platformData';
 import { Building2, Brain, FileText, Zap, Crown, Activity, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { usePlatformData } from '@/hooks/usePlatformData';
 
 export default function PlatformCompanyTracking({ planos, usuarios, usoIA, processos, consumoPorEmpresa }) {
-  const { data: cobrancas = [] } = useQuery({
-    queryKey: ['cobrancas_platform'],
-    queryFn: () => base44.entities.Cobranca.list('-created_date', 500),
-    refetchInterval: 30000,
-  });
-  const { data: documentos = [] } = useQuery({
-    queryKey: ['documentos_platform'],
-    queryFn: () => base44.entities.Documento.list('-created_date', 500),
-    refetchInterval: 30000,
-  });
+  const { data: platformData } = usePlatformData();
+  const cobrancas = platformData?.cobrancas || [];
+  const documentos = platformData?.documentos || [];
 
   const companies = useMemo(() => {
     return planos.map(plano => {

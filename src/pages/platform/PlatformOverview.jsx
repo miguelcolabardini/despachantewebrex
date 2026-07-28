@@ -11,47 +11,27 @@ import CompanyGrowthChart from '@/components/platform/CompanyGrowthChart';
 import HealthScoreCard from '@/components/platform/HealthScoreCard';
 import ChurnRiskCard from '@/components/platform/ChurnRiskCard';
 import PlatformCompanyTracking from '@/components/platform/PlatformCompanyTracking';
-
-const RT_KEYS = ['uso_ia_platform', 'planos_platform', 'processos_platform', 'logs_platform', 'usuarios_platform', 'convites_platform', 'convites_beta_platform', 'cobrancas_platform', 'documentos_platform'];
+import { usePlatformData } from '@/hooks/usePlatformData';
 
 export default function PlatformOverview() {
   const [refreshing, setRefreshing] = useState(false);
   const [livePulse, setLivePulse] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: usoIA = [], refetch } = useQuery({
-    queryKey: ['uso_ia_platform'],
-    queryFn: () => base44.entities.UsoIA.list('-created_date', 500),
-    refetchInterval: 30000,
-  });
-  const { data: planos = [] } = useQuery({
-    queryKey: ['planos_platform'],
-    queryFn: () => base44.entities.PlanoEmpresa.list(),
-    refetchInterval: 30000,
-  });
-  const { data: processos = [] } = useQuery({
-    queryKey: ['processos_platform'],
-    queryFn: () => base44.entities.Processo.list('-created_date', 500),
-    refetchInterval: 30000,
-  });
-  const { data: logsIntegracao = [] } = useQuery({
-    queryKey: ['logs_platform'],
-    queryFn: () => base44.entities.LogIntegracao.list('-created_date', 100),
-    refetchInterval: 30000,
-  });
-  const { data: usuarios = [] } = useQuery({
-    queryKey: ['usuarios_platform'],
-    queryFn: () => base44.entities.User.list(),
-    refetchInterval: 60000,
-  });
-  const { data: convites = [] } = useQuery({
-    queryKey: ['convites_platform'],
-    queryFn: () => base44.entities.ConviteEquipe.list('-created_date', 100),
-    refetchInterval: 30000,
-  });
+  const { data: platformData, refetch } = usePlatformData();
+  const usoIA = platformData?.usoIA || [];
+  const planos = platformData?.planos || [];
+  const processos = platformData?.processos || [];
+  const logsIntegracao = platformData?.logsIntegracao || [];
+  const usuarios = platformData?.usuarios || [];
+  const convites = platformData?.convitesEquipe || [];
+
   const { data: convitesBeta = [] } = useQuery({
     queryKey: ['convites_beta_platform'],
-    queryFn: () => base44.entities.ConviteBeta.list('-created_date', 200),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('gerenciarConviteBeta', { action: 'listar' });
+      return res.data?.convites || [];
+    },
     refetchInterval: 30000,
   });
 
@@ -60,7 +40,7 @@ export default function PlatformOverview() {
     const invalidateAll = () => {
       setLivePulse(true);
       setTimeout(() => setLivePulse(false), 1500);
-      RT_KEYS.forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
+      queryClient.invalidateQueries({ queryKey: ['platform_data_all'] });
     };
     const subs = [
       base44.entities.UsoIA.subscribe(invalidateAll),
@@ -75,8 +55,8 @@ export default function PlatformOverview() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([refetch()]);
-    RT_KEYS.forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
+    await refetch();
+    queryClient.invalidateQueries({ queryKey: ['convites_beta_platform'] });
     setRefreshing(false);
   };
 

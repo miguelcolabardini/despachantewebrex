@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { DollarSign, TrendingUp, Clock, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { usePlatformData } from '@/hooks/usePlatformData';
 
 const STATUS_CONFIG = {
   pago: { label: 'Pago', color: 'text-emerald-400', bg: 'bg-emerald-500/10', icon: CheckCircle2 },
@@ -14,14 +13,9 @@ const STATUS_CONFIG = {
 const formatBRL = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function EmpresaFinancialReport({ empresaId }) {
-  const { data: cobrancas = [] } = useQuery({
-    queryKey: ['cobrancas_empresa', empresaId],
-    queryFn: () => base44.entities.Cobranca.filter({ empresa_id: empresaId }),
-  });
-  const { data: processos = [] } = useQuery({
-    queryKey: ['processos_fin_empresa', empresaId],
-    queryFn: () => base44.entities.Processo.filter({ empresa_id: empresaId }),
-  });
+  const { data: platformData } = usePlatformData();
+  const cobrancas = useMemo(() => (platformData?.cobrancas || []).filter(c => c.empresa_id === empresaId), [platformData, empresaId]);
+  const processos = useMemo(() => (platformData?.processos || []).filter(p => p.empresa_id === empresaId), [platformData, empresaId]);
 
   const stats = useMemo(() => {
     const total = cobrancas.reduce((s, c) => s + (c.valor || 0), 0);

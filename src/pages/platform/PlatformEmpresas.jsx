@@ -1,9 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
 import { Building2, Search, Crown, Users, FileText, Zap, ChevronRight, Filter } from 'lucide-react';
 import { PLANOS_INFO, safeFormat, aggregateUsageByCompany, getLastActivityByEmpresa } from '@/utils/platformData';
+import { usePlatformData } from '@/hooks/usePlatformData';
 
 export default function PlatformEmpresas() {
   const navigate = useNavigate();
@@ -11,11 +10,12 @@ export default function PlatformEmpresas() {
   const [planFilter, setPlanFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  const { data: planos = [] } = useQuery({ queryKey: ['planos_platform'], queryFn: () => base44.entities.PlanoEmpresa.list() });
-  const { data: processos = [] } = useQuery({ queryKey: ['processos_platform'], queryFn: () => base44.entities.Processo.list('-created_date', 500) });
-  const { data: usoIA = [] } = useQuery({ queryKey: ['uso_ia_platform'], queryFn: () => base44.entities.UsoIA.list('-created_date', 500) });
-  const { data: usuarios = [] } = useQuery({ queryKey: ['usuarios_platform'], queryFn: () => base44.entities.User.list() });
-  const { data: logsIntegracao = [] } = useQuery({ queryKey: ['logs_platform'], queryFn: () => base44.entities.LogIntegracao.list('-created_date', 100) });
+  const { data: platformData } = usePlatformData();
+  const planos = platformData?.planos || [];
+  const processos = platformData?.processos || [];
+  const usoIA = platformData?.usoIA || [];
+  const usuarios = platformData?.usuarios || [];
+  const logsIntegracao = platformData?.logsIntegracao || [];
 
   const consumoPorEmpresa = useMemo(() => aggregateUsageByCompany(usoIA), [usoIA]);
   const lastActivity = useMemo(() => getLastActivityByEmpresa(usoIA, processos, logsIntegracao), [usoIA, processos, logsIntegracao]);
