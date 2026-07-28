@@ -8,10 +8,8 @@ export default async function(req) {
 
     // Apenas o dono da plataforma pode acessar estes dados
     const ownerEmail = Deno.env.get("OWNER_EMAIL");
-    const PLATFORM_OWNER_EMAIL = 'webexprextechnology@gmail.com';
-    const isOwner = user.role === 'super_admin' ||
-      (ownerEmail && user.email === ownerEmail) ||
-      user.email === PLATFORM_OWNER_EMAIL;
+    if (!ownerEmail) return Response.json({ error: 'Plataforma não configurada.' }, { status: 500 });
+    const isOwner = user.role === 'super_admin' || user.email === ownerEmail;
     if (!isOwner) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     // Buscar todos os dados via service role (bypassa RLS)

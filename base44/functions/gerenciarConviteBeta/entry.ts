@@ -218,8 +218,7 @@ Deno.serve(async (req) => {
     // === Ações administrativas (apenas super_admin) ===
     if (user.role !== 'super_admin') {
       const ownerEmail = Deno.env.get("OWNER_EMAIL");
-      const PLATFORM_OWNER_EMAIL = 'webexprextechnology@gmail.com';
-      if (!(ownerEmail && user.email === ownerEmail) && user.email !== PLATFORM_OWNER_EMAIL) {
+      if (!ownerEmail || user.email !== ownerEmail) {
         return Response.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

@@ -7,6 +7,9 @@ Deno.serve(async (req) => {
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    if (user.role !== 'admin' && user.role !== 'super_admin') {
+      return Response.json({ error: 'Acesso restrito a administradores.' }, { status: 403 });
+    }
 
     const connectors = [
       { type: 'googledocs', id: '6a50584949fac90971104242' },
