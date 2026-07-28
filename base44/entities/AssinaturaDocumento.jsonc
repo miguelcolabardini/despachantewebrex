@@ -78,6 +78,11 @@
           }
         },
         {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
           "data.empresa_id": "{{user.id}}"
         },
         {
