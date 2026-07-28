@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import {
   ChevronDown, ChevronRight, User, Globe, Clock, FileText, PenLine, Award,
-  Copy, ExternalLink, Link2, AlertCircle, CheckCircle, XCircle, Eye, FileUp
+  Copy, ExternalLink, Link2, AlertCircle, CheckCircle, XCircle, Eye, FileUp, Car
 } from 'lucide-react';
 import { format, parseISO, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import StatusBadge from '@/components/shared/StatusBadge';
 
 const STATUS_LABELS = {
   aguardando_docs: 'Aguardando Docs',
@@ -40,18 +42,17 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
   const [gerando, setGerando] = useState(false);
   const { cliente, processos, documentos, assinaturas, acessos, ultimoAcesso, diasSemAcesso, temToken } = data;
 
-  const docsPendentes = documentos.filter(d => d.status === 'pendente').length;
-  const docsAprovados = documentos.filter(d => d.status === 'aprovado').length;
-  const assinaturasPendentes = assinaturas.filter(a => a.status === 'pendente').length;
-  const assinaturasOk = assinaturas.filter(a => a.status === 'assinado').length;
+  const docsPendentes = documentos.filter(d => d.status === 'pendente');
+  const docsAprovados = documentos.filter(d => d.status === 'aprovado');
+  const assinaturasPendentes = assinaturas.filter(a => a.status === 'pendente');
+  const assinaturasOk = assinaturas.filter(a => a.status === 'assinado');
 
   async function gerarToken() {
     setGerando(true);
     try {
       const res = await base44.functions.invoke('portalGerarToken', { cliente_id: cliente.id });
       if (res.data?.error) { toast.error(res.data.error); return; }
-      toast.success('Link do portal gerado!');
-      // Copy to clipboard
+      toast.success('Link do portal gerado e copiado!');
       const url = `${window.location.origin}/portal/consulta/${res.data.portal_token}`;
       await navigator.clipboard.writeText(url).catch(() => {});
     } catch { toast.error('Erro ao gerar link.'); }
@@ -83,22 +84,42 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
     window.open(`${window.location.origin}/portal/consulta/${cliente.portal_token}`, '_blank');
   }
 
+  const statusAtividade = !temToken ? 'inactive' : !ultimoAcesso ? 'pending' : diasSemAcesso > 15 ? 'stale' : 'active';
+  const statusConfig = {
+    active: { label: 'Ativo', color: 'text-emerald-600', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+    stale: { label: 'Inativo', color: 'text-amber-600', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
+    pending: { label: 'Nunca acessou', color: 'text-orange-600', bg: 'bg-orange-500/10', border: 'border-orange-500/20' },
+    inactive: { label: 'Sem portal', color: 'text-slate-500', bg: 'bg-slate-500/10', border: 'border-slate-500/20' },
+  };
+  const status = statusConfig[statusAtividade];
+
   return (
-    <Card className="shadow-premium overflow-hidden">
+    <Card className={`shadow-premium overflow-hidden border-l-4 ${
+      statusAtividade === 'active' ? 'border-l-emerald-500' :
+      statusAtividade === 'stale' ? 'border-l-amber-500' :
+      statusAtividade === 'pending' ? 'border-l-orange-500' : 'border-l-slate-300'
+    }`}>
       {/* Header */}
-      <button onClick={onToggle} className="w-full flex items-center gap-3 px-5 py-4 hover:bg-muted/30 transition-colors text-left">
-        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+      <button onClick={onToggle} className="w-full flex items-center gap-4 px-5 py-4 hover:bg-muted/30 transition-colors text-left">
+        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
           <User className="w-5 h-5 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-semibold text-foreground truncate">{cliente.nome}</p>
-            {temToken && <span className="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-medium">Portal ativo</span>}
+            {temToken && (
+              <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
+                <Globe className="w-2.5 h-2.5" /> Portal ativo
+              </span>
+            )}
+            <span className={`text-[10px] ${status.color} ${status.bg} px-2 py-0.5 rounded-full font-medium`}>
+              {status.label}
+            </span>
           </div>
-          <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+          <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
             <span>{processos.length} processo(s)</span>
-            {docsPendentes > 0 && <span className="text-amber-600">{docsPendentes} doc(s) pend.</span>}
-            {assinaturasPendentes > 0 && <span className="text-purple-600">{assinaturasPendentes} assinatura(s) pend.</span>}
+            {docsPendentes.length > 0 && <span className="text-amber-600">{docsPendentes.length} doc(s) pend.</span>}
+            {assinaturasPendentes.length > 0 && <span className="text-purple-600">{assinaturasPendentes.length} assinatura(s) pend.</span>}
             {ultimoAcesso ? (
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" />
@@ -109,12 +130,19 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
             ) : null}
           </div>
         </div>
-        {expanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {temToken && (
+            <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={(e) => { e.stopPropagation(); abrirPortal(); }}>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Button>
+          )}
+          {expanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        </div>
       </button>
 
       {/* Expanded content */}
       {expanded && (
-        <div className="border-t border-border px-5 py-4 space-y-4">
+        <div className="border-t border-border px-5 py-4 space-y-5 bg-muted/10">
           {/* Portal actions */}
           <div className="flex items-center gap-2 flex-wrap">
             {temToken ? (
@@ -127,7 +155,7 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
                 </Button>
               </>
             ) : (
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={gerarToken} disabled={gerando}>
+              <Button size="sm" className="h-8 text-xs gap-1.5" onClick={gerarToken} disabled={gerando}>
                 <Link2 className="w-3.5 h-3.5" /> {gerando ? 'Gerando...' : 'Gerar Link do Portal'}
               </Button>
             )}
@@ -135,20 +163,32 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
 
           {/* Stats grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-muted/30 rounded-lg p-3 text-center">
+            <div className="bg-card rounded-lg p-3 text-center border border-border">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center mx-auto mb-1.5">
+                <FileText className="w-4 h-4 text-blue-400" />
+              </div>
               <p className="text-lg font-bold text-foreground">{processos.length}</p>
               <p className="text-xs text-muted-foreground">Processos</p>
             </div>
-            <div className="bg-muted/30 rounded-lg p-3 text-center">
-              <p className="text-lg font-bold text-amber-600">{docsPendentes}</p>
+            <div className="bg-card rounded-lg p-3 text-center border border-border">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center mx-auto mb-1.5">
+                <Clock className="w-4 h-4 text-amber-400" />
+              </div>
+              <p className="text-lg font-bold text-amber-600">{docsPendentes.length}</p>
               <p className="text-xs text-muted-foreground">Docs Pendentes</p>
             </div>
-            <div className="bg-muted/30 rounded-lg p-3 text-center">
-              <p className="text-lg font-bold text-emerald-600">{docsAprovados}</p>
+            <div className="bg-card rounded-lg p-3 text-center border border-border">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center mx-auto mb-1.5">
+                <CheckCircle className="w-4 h-4 text-emerald-400" />
+              </div>
+              <p className="text-lg font-bold text-emerald-600">{docsAprovados.length}</p>
               <p className="text-xs text-muted-foreground">Docs Aprovados</p>
             </div>
-            <div className="bg-muted/30 rounded-lg p-3 text-center">
-              <p className="text-lg font-bold text-purple-600">{assinaturasPendentes}</p>
+            <div className="bg-card rounded-lg p-3 text-center border border-border">
+              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center mx-auto mb-1.5">
+                <PenLine className="w-4 h-4 text-purple-400" />
+              </div>
+              <p className="text-lg font-bold text-purple-600">{assinaturasPendentes.length}</p>
               <p className="text-xs text-muted-foreground">Assin. Pendentes</p>
             </div>
           </div>
@@ -156,32 +196,32 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
           {/* Processos */}
           <div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Processos</p>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {processos.map(p => {
                 const pDocs = documentos.filter(d => d.processo_id === p.id);
                 const pAssinaturas = assinaturas.filter(a => a.processo_id === p.id);
                 return (
-                  <div key={p.id} className="p-2.5 rounded-lg bg-muted/20 border border-border/50">
+                  <div key={p.id} className="p-3 rounded-lg bg-card border border-border hover:border-primary/30 transition-colors">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">
-                          {p.numero || p.id.slice(-6).toUpperCase()} · {p.tipo_servico_id ? 'Serviço' : ''}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{STATUS_LABELS[p.status] || p.status}</p>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-foreground">#{p.numero || p.id.slice(-6).toUpperCase()}</span>
+                          <StatusBadge status={p.status} />
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground flex-shrink-0">
-                        <span>{pDocs.length} docs</span>
-                        <span>{pAssinaturas.length} assin.</span>
+                        {pDocs.length > 0 && <span className="flex items-center gap-0.5"><FileText className="w-3 h-3" />{pDocs.length}</span>}
+                        {pAssinaturas.length > 0 && <span className="flex items-center gap-0.5"><PenLine className="w-3 h-3" />{pAssinaturas.length}</span>}
+                        {p.valor_cobrado && <span className="font-medium text-foreground">R$ {p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>}
                       </div>
                     </div>
-                    {/* Pending assinaturas with copy link */}
                     {pAssinaturas.filter(a => a.status === 'pendente').map(a => (
-                      <div key={a.id} className="mt-2 flex items-center gap-2 p-2 rounded bg-purple-50 border border-purple-100">
+                      <div key={a.id} className="mt-2 flex items-center gap-2 p-2 rounded bg-purple-500/5 border border-purple-500/20">
                         <PenLine className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
-                        <span className="text-xs text-purple-800 truncate flex-1">{a.documento_id ? 'Assinatura pendente' : 'Assinatura'}</span>
+                        <span className="text-xs text-purple-700 truncate flex-1">Assinatura pendente</span>
                         {temToken && (
                           <Button size="sm" variant="ghost" className="h-6 text-[10px] gap-1 text-purple-600" onClick={() => copiarLinkAssinatura(a.id)}>
-                            <Copy className="w-3 h-3" /> Link restrito
+                            <Copy className="w-3 h-3" /> Copiar link
                           </Button>
                         )}
                       </div>
@@ -201,7 +241,7 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
                 {acessos.slice(0, 15).map(a => {
                   const Icon = ACAO_ICONS[a.acao] || Eye;
                   return (
-                    <div key={a.id} className="flex items-center gap-2 text-xs">
+                    <div key={a.id} className="flex items-center gap-2 text-xs px-2 py-1.5 rounded hover:bg-muted/30">
                       <Icon className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                       <span className="text-foreground">{ACAO_LABELS[a.acao] || a.acao}</span>
                       <span className="text-muted-foreground ml-auto">
@@ -219,8 +259,8 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Assinaturas</p>
               <div className="flex gap-2 flex-wrap">
-                {assinaturasOk > 0 && <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full flex items-center gap-1"><CheckCircle className="w-3 h-3" /> {assinaturasOk} assinada(s)</span>}
-                {assinaturasPendentes > 0 && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full flex items-center gap-1"><PenLine className="w-3 h-3" /> {assinaturasPendentes} pendente(s)</span>}
+                {assinaturasOk.length > 0 && <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-200 gap-1"><CheckCircle className="w-3 h-3" /> {assinaturasOk.length} assinada(s)</Badge>}
+                {assinaturasPendentes.length > 0 && <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 gap-1"><PenLine className="w-3 h-3" /> {assinaturasPendentes.length} pendente(s)</Badge>}
               </div>
             </div>
           )}

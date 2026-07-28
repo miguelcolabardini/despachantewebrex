@@ -2,40 +2,22 @@ import { useState, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, Loader2, FileUp, Lock, CheckCircle2 } from 'lucide-react';
+import { Upload, Loader2, FileUp, CheckCircle2, FileSpreadsheet, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 const ENTIDADES = [
-  { value: 'Cliente', label: 'Clientes', requiredFields: ['nome'] },
-  { value: 'Veiculo', label: 'Veículos', requiredFields: ['cliente_id', 'placa', 'modelo'] },
-  { value: 'Lead', label: 'Leads', requiredFields: ['nome'] },
-  { value: 'Cobranca', label: 'Cobranças', requiredFields: ['processo_id', 'cliente_id', 'valor'] },
+  { value: 'Cliente', label: 'Clientes', requiredFields: ['nome'], fields: 'nome, cpf_cnpj, email, telefone, endereco, observacoes' },
+  { value: 'Veiculo', label: 'Veículos', requiredFields: ['cliente_id', 'placa', 'modelo'], fields: 'cliente_id, placa, modelo, marca, ano, renavam, chassi, cor' },
+  { value: 'Lead', label: 'Leads', requiredFields: ['nome'], fields: 'nome, telefone, email, origem, servico_interesse, observacoes' },
+  { value: 'Cobranca', label: 'Cobranças', requiredFields: ['processo_id', 'cliente_id', 'valor'], fields: 'processo_id, cliente_id, descricao, valor, vencimento, status' },
 ];
 
-export default function ImportarCSV({ isPremium }) {
+export default function ImportarCSV() {
   const [entidade, setEntidade] = useState('Cliente');
   const [importando, setImportando] = useState(false);
   const [resultado, setResultado] = useState(null);
+  const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef(null);
-
-  if (!isPremium) {
-    return (
-      <div className="bg-card rounded-xl border border-border shadow-sm p-5">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-            <Lock className="w-5 h-5 text-muted-foreground" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">Importar Dados (CSV)</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              A importação de dados via CSV está disponível apenas no plano <strong>Premium</strong>.
-              Faça upgrade para importar clientes, veículos, leads e cobranças em massa.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   function parseCSV(text) {
     const lines = text.trim().split(/\r?\n/);
@@ -48,7 +30,6 @@ export default function ImportarCSV({ isPremium }) {
       const obj = {};
       headers.forEach((h, idx) => {
         const val = values[idx];
-        // tenta converter número
         if (val !== '' && !isNaN(val) && h !== 'cpf_cnpj' && h !== 'placa' && h !== 'telefone' && h !== 'cep') {
           obj[h] = Number(val);
         } else if (val === 'true') {
@@ -64,10 +45,7 @@ export default function ImportarCSV({ isPremium }) {
     return rows;
   }
 
-  async function handleFile(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  async function processarArquivo(file) {
     if (!file.name.endsWith('.csv')) {
       toast.error('Selecione um arquivo CSV.');
       return;
@@ -93,7 +71,6 @@ export default function ImportarCSV({ isPremium }) {
         return;
       }
 
-      // Adiciona empresa_id automaticamente se a entidade suportar
       const user = await base44.auth.me();
       const empresaId = user.empresa_id || user.id;
       const registrosComTenant = registros.map(r => {
@@ -104,7 +81,7 @@ export default function ImportarCSV({ isPremium }) {
       const batch = registrosComTenant.slice(0, 500);
       await base44.entities[entidade].bulkCreate(batch);
 
-      setResultado({ total: registros.length, importados: batch.length });
+      setResultado({ total: registros.length, importados: batch.length, entidade: config.label });
       toast.success(`${batch.length} registro(s) importado(s) com sucesso!`);
       if (fileRef.current) fileRef.current.value = '';
     } catch (err) {
@@ -114,26 +91,37 @@ export default function ImportarCSV({ isPremium }) {
     }
   }
 
+  function handleFile(e) {
+    const file = e.target.files?.[0];
+    if (file) processarArquivo(file);
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) processarArquivo(file);
+  }
+
+  const configAtual = ENTIDADES.find(e => e.value === entidade);
+
   return (
-    <div className="bg-card rounded-xl border border-border shadow-sm p-5">
-      <div className="flex items-start gap-3 mb-4">
+    <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+      <div className="flex items-start gap-3 p-5 border-b border-border">
         <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center flex-shrink-0">
           <FileUp className="w-5 h-5 text-success" />
         </div>
         <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-foreground">Importar Dados (CSV)</h3>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success font-medium">Premium</span>
-          </div>
+          <h3 className="text-sm font-semibold text-foreground">Importar Dados (CSV)</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             Importe dados em massa via arquivo CSV. A primeira linha deve conter os nomes das colunas.
           </p>
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="p-5 space-y-4">
         <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">Tipo de dado</label>
+          <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Tipo de dado</label>
           <Select value={entidade} onValueChange={v => { setEntidade(v); setResultado(null); }}>
             <SelectTrigger className="w-full sm:w-64"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -142,7 +130,15 @@ export default function ImportarCSV({ isPremium }) {
           </Select>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
+        <div
+          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={handleDrop}
+          className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer ${
+            dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-muted/30'
+          }`}
+          onClick={() => fileRef.current?.click()}
+        >
           <input
             ref={fileRef}
             type="file"
@@ -150,26 +146,35 @@ export default function ImportarCSV({ isPremium }) {
             onChange={handleFile}
             disabled={importando}
             className="hidden"
-            id="csv-upload"
           />
-          <Button
-            onClick={() => fileRef.current?.click()}
-            disabled={importando}
-            variant="outline"
-            className="gap-2"
-          >
-            {importando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            {importando ? 'Importando...' : 'Selecionar arquivo CSV'}
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            Campos obrigatórios: {ENTIDADES.find(e => e.value === entidade)?.requiredFields.join(', ')}
-          </span>
+          {importando ? (
+            <div className="flex flex-col items-center gap-2">
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+              <p className="text-sm font-medium text-foreground">Importando...</p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <FileSpreadsheet className="w-6 h-6 text-primary" />
+              </div>
+              <p className="text-sm font-medium text-foreground">Clique ou arraste um arquivo CSV</p>
+              <p className="text-xs text-muted-foreground">Máximo de 500 registros por importação</p>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/30 border border-border">
+          <AlertCircle className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+          <div className="text-xs text-muted-foreground">
+            <p className="font-medium text-foreground mb-0.5">Campos obrigatórios: {configAtual.requiredFields.join(', ')}</p>
+            <p>Colunas disponíveis: {configAtual.fields}</p>
+          </div>
         </div>
 
         {resultado && (
-          <div className="flex items-center gap-2 text-sm text-success bg-success/5 border border-success/20 rounded-lg px-3 py-2">
+          <div className="flex items-center gap-2 text-sm text-success bg-success/5 border border-success/20 rounded-lg px-4 py-3">
             <CheckCircle2 className="w-4 h-4" />
-            {resultado.importados} registro(s) importado(s).
+            <span><strong>{resultado.importados}</strong> registro(s) de {resultado.entidade} importado(s) com sucesso!</span>
           </div>
         )}
       </div>
