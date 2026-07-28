@@ -1,9 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { Zap, TrendingUp, Brain, MessageSquare, FileText, RefreshCw, BarChart3, ArrowUpDown, AlertTriangle, ChevronRight, Database } from 'lucide-react';
+import { Zap, TrendingUp, Brain, MessageSquare, FileText, RefreshCw, BarChart3, ArrowUpDown, AlertTriangle, ChevronRight, Database, Radio } from 'lucide-react';
 import { PLANOS_INFO, TIPOS_IA, safeFormat, aggregateUsageByCompany, projectLimitReach, calculateTrend, getDailyAvg } from '@/utils/platformData';
 import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
 import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
@@ -18,14 +18,31 @@ const TIPOS_IA_ICONS = {
   insight_executivo: Brain,
 };
 
+const RT_KEYS = ['uso_ia_platform', 'planos_platform', 'usuarios_platform'];
+
 export default function PlatformCreditos() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [sortField, setSortField] = useState('creditos');
   const [sortDir, setSortDir] = useState('desc');
+  const [livePulse, setLivePulse] = useState(false);
 
-  const { data: usoIA = [] } = useQuery({ queryKey: ['uso_ia_platform'], queryFn: () => base44.entities.UsoIA.list('-created_date', 500) });
-  const { data: planos = [] } = useQuery({ queryKey: ['planos_platform'], queryFn: () => base44.entities.PlanoEmpresa.list() });
-  const { data: usuarios = [] } = useQuery({ queryKey: ['usuarios_platform'], queryFn: () => base44.entities.User.list() });
+  const { data: usoIA = [] } = useQuery({ queryKey: ['uso_ia_platform'], queryFn: () => base44.entities.UsoIA.list('-created_date', 500), refetchInterval: 30000 });
+  const { data: planos = [] } = useQuery({ queryKey: ['planos_platform'], queryFn: () => base44.entities.PlanoEmpresa.list(), refetchInterval: 30000 });
+  const { data: usuarios = [] } = useQuery({ queryKey: ['usuarios_platform'], queryFn: () => base44.entities.User.list(), refetchInterval: 60000 });
+
+  useEffect(() => {
+    const invalidateAll = () => {
+      setLivePulse(true);
+      setTimeout(() => setLivePulse(false), 1500);
+      RT_KEYS.forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
+    };
+    const subs = [
+      base44.entities.UsoIA.subscribe(invalidateAll),
+      base44.entities.PlanoEmpresa.subscribe(invalidateAll),
+    ];
+    return () => subs.forEach(fn => fn && fn());
+  }, [queryClient]);
 
   const consumoPorEmpresa = useMemo(() => aggregateUsageByCompany(usoIA), [usoIA]);
   const totalCreditos = useMemo(() => usoIA.reduce((s, u) => s + (u.creditos_estimados || 0), 0), [usoIA]);
@@ -104,8 +121,13 @@ export default function PlatformCreditos() {
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold text-white">Créditos & Consumo</h1>
-        <p className="text-sm text-slate-400 mt-0.5">Consumo de IA por empresa, tendências e projeções</p>
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl sm:text-2xl font-bold text-white">Créditos & Consumo</h1>
+          <span className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full transition-all ${livePulse ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-500/10 text-emerald-400'}`}>
+            <Radio className={`w-3 h-3 ${livePulse ? 'animate-pulse' : ''}`} /> Ao Vivo
+          </span>
+        </div>
+        <p className="text-sm text-slate-400 mt-0.5">Consumo de IA por empresa, tendências e projeções · atualização automática a cada 30s</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
