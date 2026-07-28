@@ -222,12 +222,19 @@ export default function ProcessoDetalhe() {
       {
         onSuccess: async () => {
           try {
-            await base44.functions.invoke('notificarStatusProcesso', {
+            const res = await base44.functions.invoke('notificarStatusProcesso', {
               processo_id: id,
               status_anterior: statusAnterior,
               status_novo: statusNovo,
               observacao: obs,
             });
+            // Abrir WhatsApp automaticamente se houver link
+            if (res.data?.whatsapp_link) {
+              window.open(res.data.whatsapp_link, '_blank');
+              toast.success('WhatsApp aberto com mensagem pronta para envio!');
+            } else if (res.data?.email_enviado) {
+              toast.success('Cliente notificado por e-mail!');
+            }
           } catch (e) {
             console.error('Erro ao notificar cliente:', e);
           }

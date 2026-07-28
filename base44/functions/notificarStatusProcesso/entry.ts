@@ -8,6 +8,32 @@ const STATUS_LABELS = {
   cancelado: 'Cancelado',
 };
 
+function replaceVariables(template, data) {
+  let result = template;
+  const vars = {
+    '{nome_cliente}': data.nome_cliente || '',
+    '{telefone}': data.telefone || '',
+    '{numero_processo}': data.numero_processo || '',
+    '{tipo_processo}': data.tipo_processo || '',
+    '{status}': data.status || '',
+    '{placa}': data.placa || '',
+    '{veiculo}': data.veiculo || '',
+    '{despachante}': data.despachante || 'DespachanteWebrex',
+    '{data_atual}': data.data_atual || new Date().toLocaleDateString('pt-BR'),
+    '{observacao}': data.observacao || '',
+  };
+  for (const [key, value] of Object.entries(vars)) {
+    result = result.replaceAll(key, value);
+  }
+  return result;
+}
+
+function formatPhone(telefone) {
+  const digits = telefone.replace(/\D/g, '');
+  if (digits.startsWith('55') && digits.length >= 12) return digits;
+  return '55' + digits;
+}
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -23,6 +49,7 @@ export default async function(req) {
     }
 
     const empresaId = user.empresa_id || user.id;
+    const triggerType = 'status_' + status_novo;
 
     // Buscar processo com filtro de tenant
     const procs = await sdk.entities.Processo.filter({
@@ -58,10 +85,10 @@ export default async function(req) {
     const statusLabel = STATUS_LABELS[status_novo] || status_novo;
     const placa = veiculo?.placa || '';
 
-    // Mensagem curta para notificação na tela
-    const mensagemCurta = `Olá ${nomeCliente}, o status do seu processo ${numProcesso} foi atualizado para: ${statusLabel}.`;
+    // Mensagem padrão (caso não haja modelo cadastrado)
+    const mensagemPadrao = `Olá ${nomeCliente}, o status do seu processo ${numProcesso} (${tipoServicoNome}) foi atualizado para: ${statusLabel}.${placa ? ` Veículo: ${placa}.` : ''}${observacao ? ` Observação: ${observacao}` : ''}`;
 
-    // Corpo do email mais detalhado
+    // --- EMAIL ---
     const emailBody = [
       `Olá ${nomeCliente},`,
       '',
@@ -79,15 +106,15 @@ export default async function(req) {
       empresaNome,
     ].filter(Boolean).join('\n');
 
-    // Criar registro de notificação (alimenta o alerta na tela do cliente no Portal)
-    const notificacao = await sdk.entities.HistoricoNotificacao.create({
+    // Criar registro de notificação (email)
+    await sdk.entities.HistoricoNotificacao.create({
       processo_id: processo.id,
       cliente_id: processo.cliente_id || '',
       empresa_id: empresaId,
-      gatilho: 'status_' + status_novo,
-      referencia_id: processo.id + '_' + status_novo + '_' + Date.now(),
+      gatilho: triggerType,
+      referencia_id: processo.id + '_email_' + Date.now(),
       status_processo: status_novo,
-      mensagem_enviada: mensagemCurta,
+      mensagem_enviada: mensagemPadrao,
       modo_envio: 'manual',
       status_envio: 'enviado',
       data_envio: new Date().toISOString(),
@@ -96,7 +123,6 @@ export default async function(req) {
 
     // Enviar email (apenas para usuários registrados no app)
     let emailEnviado = false;
-    let emailErro = '';
     if (cliente?.email) {
       try {
         await sdk.integrations.Core.SendEmail({
@@ -105,17 +131,76 @@ export default async function(req) {
           body: emailBody,
         });
         emailEnviado = true;
-      } catch (e) {
-        emailErro = e.message || 'Falha ao enviar email';
+      } catch (e) { /* cliente pode não ser usuário registrado */ }
+    }
+
+    // --- WHATSAPP ---
+    // Verificar configuração do WhatsApp
+    const configs = await sdk.entities.ConfiguracaoWhatsApp.filter({
+      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+    });
+    const config = configs[0];
+    const whatsappEnabled = config?.whatsapp_enabled || false;
+    const gatilhosAtivos = config?.gatilhos_ativos || [];
+    const gatilhoAtivo = gatilhosAtivos.includes(triggerType);
+
+    let whatsappLink = null;
+    let mensagemWhatsApp = null;
+
+    if (whatsappEnabled && gatilhoAtivo && cliente?.telefone) {
+      // Buscar modelo de mensagem para este gatilho
+      const modelos = await sdk.entities.ModeloMensagem.filter({
+        gatilho: triggerType,
+        ativo: true,
+        $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+      });
+
+      const templateData = {
+        nome_cliente: nomeCliente,
+        telefone: cliente.telefone || '',
+        numero_processo: numProcesso,
+        tipo_processo: tipoServicoNome,
+        status: statusLabel,
+        placa,
+        veiculo: veiculo ? [veiculo.marca, veiculo.modelo, veiculo.ano].filter(Boolean).join(' ') : '',
+        despachante: empresaNome,
+        data_atual: new Date().toLocaleDateString('pt-BR'),
+        observacao: observacao || '',
+      };
+
+      if (modelos && modelos.length > 0) {
+        mensagemWhatsApp = replaceVariables(modelos[0].mensagem, templateData);
+      } else {
+        mensagemWhatsApp = mensagemPadrao;
       }
+
+      const phone = formatPhone(cliente.telefone);
+      const text = encodeURIComponent(mensagemWhatsApp);
+      whatsappLink = 'https://wa.me/' + phone + '?text=' + text;
+
+      // Criar registro de notificação WhatsApp
+      await sdk.entities.HistoricoNotificacao.create({
+        processo_id: processo.id,
+        cliente_id: processo.cliente_id || '',
+        empresa_id: empresaId,
+        gatilho: triggerType,
+        referencia_id: processo.id + '_whatsapp_' + Date.now(),
+        status_processo: status_novo,
+        mensagem_enviada: mensagemWhatsApp,
+        modo_envio: 'assisted',
+        status_envio: 'pendente',
+        data_envio: new Date().toISOString(),
+        enviado_por: user?.full_name || 'Despachante',
+      });
     }
 
     return Response.json({
       success: true,
-      notificacao_id: notificacao.id,
       email_enviado: emailEnviado,
-      email_erro: emailErro,
-      mensagem: mensagemCurta,
+      whatsapp_link: whatsappLink,
+      whatsapp_enabled: whatsappEnabled,
+      whatsapp_gatilho_ativo: gatilhoAtivo,
+      mensagem: mensagemWhatsApp || mensagemPadrao,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
