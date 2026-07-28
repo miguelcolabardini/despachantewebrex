@@ -40,6 +40,58 @@ export function aggregateUsageByCompany(usoIA) {
   }, {});
 }
 
+// Custo estimado por crédito de IA em BRL.
+// Valor placeholder — ajustar conforme custo real de tokens observado no painel de billing da API.
+// 1 crédito ≈ 1 execução de IA, mas o custo real varia por tipo, então este é um valor médio estimado.
+export const CUSTO_ESTIMADO_POR_CREDITO_BRL = 0.15;
+
+/**
+ * Constrói um relatório semanal de consumo de IA para uma empresa.
+ * Retorna array de objetos, um por semana (do mais antigo ao mais recente).
+ */
+export function buildWeeklyReport(usoIA, empresaId, numSemanas = 8) {
+  const now = new Date();
+  now.setHours(23, 59, 59, 999);
+  const weeks = [];
+
+  for (let i = numSemanas - 1; i >= 0; i--) {
+    const semanaFim = new Date(now);
+    semanaFim.setDate(semanaFim.getDate() - i * 7);
+    const semanaInicio = new Date(semanaFim);
+    semanaInicio.setDate(semanaInicio.getDate() - 6);
+    semanaInicio.setHours(0, 0, 0, 0);
+
+    const registrosSemana = usoIA.filter(u => {
+      if (u.empresa_id !== empresaId) return false;
+      const d = new Date(u.created_date || u.data);
+      if (isNaN(d.getTime())) return false;
+      return d >= semanaInicio && d <= semanaFim;
+    });
+
+    const totalExecucoes = registrosSemana.length;
+    const totalCreditos = registrosSemana.reduce((s, u) => s + (u.creditos_estimados || 0), 0);
+    const cacheHits = registrosSemana.filter(u => u.usou_cache).length;
+
+    const creditosPorTipo = {};
+    registrosSemana.forEach(u => {
+      const tipo = u.tipo || 'outro';
+      creditosPorTipo[tipo] = (creditosPorTipo[tipo] || 0) + (u.creditos_estimados || 0);
+    });
+
+    weeks.push({
+      semana_inicio: semanaInicio.toISOString().slice(0, 10),
+      semana_fim: semanaFim.toISOString().slice(0, 10),
+      total_execucoes: totalExecucoes,
+      total_creditos: totalCreditos,
+      creditos_por_tipo: creditosPorTipo,
+      taxa_cache: totalExecucoes > 0 ? Math.round((cacheHits / totalExecucoes) * 100) : 0,
+      custo_estimado_brl: Math.round(totalCreditos * CUSTO_ESTIMADO_POR_CREDITO_BRL * 100) / 100,
+    });
+  }
+
+  return weeks;
+}
+
 export function buildDailySeries(records, dateField, valueExtractor, days = 30) {
   const today = new Date();
   const byDay = {};

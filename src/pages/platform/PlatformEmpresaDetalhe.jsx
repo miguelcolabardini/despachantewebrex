@@ -7,6 +7,7 @@ import { PLANOS_INFO, TIPOS_IA, safeFormat, buildDailySeries } from '@/utils/pla
 import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
 import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
 import CreditEvolutionChart from '@/components/platform/CreditEvolutionChart';
+import WeeklyBetaReport from '@/components/platform/WeeklyBetaReport';
 
 export default function PlatformEmpresaDetalhe() {
   const { empresaId } = useParams();
@@ -181,6 +182,8 @@ export default function PlatformEmpresaDetalhe() {
           ) : <p className="text-sm text-slate-500 text-center py-8">Nenhum evento registrado.</p>}
         </PlatformSectionCard>
       </div>
+
+      <WeeklyBetaReport usoIA={usoIA} empresaId={empresaId} />
     </div>
   );
 }
