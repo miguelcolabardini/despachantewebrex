@@ -8,6 +8,7 @@ import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
 import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
 import CreditEvolutionChart from '@/components/platform/CreditEvolutionChart';
 import WeeklyBetaReport from '@/components/platform/WeeklyBetaReport';
+import EmpresaFinancialReport from '@/components/platform/EmpresaFinancialReport';
 
 export default function PlatformEmpresaDetalhe() {
   const { empresaId } = useParams();
@@ -181,6 +182,16 @@ export default function PlatformEmpresaDetalhe() {
             </div>
           ) : <p className="text-sm text-slate-500 text-center py-8">Nenhum evento registrado.</p>}
         </PlatformSectionCard>
+      </div>
+
+      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden mb-6">
+        <div className="px-5 py-4 border-b border-slate-800">
+          <h3 className="text-sm font-semibold text-white">Relatório Financeiro da Empresa</h3>
+          <p className="text-xs text-slate-500 mt-0.5">Cobranças, recebimentos e faturamento</p>
+        </div>
+        <div className="p-4 sm:p-5">
+          <EmpresaFinancialReport empresaId={empresaId} />
+        </div>
       </div>
 
       <WeeklyBetaReport usoIA={usoIA} empresaId={empresaId} />
