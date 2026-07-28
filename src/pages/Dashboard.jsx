@@ -9,9 +9,10 @@ import StatusBadge from '@/components/shared/StatusBadge';
 import DashboardKpi from '@/components/dashboard/DashboardKpi';
 import DashboardCharts from '@/components/dashboard/DashboardCharts';
 import DashboardAlerts from '@/components/dashboard/DashboardAlerts';
+import EmptyState from '@/components/shared/EmptyState';
 import {
   FileText, Users, CreditCard, TrendingUp, Clock, CheckCircle, Plus,
-  AlertTriangle, DollarSign, FolderOpen, PenLine, ArrowRight
+  AlertTriangle, DollarSign, FolderOpen, PenLine, ArrowRight, UserPlus, Sparkles
 } from 'lucide-react';
 import { format, parseISO, isAfter, subDays, addDays, differenceInDays, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -80,10 +81,50 @@ export default function Dashboard() {
 
   if (dadosCarregando) {
     return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-          <p className="text-sm text-muted-foreground">Carregando dados...</p>
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+        <div className="h-8 w-64 bg-muted animate-pulse rounded-lg mb-6" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-24 bg-muted animate-pulse rounded-xl" />)}
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-24 bg-muted animate-pulse rounded-xl" />)}
+        </div>
+        <div className="h-64 bg-muted animate-pulse rounded-xl" />
+      </div>
+    );
+  }
+
+  const primeiroAcesso = processos.length === 0 && clientes.length === 0 && cobrancas.length === 0;
+
+  if (primeiroAcesso) {
+    return (
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
+              {format(hoje, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })}
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{saudacao}, {nomeUsuario} 👋</h1>
+            <p className="text-sm text-muted-foreground mt-1">Bem-vindo ao DespachaFlow Pro!</p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-xl border border-border p-8 shadow-premium text-center max-w-2xl mx-auto">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-primary/10 flex items-center justify-center">
+            <Sparkles className="w-8 h-8 text-primary" />
+          </div>
+          <h2 className="text-xl font-bold text-foreground mb-2">Vamos começar!</h2>
+          <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+            Seu painel está pronto. Comece cadastrando seu primeiro cliente e depois crie um processo para ele.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Link to="/app/clientes">
+              <Button variant="outline" className="gap-2 w-full sm:w-auto"><UserPlus className="w-4 h-4" /> Cadastrar Cliente</Button>
+            </Link>
+            <Link to="/app/processos/novo">
+              <Button className="gap-2 w-full sm:w-auto"><Plus className="w-4 h-4" /> Criar Primeiro Processo</Button>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -100,9 +141,14 @@ export default function Dashboard() {
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{saudacao}, {nomeUsuario} 👋</h1>
           <p className="text-sm text-muted-foreground mt-1">Resumo operacional do escritório</p>
         </div>
-        <Link to="/app/processos/novo">
-          <Button className="gap-2 shadow-md shadow-primary/20"><Plus className="w-4 h-4" /> Novo Processo</Button>
-        </Link>
+        <div className="flex gap-2">
+          <Link to="/app/clientes">
+            <Button variant="outline" className="gap-2"><UserPlus className="w-4 h-4" /> Novo Cliente</Button>
+          </Link>
+          <Link to="/app/processos/novo">
+            <Button className="gap-2 shadow-md shadow-primary/20"><Plus className="w-4 h-4" /> Novo Processo</Button>
+          </Link>
+        </div>
       </div>
 
       {/* ── KPIs LINHA 1 ── */}

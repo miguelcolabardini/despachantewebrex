@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Search, FileText, Calendar, User, Download, Sheet } from 'lucide-react';
+import EmptyState from '@/components/shared/EmptyState';
 
 function exportarProcessosCSV(filtered, clienteMap, servicoMap) {
   const header = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor', 'Prazo'];
@@ -157,10 +158,22 @@ export default function Processos() {
           {[...Array(5)].map((_, i) => <div key={i} className="h-20 bg-muted animate-pulse rounded-xl" />)}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="font-medium">Nenhum processo encontrado</p>
-          <Link to="/app/processos/novo"><Button variant="link" className="text-primary mt-2">Abrir novo processo</Button></Link>
+        <div className="bg-card rounded-xl border border-border shadow-sm">
+          {search || statusFilter !== 'todos' ? (
+            <EmptyState
+              icon={Search}
+              title="Nenhum processo encontrado"
+              description="Tente ajustar a busca ou o filtro de status para encontrar o que procura."
+            />
+          ) : (
+            <EmptyState
+              icon={FileText}
+              title="Nenhum processo cadastrado"
+              description="Crie seu primeiro processo para começar a acompanhar atendimentos veiculares."
+              actionLabel="Criar Novo Processo"
+              actionTo="/app/processos/novo"
+            />
+          )}
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border shadow-sm divide-y divide-border">

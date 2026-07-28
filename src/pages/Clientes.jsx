@@ -13,6 +13,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Search, User, Phone, Mail, Pencil, Trash2, Car } from 'lucide-react';
+import EmptyState from '@/components/shared/EmptyState';
 import { toast } from 'sonner';
 
 const emptyForm = { nome: '', cpf_cnpj: '', email: '', telefone: '', endereco: '', observacoes: '' };
@@ -109,10 +110,22 @@ export default function Clientes() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <User className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="font-medium">{search ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}</p>
-          {!search && <Button onClick={openNew} variant="link" className="mt-2 text-primary">Cadastrar primeiro cliente</Button>}
+        <div className="bg-card rounded-xl border border-border shadow-sm">
+          {search ? (
+            <EmptyState
+              icon={Search}
+              title="Nenhum cliente encontrado"
+              description="Tente buscar por outro nome, CPF/CNPJ ou telefone."
+            />
+          ) : (
+            <EmptyState
+              icon={User}
+              title="Nenhum cliente cadastrado"
+              description="Cadastre seu primeiro cliente para começar a criar processos e cobranças."
+              actionLabel="Cadastrar Novo Cliente"
+              actionOnClick={openNew}
+            />
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

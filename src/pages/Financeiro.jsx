@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search, Download, Sheet, Sparkles, MessageCircle } from 'lucide-react';
+import EmptyState from '@/components/shared/EmptyState';
 import { openWhatsApp } from '@/utils/whatsappHelpers';
 import { gerarMensagemCobranca } from '@/utils/aiHelpers';
 
@@ -76,6 +77,7 @@ export default function Financeiro() {
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Cobranca.update(id, data),
     onSuccess: () => { qc.invalidateQueries(['cobrancas']); toast.success('Cobrança atualizada!'); },
+    onError: (error) => { toast.error(error?.response?.data?.error || error?.data?.error || 'Erro ao atualizar cobrança.'); },
   });
 
   const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
@@ -166,9 +168,20 @@ export default function Financeiro() {
       {isLoading ? (
         <div className="space-y-3">{[...Array(5)].map((_, i) => <div key={i} className="h-16 bg-muted animate-pulse rounded-xl" />)}</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <CreditCard className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="font-medium">Nenhuma cobrança encontrada</p>
+        <div className="bg-card rounded-xl border border-border shadow-sm">
+          {search || statusFilter !== 'todos' ? (
+            <EmptyState
+              icon={Search}
+              title="Nenhuma cobrança encontrada"
+              description="Tente ajustar a busca ou o filtro de status para encontrar o que procura."
+            />
+          ) : (
+            <EmptyState
+              icon={CreditCard}
+              title="Nenhuma cobrança cadastrada"
+              description="As cobranças são criadas a partir dos processos. Crie um processo e adicione uma cobrança para acompanhar aqui."
+            />
+          )}
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border shadow-sm divide-y divide-border">

@@ -71,8 +71,10 @@ export default function ProcessoDetalhe() {
     try {
       const resumo = await gerarResumoProcesso({ processo, cliente, veiculo, tipoServico, cobrancas: cobrancasProcesso });
       setResumoIA(resumo);
+      toast.success('Resumo gerado com sucesso!');
     } catch {
       setResumoIA('');
+      toast.error('Erro ao gerar resumo. Tente novamente.');
     } finally {
       setGerandoResumo(false);
     }
@@ -87,21 +89,25 @@ export default function ProcessoDetalhe() {
       setObs('');
       setNovoStatus('');
     },
+    onError: () => { toast.error('Erro ao atualizar processo. Tente novamente.'); },
   });
 
   const cobrancaUpdateMutation = useMutation({
     mutationFn: ({ cobId, data }) => base44.entities.Cobranca.update(cobId, data),
     onSuccess: () => { qc.invalidateQueries(['cobrancas']); toast.success('Cobrança atualizada!'); },
+    onError: () => { toast.error('Erro ao atualizar cobrança.'); },
   });
 
   const docMutation = useMutation({
     mutationFn: ({ docId, data }) => base44.entities.Documento.update(docId, data),
     onSuccess: () => { qc.invalidateQueries(['documentos', id]); toast.success('Documento atualizado!'); },
+    onError: () => { toast.error('Erro ao atualizar documento.'); },
   });
 
   const docCreateMutation = useMutation({
     mutationFn: (data) => base44.entities.Documento.create(data),
     onSuccess: () => { qc.invalidateQueries(['documentos', id]); toast.success('Solicitação criada!'); setNovoDocNome(''); setNovoDocTipo('outro'); },
+    onError: () => { toast.error('Erro ao criar solicitação de documento.'); },
   });
 
   function aprovarDoc(docId) {
@@ -153,6 +159,7 @@ export default function ProcessoDetalhe() {
       toast.success('Solicitação de assinatura criada!');
       setAssinaturaDocId('');
     },
+    onError: () => { toast.error('Erro ao solicitar assinatura.'); },
   });
 
   function solicitarAssinatura() {
