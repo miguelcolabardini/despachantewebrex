@@ -1,16 +1,79 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Bell, FileText, DollarSign, ClipboardCheck, AlertTriangle } from 'lucide-react';
 
 const seenIds = new Set();
 
+const ICONS = {
+  bell: '🔔',
+  doc: '📄',
+  money: '💰',
+  check: '✅',
+  alert: '⚠️',
+};
+
 export default function PushNotifications() {
   const initialized = useRef(false);
+  const permissionRef = useRef('default');
+
+  // Solicita permissão para notificações nativas do navegador
+  useEffect(() => {
+    if (!('Notification' in window)) return;
+    permissionRef.current = Notification.permission;
+    if (Notification.permission === 'default') {
+      Notification.requestPermission().then(p => { permissionRef.current = p; });
+    }
+  }, []);
+
+  // Envia uma notificação nativa + toast interno
+  const push = useCallback((title, body, iconKey = 'bell', tag) => {
+    // Toast interno (sempre visível dentro do app)
+    toast(title, {
+      description: body,
+      icon: <Bell className="w-4 h-4" />,
+      duration: 6000,
+    });
+
+    // Notificação nativa do navegador (visível mesmo em segundo plano)
+    if (permissionRef.current === 'granted' && document.hidden) {
+      try {
+        const n = new Notification(title, {
+          body,
+          icon: '/favicon.ico',
+          badge: '/favicon.ico',
+          tag,
+          dir: 'ltr',
+          lang: 'pt-BR',
+        });
+        // Foca a aba ao clicar
+        n.onclick = () => {
+          window.focus();
+          n.close();
+        };
+        // Auto-fecha após 8s
+        setTimeout(() => n.close(), 8000);
+      } catch (e) {
+        // Silencioso se não houver suporte
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
+
+    const gatilhoLabels = {
+      boas_vindas: 'Boas-vindas',
+      status_em_andamento: 'Processo em andamento',
+      status_aguardando_docs: 'Aguardando documentos',
+      status_aguardando_taxas: 'Aguardando taxas',
+      status_finalizado: 'Processo finalizado',
+      cobranca_criada: 'Cobrança gerada',
+      documento_solicitado: 'Documento solicitado',
+      assinatura_solicitada: 'Assinatura solicitada',
+      lembrete_prazo: 'Lembrete de prazo',
+    };
 
     // Notificações do histórico (mensagens enviadas, gatilhos)
     const unsubNotif = base44.entities.HistoricoNotificacao.subscribe((event) => {
@@ -19,23 +82,12 @@ export default function PushNotifications() {
       if (!n || seenIds.has(n.id)) return;
       seenIds.add(n.id);
 
-      const gatilhoLabels = {
-        boas_vindas: 'Boas-vindas',
-        status_em_andamento: 'Processo em andamento',
-        status_aguardando_docs: 'Aguardando documentos',
-        status_aguardando_taxas: 'Aguardando taxas',
-        status_finalizado: 'Processo finalizado',
-        cobranca_criada: 'Cobrança gerada',
-        documento_solicitado: 'Documento solicitado',
-        assinatura_solicitada: 'Assinatura solicitada',
-        lembrete_prazo: 'Lembrete de prazo',
-      };
-
-      toast('Nova notificação', {
-        description: gatilhoLabels[n.gatilho] || n.mensagem_enviada?.slice(0, 80) || 'Você tem uma nova atualização',
-        icon: <Bell className="w-4 h-4" />,
-        duration: 6000,
-      });
+      push(
+        'Nova notificação',
+        gatilhoLabels[n.gatilho] || n.mensagem_enviada?.slice(0, 80) || 'Você tem uma nova atualização',
+        'bell',
+        'notif_' + n.id
+      );
     });
 
     // Documentos — novo documento enviado pelo cliente
@@ -45,11 +97,12 @@ export default function PushNotifications() {
       if (!d || seenIds.has('doc_' + d.id)) return;
       seenIds.add('doc_' + d.id);
 
-      toast('Documento recebido', {
-        description: d.nome ? `"${d.nome}" foi adicionado` : 'Novo documento disponível',
-        icon: <FileText className="w-4 h-4" />,
-        duration: 5000,
-      });
+      push(
+        'Documento recebido',
+        d.nome ? `"${d.nome}" foi adicionado` : 'Novo documento disponível',
+        'doc',
+        'doc_' + d.id
+      );
     });
 
     // Cobranças — nova cobrança criada
@@ -60,11 +113,12 @@ export default function PushNotifications() {
       seenIds.add('cob_' + c.id);
 
       const valor = c.valor ? `R$ ${c.valor.toFixed(2).replace('.', ',')}` : '';
-      toast('Nova cobrança', {
-        description: valor ? `Cobrança de ${valor} criada` : 'Nova cobrança registrada',
-        icon: <DollarSign className="w-4 h-4" />,
-        duration: 5000,
-      });
+      push(
+        'Nova cobrança',
+        valor ? `Cobrança de ${valor} criada` : 'Nova cobrança registrada',
+        'money',
+        'cob_' + c.id
+      );
     });
 
     // Processos — mudança de status
@@ -72,7 +126,7 @@ export default function PushNotifications() {
       if (event.type !== 'update') return;
       const p = event.data;
       if (!p) return;
-      const key = 'proc_status_' + p.id;
+      const key = 'proc_status_' + p.id + '_' + p.status;
       if (seenIds.has(key)) return;
       seenIds.add(key);
 
@@ -84,11 +138,12 @@ export default function PushNotifications() {
         cancelado: 'Cancelado',
       };
 
-      toast('Processo atualizado', {
-        description: p.numero ? `Processo ${p.numero}: ${statusLabels[p.status] || p.status}` : `Status: ${statusLabels[p.status] || p.status}`,
-        icon: <ClipboardCheck className="w-4 h-4" />,
-        duration: 5000,
-      });
+      push(
+        'Processo atualizado',
+        p.numero ? `Processo ${p.numero}: ${statusLabels[p.status] || p.status}` : `Status: ${statusLabels[p.status] || p.status}`,
+        'check',
+        key
+      );
     });
 
     // Assinaturas — documento assinado
@@ -99,11 +154,12 @@ export default function PushNotifications() {
       if (seenIds.has('assin_' + a.id)) return;
       seenIds.add('assin_' + a.id);
 
-      toast.success('Documento assinado', {
-        description: a.nome_assinante ? `${a.nome_assinante} assinou o documento` : 'Um documento foi assinado',
-        icon: <ClipboardCheck className="w-4 h-4" />,
-        duration: 6000,
-      });
+      push(
+        'Documento assinado',
+        a.nome_assinante ? `${a.nome_assinante} assinou o documento` : 'Um documento foi assinado',
+        'check',
+        'assin_' + a.id
+      );
     });
 
     return () => {
@@ -113,7 +169,7 @@ export default function PushNotifications() {
       unsubProc?.();
       unsubAssin?.();
     };
-  }, []);
+  }, [push]);
 
   return null;
 }
