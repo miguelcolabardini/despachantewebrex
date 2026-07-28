@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { ArrowLeft, Shield, Clock, CheckCircle, AlertCircle, FileText, DollarSign, Car, MessageCircle, Phone, Mail, MapPin, XCircle, Paperclip, Upload, PenLine, Download, BellRing } from 'lucide-react';
+import { ArrowLeft, Shield, Clock, CheckCircle, AlertCircle, FileText, DollarSign, Car, MessageCircle, Phone, Mail, MapPin, XCircle, Paperclip, Upload, PenLine, Download, BellRing, BellOff } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -33,8 +33,18 @@ export default function PortalConsulta() {
 
   const [cpfState, setCpfState] = useState(cpfParam || '');
   const [needCpf, setNeedCpf] = useState(!cpfParam);
+  const [notifPerm, setNotifPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'denied');
+  const swRef = useRef(null);
 
   useEffect(() => { if (!needCpf) carregarDados(); }, [codigo, needCpf]);
+
+  // Registrar service worker para notificações em segundo plano
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js').then((reg) => {
+      swRef.current = reg;
+    }).catch(() => { /* silent */ });
+  }, []);
 
   const lastStatusesRef = useRef({});
   const pollIntervalRef = useRef(null);
@@ -42,23 +52,52 @@ export default function PortalConsulta() {
   const showStatusNotification = useCallback((proc, oldStatus) => {
     const statusLabel = STATUS_LABELS_PORTAL[proc.status] || proc.status;
     const numProc = proc.numero || proc.id.slice(-6).toUpperCase();
-    const title = '📊 Status do processo atualizado';
-    const body = `Processo #${numProc}: ${oldStatus ? STATUS_LABELS_PORTAL[oldStatus] || oldStatus + ' → ' : ''}${statusLabel}`;
+    const title = '📊 Atualização no seu processo';
+    const body = `Processo #${numProc}: ${oldStatus ? STATUS_LABELS_PORTAL[oldStatus] + ' → ' : ''}${statusLabel}`;
 
     toast.success(title, { description: body, duration: 8000, icon: <BellRing className="w-4 h-4" /> });
 
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      try {
-        const n = new Notification(title, { body, icon: '/favicon.ico', tag: 'proc_' + proc.id });
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+
+    const options = {
+      body,
+      icon: '/favicon.ico',
+      badge: '/favicon.ico',
+      tag: 'proc_' + proc.id,
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url: window.location.href },
+    };
+
+    try {
+      if (swRef.current) {
+        swRef.current.showNotification(title, options);
+      } else {
+        const n = new Notification(title, options);
         n.onclick = () => { window.focus(); n.close(); };
         setTimeout(() => n.close(), 10000);
-      } catch (e) { /* silent */ }
-    }
+      }
+    } catch (e) { /* silent */ }
   }, []);
 
-  useEffect(() => {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      Notification.requestPermission();
+  const ativarNotificacoes = useCallback(async () => {
+    if (typeof Notification === 'undefined') {
+      toast.error('Seu navegador não suporta notificações.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    setNotifPerm(perm);
+    if (perm === 'granted') {
+      toast.success('Notificações ativadas!', { description: 'Você será avisado sempre que o status mudar.', duration: 5000, icon: <BellRing className="w-4 h-4" /> });
+      if (swRef.current) {
+        swRef.current.showNotification('✅ Notificações ativadas', {
+          body: 'Você receberá alertas sobre atualizações dos seus processos.',
+          icon: '/favicon.ico',
+          tag: 'notif_ativada',
+        });
+      }
+    } else {
+      toast.error('Notificações bloqueadas. Altere nas configurações do navegador.');
     }
   }, []);
 
@@ -132,7 +171,7 @@ export default function PortalConsulta() {
       } catch (e) { /* silent */ }
     };
 
-    pollIntervalRef.current = setInterval(checkUpdates, 15000);
+    pollIntervalRef.current = setInterval(checkUpdates, 10000);
     return () => { if (pollIntervalRef.current) clearInterval(pollIntervalRef.current); };
   }, [cliente, codigo, cpfState, showStatusNotification]);
 
@@ -235,9 +274,30 @@ export default function PortalConsulta() {
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Welcome Banner */}
         <div className="rounded-xl p-5 bg-blue-500/10 border border-blue-500/20">
-          <p className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-1">Bem-vindo(a)</p>
-          <h1 className="text-xl sm:text-2xl font-bold text-white">{cliente?.nome || 'Cliente'}</h1>
-          <p className="text-sm text-slate-300 mt-1">{processos.length} processo(s) em acompanhamento</p>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-1">Bem-vindo(a)</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-white truncate">{cliente?.nome || 'Cliente'}</h1>
+              <p className="text-sm text-slate-300 mt-1">{processos.length} processo(s) em acompanhamento</p>
+            </div>
+            {notifPerm !== 'granted' && (
+              <button
+                onClick={ativarNotificacoes}
+                className="flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition-colors"
+              >
+                <BellRing className="w-4 h-4" />
+                <span className="hidden sm:inline">Ativar notificações</span>
+                <span className="sm:hidden">Ativar</span>
+              </button>
+            )}
+            {notifPerm === 'granted' && (
+              <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-medium">
+                <BellRing className="w-4 h-4" />
+                <span className="hidden sm:inline">Notificações ativas</span>
+                <span className="sm:hidden">Ativo</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Process Selector */}
