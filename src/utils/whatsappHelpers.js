@@ -43,6 +43,9 @@ export function replaceVariables(template, data) {
     '{veiculo}': data.veiculo || '',
     '{despachante}': data.despachante || '',
     '{data_atual}': data.data_atual || new Date().toLocaleDateString('pt-BR'),
+    '{valor_cobranca}': data.valor_cobranca || '',
+    '{vencimento}': data.vencimento || '',
+    '{prazo}': data.prazo || '',
   };
   for (const [key, value] of Object.entries(vars)) {
     result = result.replaceAll(key, value);
@@ -53,7 +56,8 @@ export function replaceVariables(template, data) {
 /**
  * Monta objeto de dados para substituição a partir das entidades
  */
-export function buildTemplateData({ processo, cliente, veiculo, tipoServico }) {
+export function buildTemplateData({ processo, cliente, veiculo, tipoServico, cobranca }) {
+  const valor = cobranca?.valor ?? processo?.valor_cobrado;
   return {
     nome_cliente: cliente?.nome || 'Cliente',
     telefone: cliente?.telefone || '',
@@ -64,6 +68,9 @@ export function buildTemplateData({ processo, cliente, veiculo, tipoServico }) {
     veiculo: veiculo ? `${veiculo.marca || ''} ${veiculo.modelo || ''} ${veiculo.ano || ''}`.trim() : '',
     despachante: 'DespachanteWebrex',
     data_atual: new Date().toLocaleDateString('pt-BR'),
+    valor_cobranca: valor != null ? `R$ ${Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '',
+    vencimento: cobranca?.vencimento ? new Date(cobranca.vencimento).toLocaleDateString('pt-BR') : '',
+    prazo: processo?.prazo_estimado ? new Date(processo.prazo_estimado).toLocaleDateString('pt-BR') : '',
   };
 }
 
