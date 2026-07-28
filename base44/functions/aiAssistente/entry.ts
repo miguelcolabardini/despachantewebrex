@@ -28,15 +28,26 @@ Deno.serve(async (req) => {
     const planos = await sdk.entities.PlanoEmpresa.filter({ empresa_id: empresaId }).catch(() => []);
     const plano = planos[0];
     if (!plano) return Response.json({ error: 'Nenhum plano configurado para sua empresa. Contate o administrador.' }, { status: 403 });
-    if (plano.plano !== 'premium') {
-      const limiteCreditos = plano.creditos_ia_limite ?? 0;
-      if (limiteCreditos === 0) return Response.json({ error: 'Seu plano não inclui créditos de IA.' }, { status: 403 });
-      const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-      const usos = await sdk.entities.UsoIA.filter({ empresa_id: empresaId }).catch(() => []);
-      const creditosUsados = usos.filter(u => (u.data || u.created_date || '') >= inicioMes).reduce((acc, u) => acc + (u.creditos_estimados || 0), 0);
-      if (creditosUsados + 1 > limiteCreditos) {
-        return Response.json({ error: `Limite mensal de ${limiteCreditos} créditos de IA atingido. Usados: ${creditosUsados}.` }, { status: 403 });
-      }
+
+    const limiteCreditos = plano.plano === 'premium'
+      ? (plano.creditos_ia_teto_seguranca ?? 5000)
+      : (plano.creditos_ia_limite ?? 0);
+
+    if (limiteCreditos === 0) {
+      return Response.json({ error: 'Seu plano não inclui créditos de IA.' }, { status: 403 });
+    }
+
+    const inicioMesGov = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+    const usosGov = await sdk.entities.UsoIA.filter({ empresa_id: empresaId }).catch(() => []);
+    const creditosUsadosGov = usosGov
+      .filter(u => (u.data || u.created_date || '') >= inicioMesGov)
+      .reduce((acc, u) => acc + (u.creditos_estimados || 0), 0);
+
+    if (creditosUsadosGov + 1 > limiteCreditos) {
+      const msgErro = plano.plano === 'premium'
+        ? `Você atingiu o teto de uso mensal de segurança (${limiteCreditos} créditos). Fale com o suporte para revisar seu plano.`
+        : `Limite mensal de ${limiteCreditos} créditos de IA atingido. Usados: ${creditosUsadosGov}.`;
+      return Response.json({ error: msgErro }, { status: 403 });
     }
 
     const [processos, clientes, cobrancas, documentos, notificacoes, assinaturas, tiposServico] = await Promise.all([

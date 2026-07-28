@@ -40,8 +40,34 @@ export async function verificarLimiteIA(tipo) {
   // Sem plano = bloqueia (fail-closed)
   if (!plano) return { podeExecutar: false, motivo: 'Nenhum plano configurado para sua empresa. Contate o administrador.' };
 
-  // Premium = ilimitado
+  // Premium = teto de segurança (soft cap) — invisível em uso normal, só ativa em abuso
   if (plano.plano === 'premium') {
+    const tetoSeguranca = plano.creditos_ia_teto_seguranca ?? 5000;
+    const custoOperacao = CREDITOS_POR_TIPO[tipo] || 1;
+
+    let usosPremium;
+    try {
+      usosPremium = await base44.entities.UsoIA.filter({ empresa_id: user.id }).catch(() => []);
+    } catch {
+      return { podeExecutar: false, motivo: 'Falha ao verificar consumo de IA' };
+    }
+    const inicioMesPrem = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+    const creditosUsadosPrem = usosPremium
+      .filter(u => (u.data || u.created_date || '') >= inicioMesPrem)
+      .reduce((acc, u) => acc + (u.creditos_estimados || 0), 0);
+
+    if (creditosUsadosPrem + custoOperacao > tetoSeguranca) {
+      return {
+        podeExecutar: false,
+        percentual: 100,
+        limite: tetoSeguranca,
+        usado: creditosUsadosPrem,
+        custo: custoOperacao,
+        ilimitado: true,
+        motivo: `Você atingiu o teto de uso mensal de segurança (${tetoSeguranca} créditos). Fale com o suporte para revisar seu plano.`,
+      };
+    }
+
     return { podeExecutar: true, percentual: 0, limite: Infinity, usado: 0, ilimitado: true };
   }
 
@@ -92,7 +118,18 @@ export async function obterSaldoIA() {
     const plano = planos[0];
 
     if (!plano) return { limite: 0, usado: 0, restante: 0, percentual: 0, erro: 'Sem plano' };
-    if (plano.plano === 'premium') return { limite: Infinity, usado: 0, restante: Infinity, percentual: 0, ilimitado: true };
+    if (plano.plano === 'premium') {
+      const tetoSeguranca = plano.creditos_ia_teto_seguranca ?? 5000;
+      const inicioMesPrem = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+      const usosPrem = await base44.entities.UsoIA.filter({ empresa_id: user.id }).catch(() => []);
+      const creditosUsadosPrem = usosPrem
+        .filter(u => (u.data || u.created_date || '') >= inicioMesPrem)
+        .reduce((acc, u) => acc + (u.creditos_estimados || 0), 0);
+      if (creditosUsadosPrem >= tetoSeguranca) {
+        return { limite: tetoSeguranca, usado: creditosUsadosPrem, restante: 0, percentual: 100, ilimitado: true, tetoAtingido: true };
+      }
+      return { limite: Infinity, usado: 0, restante: Infinity, percentual: 0, ilimitado: true };
+    }
 
     const limiteCreditos = plano.creditos_ia_limite || 0;
     const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
