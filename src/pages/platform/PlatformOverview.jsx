@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
-import { Building2, FileText, Brain, Zap, AlertTriangle, TrendingUp, RefreshCw, Crown, CheckCircle2, XCircle, Activity, Sparkles, UserPlus, Clock, Heart, DollarSign, Users } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, FileText, Brain, Zap, AlertTriangle, TrendingUp, RefreshCw, Crown, CheckCircle2, XCircle, Activity, Sparkles, UserPlus, Clock, Heart, DollarSign, Users, Radio } from 'lucide-react';
 import { PLANOS_INFO, TIPOS_IA, safeFormat, aggregateUsageByCompany, buildDailySeries, buildCumulativeSeries, calculateHealthScore, getEngagementStats, getRevenueProjection, getChurnRiskCompanies } from '@/utils/platformData';
 import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
 import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
@@ -10,42 +10,73 @@ import PlanDistributionChart from '@/components/platform/PlanDistributionChart';
 import CompanyGrowthChart from '@/components/platform/CompanyGrowthChart';
 import HealthScoreCard from '@/components/platform/HealthScoreCard';
 import ChurnRiskCard from '@/components/platform/ChurnRiskCard';
+import PlatformCompanyTracking from '@/components/platform/PlatformCompanyTracking';
+
+const RT_KEYS = ['uso_ia_platform', 'planos_platform', 'processos_platform', 'logs_platform', 'usuarios_platform', 'convites_platform', 'convites_beta_platform', 'cobrancas_platform', 'documentos_platform'];
 
 export default function PlatformOverview() {
   const [refreshing, setRefreshing] = useState(false);
+  const [livePulse, setLivePulse] = useState(false);
+  const queryClient = useQueryClient();
 
   const { data: usoIA = [], refetch } = useQuery({
     queryKey: ['uso_ia_platform'],
     queryFn: () => base44.entities.UsoIA.list('-created_date', 500),
+    refetchInterval: 30000,
   });
   const { data: planos = [] } = useQuery({
     queryKey: ['planos_platform'],
     queryFn: () => base44.entities.PlanoEmpresa.list(),
+    refetchInterval: 30000,
   });
   const { data: processos = [] } = useQuery({
     queryKey: ['processos_platform'],
     queryFn: () => base44.entities.Processo.list('-created_date', 500),
+    refetchInterval: 30000,
   });
   const { data: logsIntegracao = [] } = useQuery({
     queryKey: ['logs_platform'],
     queryFn: () => base44.entities.LogIntegracao.list('-created_date', 100),
+    refetchInterval: 30000,
   });
   const { data: usuarios = [] } = useQuery({
     queryKey: ['usuarios_platform'],
     queryFn: () => base44.entities.User.list(),
+    refetchInterval: 60000,
   });
   const { data: convites = [] } = useQuery({
     queryKey: ['convites_platform'],
     queryFn: () => base44.entities.ConviteEquipe.list('-created_date', 100),
+    refetchInterval: 30000,
   });
   const { data: convitesBeta = [] } = useQuery({
     queryKey: ['convites_beta_platform'],
     queryFn: () => base44.entities.ConviteBeta.list('-created_date', 200),
+    refetchInterval: 30000,
   });
+
+  // Subscriptions em tempo real — invalida cache instantaneamente em mudanças
+  useEffect(() => {
+    const invalidateAll = () => {
+      setLivePulse(true);
+      setTimeout(() => setLivePulse(false), 1500);
+      RT_KEYS.forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
+    };
+    const subs = [
+      base44.entities.UsoIA.subscribe(invalidateAll),
+      base44.entities.Processo.subscribe(invalidateAll),
+      base44.entities.PlanoEmpresa.subscribe(invalidateAll),
+      base44.entities.Cobranca.subscribe(invalidateAll),
+      base44.entities.Documento.subscribe(invalidateAll),
+      base44.entities.LogIntegracao.subscribe(invalidateAll),
+    ];
+    return () => subs.forEach(fn => fn && fn());
+  }, [queryClient]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
     await Promise.all([refetch()]);
+    RT_KEYS.forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
     setRefreshing(false);
   };
 
@@ -108,8 +139,13 @@ export default function PlatformOverview() {
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white">Visão Geral da Plataforma</h1>
-          <p className="text-sm text-slate-400 mt-0.5">Saúde, consumo e crescimento do negócio</p>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl sm:text-2xl font-bold text-white">Visão Geral da Plataforma</h1>
+            <span className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full transition-all ${livePulse ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-500/10 text-emerald-400'}`}>
+              <Radio className={`w-3 h-3 ${livePulse ? 'animate-pulse' : ''}`} /> Ao Vivo
+            </span>
+          </div>
+          <p className="text-sm text-slate-400 mt-0.5">Saúde, consumo e crescimento do negócio · atualização automática a cada 30s</p>
         </div>
         <button onClick={handleRefresh} disabled={refreshing} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm font-medium transition-colors self-start sm:self-auto">
           <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Atualizar
@@ -275,6 +311,16 @@ export default function PlatformOverview() {
             <span>Todas as empresas dentro do limite.</span>
           </div>
         )}
+      </div>
+
+      <div className="mb-6">
+        <PlatformCompanyTracking
+          planos={planos}
+          usuarios={usuarios}
+          usoIA={usoIA}
+          processos={processos}
+          consumoPorEmpresa={consumoPorEmpresa}
+        />
       </div>
 
       <div className="mt-6">
