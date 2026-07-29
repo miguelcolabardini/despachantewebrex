@@ -9,6 +9,10 @@
     "processo_id": {
       "type": "string"
     },
+    "servico_id": {
+      "type": "string",
+      "description": "ID antigo do processo/servico (para vinculacao automatica na importacao)"
+    },
     "cliente_id": {
       "type": "string"
     },

@@ -13,7 +13,7 @@ const ENTIDADES = {
   Lead: { label: 'Leads', requiredFields: ['nome'], fields: ['nome', 'telefone', 'email', 'origem', 'servico_interesse', 'observacoes'] },
   Cobranca: { label: 'Cobranças', requiredFields: [], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'valor_pago', 'vencimento', 'data_pagamento', 'status', 'observacoes'] },
   Processo: { label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'valor_pago', 'valor_total', 'data_servico', 'placa_veiculo', 'nome_veiculo', 'observacoes'] },
-  Documento: { label: 'Documentos', requiredFields: ['nome'], fields: ['nome', 'tipo', 'cliente_id', 'nome_cliente', 'processo_id', 'file_url', 'status', 'observacoes', 'obrigatorio', 'solicitado_em', 'enviado_em'] },
+  Documento: { label: 'Documentos', requiredFields: ['nome'], fields: ['nome', 'tipo', 'cliente_id', 'nome_cliente', 'processo_id', 'servico_id', 'file_url', 'status', 'observacoes', 'obrigatorio', 'solicitado_em', 'enviado_em'] },
 };
 
 export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }) {
@@ -120,6 +120,37 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
             if (r.cliente_id && !clientesExistentes.find(c => c.id === r.cliente_id)) {
               if (!r.nome_cliente) r.nome_cliente = '';
               r.cliente_id = '';
+            }
+          });
+        }
+      }
+
+      // Vincular documentos ao processo correto (por servico_id ou cliente_id)
+      if (entidade === 'Documento') {
+        let processosExistentes = [];
+        try {
+          processosExistentes = await base44.entities.Processo.list('-created_date', 500);
+        } catch { /* sem permissão */ }
+        if (processosExistentes.length > 0) {
+          // Mapa: servico_id (ID antigo do processo) → processo real
+          const porServicoId = {};
+          // Mapa: cliente_id → processo mais recente
+          const porClienteId = {};
+          processosExistentes.forEach(p => {
+            if (p.servico_id) porServicoId[p.servico_id] = p;
+            if (p.cliente_id) porClienteId[p.cliente_id] = p;
+          });
+          mappedRows.forEach(r => {
+            // 1ª tentativa: matching por servico_id (ID antigo do processo)
+            if (r.servico_id && porServicoId[r.servico_id]) {
+              r.processo_id = porServicoId[r.servico_id].id;
+              if (!r.cliente_id && porServicoId[r.servico_id].cliente_id) {
+                r.cliente_id = porServicoId[r.servico_id].cliente_id;
+              }
+            }
+            // 2ª tentativa: matching por cliente_id
+            else if (r.cliente_id && porClienteId[r.cliente_id]) {
+              r.processo_id = porClienteId[r.cliente_id].id;
             }
           });
         }
