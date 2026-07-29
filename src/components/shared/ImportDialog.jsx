@@ -96,6 +96,35 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
       const mappedRows = applyMapping(rows, mappingObj);
       const user = await base44.auth.me();
       const empresaId = user.empresa_id || user.id;
+
+      // Resolver nomes de clientes para IDs reais (Processo, Documento)
+      if (['Processo', 'Documento'].includes(entidade)) {
+        let clientesExistentes = [];
+        try {
+          clientesExistentes = await base44.entities.Cliente.list();
+        } catch { /* sem permissão, segue sem resolução */ }
+        if (clientesExistentes.length > 0) {
+          const porNome = {};
+          clientesExistentes.forEach(c => {
+            if (c.nome) porNome[c.nome.trim().toLowerCase()] = c;
+          });
+          mappedRows.forEach(r => {
+            const nomeCli = r.nome_cliente?.trim();
+            if (nomeCli) {
+              const match = porNome[nomeCli.toLowerCase()];
+              if (match) {
+                r.cliente_id = match.id;
+              }
+            }
+            // Se cliente_id não bate com nenhum cliente real, garantir que nome_cliente tenha valor
+            if (r.cliente_id && !clientesExistentes.find(c => c.id === r.cliente_id)) {
+              if (!r.nome_cliente) r.nome_cliente = '';
+              r.cliente_id = '';
+            }
+          });
+        }
+      }
+
       const registrosComTenant = mappedRows.map(r => {
         if (!r.empresa_id) r.empresa_id = empresaId;
         return r;

@@ -87,6 +87,7 @@ const ALIASES = {
   status: ['status', 'situacao', 'estado'],
   processo_id: ['processo_id', 'processoid', 'idprocesso', 'processo'],
   cliente_id: ['cliente_id', 'clienteid', 'idcliente', 'cliente'],
+  nome_cliente: ['nome_cliente', 'nomecliente', 'clientenome', 'clientenome', 'nomedocliente', 'cliente_nome'],
   veiculo_id: ['veiculo_id', 'veiculoid', 'idveiculo', 'veiculo'],
   tipo_servico_id: ['tipo_servico_id', 'tiposervicoid', 'idtiposervico', 'servico_id', 'tiposervico'],
   responsavel_id: ['responsavel_id', 'responsavelid', 'idresponsavel', 'responsavel'],

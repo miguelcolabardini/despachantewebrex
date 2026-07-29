@@ -564,7 +564,17 @@ export default function ProcessoDetalhe() {
                 {cliente.telefone && <p className="text-xs text-muted-foreground">{cliente.telefone}</p>}
                 {cliente.email && <p className="text-xs text-muted-foreground">{cliente.email}</p>}
               </div>
-            ) : <p className="text-sm text-muted-foreground">Cliente não encontrado</p>}
+            ) : (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center">
+                    <User className="w-4 h-4 text-amber-500" />
+                  </div>
+                  <p className="text-sm font-semibold">{processo.nome_cliente || 'Sem cliente vinculado'}</p>
+                </div>
+                <p className="text-xs text-muted-foreground">ID sem vínculo: {processo.cliente_id?.slice(-8) || '—'}</p>
+              </div>
+            )}
           </div>
 
           {/* Veículo */}
