@@ -21,7 +21,6 @@ import CentralNotificacoes from '@/pages/CentralNotificacoes';
 import CentralPortal from '@/pages/CentralPortal';
 import MinhaConta from '@/pages/MinhaConta';
 import Equipe from '@/pages/Equipe';
-import Integracoes from '@/pages/Integracoes';
 import CentralAutomacoes from '@/pages/CentralAutomacoes';
 import AdminSaaS from '@/pages/AdminSaaS';
 import AdminGuard from '@/components/AdminGuard';
@@ -121,7 +120,6 @@ const AuthenticatedApp = () => {
         <Route path="relatorios" element={<Relatorios />} />
         <Route path="configuracoes" element={<Configuracoes />} />
         <Route path="notificacoes" element={<CentralNotificacoes />} />
-        <Route path="integracoes" element={<Integracoes />} />
         <Route path="automacoes" element={<CentralAutomacoes />} />
         <Route path="admin-saas" element={<Navigate to="/platform" replace />} />
         <Route path="portal" element={<CentralPortal />} />

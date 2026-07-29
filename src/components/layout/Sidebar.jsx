@@ -50,7 +50,6 @@ const navGroups = [
   {
     label: 'Automação',
     items: [
-      { icon: Plug, label: 'Integrações', path: '/app/integracoes' },
       { icon: Zap, label: 'Automações', path: '/app/automacoes' },
     ]
   },
