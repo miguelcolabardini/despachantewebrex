@@ -129,7 +129,9 @@ export default function Documentos() {
     filtered.forEach(d => {
       const cid = d.cliente_id || d.nome_cliente || '_sem_cliente';
       if (!groups[cid]) {
-        const fallback = cid === '_sem_cliente' ? 'Sem cliente vinculado' : (clienteMap[cid] || d.nome_cliente || d.nome || 'Documento sem vínculo');
+        const fallback = cid === '_sem_cliente'
+          ? 'Sem cliente vinculado'
+          : (clienteMap[cid] || d.nome_cliente || `Cliente ${cid.slice(-6).toUpperCase()}`);
         groups[cid] = {
           clienteId: cid,
           clienteNome: fallback,

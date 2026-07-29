@@ -106,6 +106,7 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
         } catch { /* sem permissão, segue sem resolução */ }
         if (clientesExistentes.length > 0) {
           const porNome = {};
+          const porId = new Set(clientesExistentes.map(c => c.id));
           clientesExistentes.forEach(c => {
             if (c.nome) porNome[c.nome.trim().toLowerCase()] = c;
           });
@@ -117,9 +118,9 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
                 r.cliente_id = match.id;
               }
             }
-            // Se cliente_id não bate com nenhum cliente real, garantir que nome_cliente tenha valor
-            if (r.cliente_id && !clientesExistentes.find(c => c.id === r.cliente_id)) {
-              if (!r.nome_cliente) r.nome_cliente = '';
+            // Se cliente_id não bate com nenhum cliente real, preservar como referência em nome_cliente
+            if (r.cliente_id && !porId.has(r.cliente_id)) {
+              if (!r.nome_cliente) r.nome_cliente = `Cliente ${r.cliente_id.slice(-6).toUpperCase()}`;
               r.cliente_id = '';
             }
           });
