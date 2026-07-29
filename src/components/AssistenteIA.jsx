@@ -196,7 +196,7 @@ export default function AssistenteIA() {
                 </button>
               </form>
               <p className="text-[10px] text-muted-foreground/60 text-center mt-2">
-                O assistente usa apenas dados reais do sistema. Não inventa informações.
+                Respostas instantâneas com dados reais do sistema. Sem consumo de créditos de IA.
               </p>
             </div>
           </div>
