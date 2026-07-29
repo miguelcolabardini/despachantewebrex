@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import {
   Upload, Search, FileText, Trash2, Download, FolderOpen, Folder,
-  CheckCircle, XCircle, Clock, Paperclip, ChevronDown, ChevronRight, User, Filter
+  CheckCircle, XCircle, Clock, Paperclip, ChevronDown, ChevronRight, User, Filter, CheckCheck
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
@@ -100,6 +100,44 @@ export default function Documentos() {
     });
     setMotivoRejeicao('');
     setDocRejeitando(null);
+  }
+
+  const [bulkLoading, setBulkLoading] = useState(false);
+
+  async function aprovarTodos() {
+    const pendentes = filtered.filter(d => d.status !== 'aprovado');
+    if (pendentes.length === 0) return;
+    setBulkLoading(true);
+    try {
+      const updates = pendentes.map(d => ({
+        id: d.id,
+        status: 'aprovado',
+        validado_em: new Date().toISOString(),
+        validado_por: 'Despachante',
+      }));
+      await base44.entities.Documento.bulkUpdate(updates);
+      qc.invalidateQueries(['documentos']);
+      toast.success(`${pendentes.length} documento(s) aprovado(s)!`);
+    } catch {
+      toast.error('Erro ao aprovar documentos.');
+    } finally {
+      setBulkLoading(false);
+    }
+  }
+
+  async function excluirTodos() {
+    if (filtered.length === 0) return;
+    if (!window.confirm(`Tem certeza que deseja excluir ${filtered.length} documento(s)? Esta ação não pode ser desfeita.`)) return;
+    setBulkLoading(true);
+    try {
+      await base44.entities.Documento.deleteMany({ id: { $in: filtered.map(d => d.id) } });
+      qc.invalidateQueries(['documentos']);
+      toast.success(`${filtered.length} documento(s) excluído(s)!`);
+    } catch {
+      toast.error('Erro ao excluir documentos.');
+    } finally {
+      setBulkLoading(false);
+    }
   }
 
   const clienteMap = useMemo(() => Object.fromEntries(clientes.map(c => [c.id, c.nome])), [clientes]);
@@ -246,6 +284,13 @@ export default function Documentos() {
         </Button>
         <Button size="sm" variant="ghost" onClick={collapseAll} className="text-xs gap-1 h-9">
           <ChevronRight className="w-3.5 h-3.5" /> Recolher todos
+        </Button>
+        <div className="flex-1" />
+        <Button size="sm" variant="outline" onClick={aprovarTodos} disabled={bulkLoading || filtered.length === 0} className="text-xs gap-1 h-9 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
+          <CheckCheck className="w-3.5 h-3.5" /> Aprovar Todos
+        </Button>
+        <Button size="sm" variant="outline" onClick={excluirTodos} disabled={bulkLoading || filtered.length === 0} className="text-xs gap-1 h-9 text-destructive border-red-200 hover:bg-red-50">
+          <Trash2 className="w-3.5 h-3.5" /> Excluir Todos
         </Button>
       </div>
 
