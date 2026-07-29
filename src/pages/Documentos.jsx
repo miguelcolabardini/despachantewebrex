@@ -109,7 +109,8 @@ export default function Documentos() {
     const matchSearch = !search ||
       d.nome?.toLowerCase().includes(search.toLowerCase()) ||
       (tipoLabels[d.tipo] || d.tipo || '').toLowerCase().includes(search.toLowerCase()) ||
-      clienteMap[d.cliente_id]?.toLowerCase().includes(search.toLowerCase());
+      clienteMap[d.cliente_id]?.toLowerCase().includes(search.toLowerCase()) ||
+      d.nome_cliente?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'todos' || d.status === statusFilter || (!d.status && statusFilter === 'pendente');
     return matchSearch && matchStatus;
   }), [documentos, search, statusFilter, clienteMap]);
@@ -126,9 +127,9 @@ export default function Documentos() {
   const groupedData = useMemo(() => {
     const groups = {};
     filtered.forEach(d => {
-      const cid = d.cliente_id || '_sem_cliente';
+      const cid = d.cliente_id || d.nome_cliente || '_sem_cliente';
       if (!groups[cid]) {
-        const fallback = cid === '_sem_cliente' ? 'Sem cliente vinculado' : (clienteMap[cid] || d.nome || 'Documento sem vínculo');
+        const fallback = cid === '_sem_cliente' ? 'Sem cliente vinculado' : (clienteMap[cid] || d.nome_cliente || d.nome || 'Documento sem vínculo');
         groups[cid] = {
           clienteId: cid,
           clienteNome: fallback,

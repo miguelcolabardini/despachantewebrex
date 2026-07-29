@@ -12,6 +12,10 @@
     "cliente_id": {
       "type": "string"
     },
+    "nome_cliente": {
+      "type": "string",
+      "description": "Nome do cliente (para importa\u00e7\u00e3o quando n\u00e3o h\u00e1 ID vinculado)"
+    },
     "nome": {
       "type": "string"
     },

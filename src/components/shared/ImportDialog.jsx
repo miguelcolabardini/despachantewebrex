@@ -13,7 +13,7 @@ const ENTIDADES = {
   Lead: { label: 'Leads', requiredFields: ['nome'], fields: ['nome', 'telefone', 'email', 'origem', 'servico_interesse', 'observacoes'] },
   Cobranca: { label: 'Cobranças', requiredFields: [], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'valor_pago', 'vencimento', 'data_pagamento', 'status', 'observacoes'] },
   Processo: { label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'valor_pago', 'valor_total', 'data_servico', 'placa_veiculo', 'nome_veiculo', 'observacoes'] },
-  Documento: { label: 'Documentos', requiredFields: ['nome'], fields: ['nome', 'tipo', 'cliente_id', 'processo_id', 'file_url', 'status', 'observacoes', 'obrigatorio', 'solicitado_em', 'enviado_em'] },
+  Documento: { label: 'Documentos', requiredFields: ['nome'], fields: ['nome', 'tipo', 'cliente_id', 'nome_cliente', 'processo_id', 'file_url', 'status', 'observacoes', 'obrigatorio', 'solicitado_em', 'enviado_em'] },
 };
 
 export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }) {
@@ -62,7 +62,13 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
       setCsvHeaders(headers);
       setCsvRows(rows);
       setMapping(suggested);
-      setStep('mapping');
+      const mappedFieldsList = Object.values(suggested).filter(Boolean);
+      const missing = config.requiredFields.filter(f => !mappedFieldsList.includes(f));
+      if (missing.length === 0) {
+        await runImport(rows, suggested);
+      } else {
+        setStep('mapping');
+      }
     } catch (err) {
       setError('Erro ao ler arquivo: ' + (err.message || 'verifique o formato.'));
     }
@@ -80,11 +86,14 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
       setError(`Mapeie os campos obrigatórios: ${missingRequired.join(', ')}`);
       return;
     }
+    await runImport(csvRows, mapping);
+  }
 
+  async function runImport(rows, mappingObj) {
     setImportando(true);
     setError(null);
     try {
-      const mappedRows = applyMapping(csvRows, mapping);
+      const mappedRows = applyMapping(rows, mappingObj);
       const user = await base44.auth.me();
       const empresaId = user.empresa_id || user.id;
       const registrosComTenant = mappedRows.map(r => {
@@ -101,6 +110,7 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
       if (onSuccess) onSuccess();
     } catch (err) {
       setError('Erro ao importar: ' + (err.message || 'verifique os dados do CSV.'));
+      setStep('mapping');
     } finally {
       setImportando(false);
     }
