@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Search, User, Phone, Mail, Pencil, Trash2, Car, Download, Sheet } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
+import ClearAllButton from '@/components/shared/ClearAllButton';
 import { toast } from 'sonner';
 
 function exportarClientesCSV(clientes) {
@@ -152,6 +153,7 @@ export default function Clientes() {
           <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarClientesPDF(filtered)}>
             <Download className="w-3.5 h-3.5" /> Exportar PDF
           </Button>
+          <ClearAllButton entityName="Cliente" onCleared={() => qc.invalidateQueries(['clientes'])} />
         </div>
       </div>
 

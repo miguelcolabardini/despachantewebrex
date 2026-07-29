@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Plus, Search, FileText, Calendar, User, Download, Sheet, CheckSquare, X, ArrowRight, Upload } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
+import ClearAllButton from '@/components/shared/ClearAllButton';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import WhatsAppActions from '@/components/processos/WhatsAppActions';
@@ -210,6 +211,7 @@ export default function Processos() {
           <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => exportarProcessosPDF(filtered, clienteMap, servicoMap)}>
             <Download className="w-4 h-4" /> <span className="hidden sm:inline">PDF</span>
           </Button>
+          <ClearAllButton entityName="Processo" onCleared={() => queryClient.invalidateQueries(['processos'])} />
         </div>
       </div>
 

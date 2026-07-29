@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search, Download, Sheet, Sparkles, MessageCircle, Upload } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import ImportDialog from '@/components/shared/ImportDialog';
+import ClearAllButton from '@/components/shared/ClearAllButton';
 import { openWhatsApp } from '@/utils/whatsappHelpers';
 import { gerarMensagemCobranca } from '@/utils/aiHelpers';
 
@@ -183,6 +184,7 @@ export default function Financeiro() {
           <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroPDF(filtered, clienteMap, processoMap, taxaMap)}>
             <Download className="w-3.5 h-3.5" /> Exportar PDF
           </Button>
+          <ClearAllButton entityName="Cobranca" onCleared={() => qc.invalidateQueries(['cobrancas'])} />
         </div>
       </div>
       <div className="flex gap-3 mb-5 flex-wrap">
