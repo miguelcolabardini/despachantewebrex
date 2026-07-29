@@ -4,14 +4,16 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, FileUp, CheckCircle2, FileSpreadsheet, AlertCircle, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { format } from 'date-fns';
 import { parseCSV, suggestMapping, applyMapping } from '@/utils/csvParser';
 
 const ENTIDADES = [
   { value: 'Cliente', label: 'Clientes', requiredFields: ['nome'], fields: ['nome', 'cpf_cnpj', 'email', 'telefone', 'endereco', 'observacoes'] },
   { value: 'Veiculo', label: 'Veículos', requiredFields: ['cliente_id', 'placa', 'modelo'], fields: ['cliente_id', 'placa', 'modelo', 'marca', 'ano', 'renavam', 'chassi', 'cor'] },
   { value: 'Lead', label: 'Leads', requiredFields: ['nome'], fields: ['nome', 'telefone', 'email', 'origem', 'servico_interesse', 'observacoes'] },
-  { value: 'Cobranca', label: 'Cobranças', requiredFields: ['processo_id', 'cliente_id', 'valor'], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'vencimento', 'status'] },
-  { value: 'Processo', label: 'Processos', requiredFields: ['cliente_id', 'tipo_servico_id'], fields: ['numero', 'cliente_id', 'veiculo_id', 'tipo_servico_id', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'observacoes'] },
+  { value: 'Cobranca', label: 'Cobranças', requiredFields: [], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'valor_pago', 'vencimento', 'data_pagamento', 'status', 'observacoes'] },
+  { value: 'Processo', label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'servico_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'valor_pago', 'valor_total', 'data_servico', 'placa_veiculo', 'nome_veiculo', 'observacoes'] },
+  { value: 'Documento', label: 'Documentos', requiredFields: ['nome'], fields: ['nome', 'tipo', 'cliente_id', 'nome_cliente', 'processo_id', 'servico_id', 'file_url', 'status', 'observacoes', 'obrigatorio', 'solicitado_em', 'enviado_em'] },
 ];
 
 export default function ImportarCSV() {
@@ -58,7 +60,13 @@ export default function ImportarCSV() {
       setCsvHeaders(headers);
       setCsvRows(rows);
       setMapping(suggested);
-      setStep('mapping');
+      const mappedFieldsList = Object.values(suggested).filter(Boolean);
+      const missing = configAtual.requiredFields.filter(f => !mappedFieldsList.includes(f));
+      if (missing.length === 0) {
+        await runImport(rows, suggested);
+      } else {
+        setStep('mapping');
+      }
     } catch (err) {
       setError('Erro ao ler arquivo: ' + (err.message || 'verifique o formato.'));
     }
@@ -88,24 +96,129 @@ export default function ImportarCSV() {
       setError(`Mapeie os campos obrigatórios: ${missingRequired.join(', ')}`);
       return;
     }
+    await runImport(csvRows, mapping);
+  }
+
+  async function runImport(rows, mappingObj) {
     setImportando(true);
     setError(null);
     try {
-      const mappedRows = applyMapping(csvRows, mapping);
+      const mappedRows = applyMapping(rows, mappingObj);
       const user = await base44.auth.me();
       const empresaId = user.empresa_id || user.id;
+
+      // Processo: capturar ID antigo do CSV (coluna 'id') como servico_id e normalizar status legado
+      if (entidade === 'Processo') {
+        const STATUS_MAP = { concluido: 'finalizado', concluida: 'finalizado', cancelada: 'cancelado', pendente: 'aguardando_docs' };
+        mappedRows.forEach((r, idx) => {
+          const rawId = rows[idx]?.id || rows[idx]?.Id || rows[idx]?.ID;
+          if (rawId && !r.servico_id) {
+            r.servico_id = rawId;
+          }
+          delete r.id;
+          if (r.status && STATUS_MAP[r.status]) {
+            r.status = STATUS_MAP[r.status];
+          }
+        });
+      }
+
+      // Documento: vincular ao processo correto ANTES de resolver clientes
+      if (entidade === 'Documento') {
+        let processosExistentes = [];
+        try {
+          processosExistentes = await base44.entities.Processo.list('-created_date', 500);
+        } catch { /* sem permissão */ }
+        if (processosExistentes.length > 0) {
+          const porServicoId = {};
+          const porClienteId = {};
+          processosExistentes.forEach(p => {
+            if (p.servico_id) porServicoId[p.servico_id] = p;
+            if (p.cliente_id) porClienteId[p.cliente_id] = p;
+          });
+          mappedRows.forEach(r => {
+            if (r.servico_id && porServicoId[r.servico_id]) {
+              const proc = porServicoId[r.servico_id];
+              r.processo_id = proc.id;
+              if (proc.cliente_id) r.cliente_id = proc.cliente_id;
+              if (proc.nome_cliente) r.nome_cliente = proc.nome_cliente;
+            } else if (r.cliente_id && porClienteId[r.cliente_id]) {
+              const proc = porClienteId[r.cliente_id];
+              r.processo_id = proc.id;
+              if (proc.nome_cliente) r.nome_cliente = proc.nome_cliente;
+            }
+          });
+        }
+      }
+
+      // Resolver nomes de clientes para IDs reais e limpar cliente_ids invalidos
+      if (['Processo', 'Documento'].includes(entidade)) {
+        let clientesExistentes = [];
+        try {
+          clientesExistentes = await base44.entities.Cliente.list();
+        } catch { /* sem permissao */ }
+        const porId = new Set(clientesExistentes.map(c => c.id));
+        const porNome = {};
+        clientesExistentes.forEach(c => {
+          if (c.nome) porNome[c.nome.trim().toLowerCase()] = c;
+        });
+        mappedRows.forEach(r => {
+          const nomeCli = r.nome_cliente?.trim();
+          if (nomeCli) {
+            const match = porNome[nomeCli.toLowerCase()];
+            if (match) {
+              r.cliente_id = match.id;
+            }
+          }
+          if (r.cliente_id && !porId.has(r.cliente_id)) {
+            r.cliente_id = '';
+          }
+        });
+      }
+
       const registrosComTenant = mappedRows.map(r => {
         if (!r.empresa_id) r.empresa_id = empresaId;
         return r;
       });
+
       const batch = registrosComTenant.slice(0, 500);
-      await base44.entities[entidade].bulkCreate(batch);
+      const criados = await base44.entities[entidade].bulkCreate(batch);
+
+      // Processo: criar cobrancas automaticamente para processos com dados financeiros
+      if (entidade === 'Processo' && Array.isArray(criados)) {
+        const cobrancasParaCriar = [];
+        criados.forEach((p, idx) => {
+          const row = batch[idx];
+          const valorTotal = row.valor_total || row.valor_cobrado;
+          const valorPago = row.valor_pago || 0;
+          if (valorTotal && valorTotal > 0) {
+            const jaPago = valorPago >= valorTotal;
+            cobrancasParaCriar.push({
+              empresa_id: empresaId,
+              processo_id: p.id,
+              cliente_id: p.cliente_id || '',
+              descricao: `Processo #${p.numero || p.id.slice(-6).toUpperCase()}`,
+              valor: valorTotal,
+              valor_pago: jaPago ? valorTotal : (valorPago > 0 ? valorPago : undefined),
+              vencimento: row.data_servico || undefined,
+              status: jaPago ? 'pago' : (row.status === 'concluido' || row.status === 'finalizado' ? 'pago' : 'pendente'),
+              data_pagamento: jaPago ? (row.data_servico || format(new Date(), 'yyyy-MM-dd')) : undefined,
+            });
+          }
+        });
+        if (cobrancasParaCriar.length > 0) {
+          try {
+            await base44.entities.Cobranca.bulkCreate(cobrancasParaCriar);
+          } catch { /* ignora erro de cobrancas */ }
+        }
+      }
+
       setResultado({ total: csvRows.length, importados: batch.length, entidade: configAtual.label });
       setStep('result');
       toast.success(`${batch.length} registro(s) importado(s) com sucesso!`);
       if (fileRef.current) fileRef.current.value = '';
     } catch (err) {
       setError('Erro ao importar: ' + (err.message || 'verifique os dados do CSV.'));
+      setStep('mapping');
     } finally {
       setImportando(false);
     }
