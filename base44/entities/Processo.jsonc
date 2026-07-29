@@ -17,7 +17,16 @@
       "type": "string"
     },
     "tipo_servico_id": {
-      "type": "string"
+      "type": "string",
+      "description": "ID do servi\u00e7o principal (compatibilidade)"
+    },
+    "tipo_servico_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Lista de IDs de servi\u00e7os (m\u00faltiplos servi\u00e7os por processo)"
     },
     "responsavel_id": {
       "type": "string",

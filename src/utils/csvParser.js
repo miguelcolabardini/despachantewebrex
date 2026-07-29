@@ -1,4 +1,17 @@
-const TEXT_FIELDS = ['cpf_cnpj', 'placa', 'telefone', 'cep', 'renavam', 'chassi', 'numero', 'prazo_estimado', 'vencimento', 'data_pagamento'];
+const TEXT_FIELDS = ['cpf_cnpj', 'placa', 'telefone', 'cep', 'renavam', 'chassi', 'numero', 'prazo_estimado', 'vencimento', 'data_pagamento', 'cliente_id', 'veiculo_id', 'tipo_servico_id', 'responsavel_id', 'processo_id', 'email', 'nome', 'endereco', 'observacoes', 'descricao', 'status', 'origem', 'servico_interesse', 'marca', 'modelo', 'cor', 'chassi', 'operador', 'ficha', 'cidade', 'contato', 'placa', 'renavam', 'chassis', 'pgu_registro', 'nome_cliente', 'assinatura_cliente'];
+
+const NUMBER_FIELDS = ['valor', 'valor_cobrado', 'valor_pago', 'valor_total', 'desconto', 'total', 'preco_padrao', 'taxa_operacional', 'ano'];
+
+function parseBrazilianNumber(val) {
+  if (val === '' || val == null) return null;
+  let s = String(val).trim().replace(/[R$\s]/gi, '');
+  if (s === '') return null;
+  if (s.includes(',')) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  }
+  const num = Number(s);
+  return isNaN(num) ? null : num;
+}
 
 export function detectDelimiter(text) {
   const firstLine = text.split(/\r?\n/)[0] || '';
@@ -131,16 +144,15 @@ export function applyMapping(rows, mapping) {
     Object.entries(mapping).forEach(([csvCol, entityField]) => {
       if (entityField && row[csvCol] !== undefined) {
         const val = row[csvCol];
-        if (TEXT_FIELDS.includes(entityField)) {
-          mapped[entityField] = String(val);
-        } else if (val !== '' && !isNaN(val) && val !== 'true' && val !== 'false') {
-          mapped[entityField] = Number(val);
+        if (NUMBER_FIELDS.includes(entityField)) {
+          const num = parseBrazilianNumber(val);
+          if (num !== null) mapped[entityField] = num;
         } else if (val === 'true') {
           mapped[entityField] = true;
         } else if (val === 'false') {
           mapped[entityField] = false;
         } else {
-          mapped[entityField] = val;
+          mapped[entityField] = String(val);
         }
       }
     });

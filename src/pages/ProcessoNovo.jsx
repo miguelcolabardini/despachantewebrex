@@ -21,6 +21,7 @@ export default function ProcessoNovo() {
     cliente_id: '', veiculo_id: '', tipo_servico_id: '',
     prazo_estimado: '', valor_cobrado: '', observacoes: '',
   });
+  const [servicosSelecionados, setServicosSelecionados] = useState([]);
   const [documentos, setDocumentos] = useState([]);
 
   const { data: clientes = [] } = useQuery({ queryKey: ['clientes'], queryFn: () => base44.entities.Cliente.list() });
@@ -30,10 +31,30 @@ export default function ProcessoNovo() {
   const veiculosDoCliente = veiculos.filter(v => v.cliente_id === form.cliente_id);
 
   function handleTipoServico(id) {
+    if (servicosSelecionados.includes(id)) return;
+    const novos = [...servicosSelecionados, id];
+    setServicosSelecionados(novos);
     const ts = tiposServico.find(t => t.id === id);
-    setForm(f => ({ ...f, tipo_servico_id: id, valor_cobrado: ts?.preco_padrao?.toString() || '' }));
+    setForm(f => ({ ...f, tipo_servico_id: novos[0] }));
+    if (novos.length === 1 && ts?.preco_padrao != null) {
+      setForm(f => ({ ...f, tipo_servico_id: novos[0], valor_cobrado: ts.preco_padrao.toString() }));
+    }
     if (ts?.documentos_necessarios?.length > 0) {
-      setDocumentos(ts.documentos_necessarios.map(nome => ({ nome, recebido: false })));
+      const nomesExistentes = documentos.map(d => d.nome);
+      const novosDocs = ts.documentos_necessarios.filter(n => !nomesExistentes.includes(n)).map(nome => ({ nome, recebido: false }));
+      setDocumentos([...documentos, ...novosDocs]);
+    }
+  }
+
+  function removerServico(id) {
+    const novos = servicosSelecionados.filter(s => s !== id);
+    setServicosSelecionados(novos);
+    setForm(f => ({ ...f, tipo_servico_id: novos[0] || '' }));
+    if (novos.length === 0) {
+      const ts = tiposServico.find(t => t.id === id);
+      if (ts?.documentos_necessarios?.length > 0) {
+        setDocumentos(documentos.filter(d => !ts.documentos_necessarios.includes(d.nome)));
+      }
     }
   }
 
@@ -44,6 +65,8 @@ export default function ProcessoNovo() {
         ...data,
         numero,
         empresa_id: resolveEmpresaId(user),
+        tipo_servico_id: servicosSelecionados[0] || data.tipo_servico_id,
+        tipo_servico_ids: servicosSelecionados,
         status: 'aguardando_docs',
         valor_cobrado: data.valor_cobrado ? parseFloat(data.valor_cobrado) : undefined,
         documentos,
@@ -104,12 +127,26 @@ export default function ProcessoNovo() {
 
         <div>
           <Label>Tipo de Serviço *</Label>
-          <Select value={form.tipo_servico_id} onValueChange={handleTipoServico}>
-            <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o serviço" /></SelectTrigger>
+          {servicosSelecionados.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-2">
+              {servicosSelecionados.map(id => {
+                const ts = tiposServico.find(t => t.id === id);
+                return (
+                  <span key={id} className="inline-flex items-center gap-1.5 bg-primary/10 text-primary text-xs font-medium px-2.5 py-1 rounded-md">
+                    {ts?.nome || id}
+                    <button onClick={() => removerServico(id)} className="hover:text-destructive"><X className="w-3 h-3" /></button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <Select value="" onValueChange={handleTipoServico}>
+            <SelectTrigger className="mt-1"><SelectValue placeholder={servicosSelecionados.length > 0 ? 'Adicionar mais serviço...' : 'Selecione o serviço'} /></SelectTrigger>
             <SelectContent>
-              {tiposServico.map(t => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}
+              {tiposServico.filter(t => !servicosSelecionados.includes(t.id)).map(t => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}
             </SelectContent>
           </Select>
+          <p className="text-xs text-muted-foreground mt-1">Você pode adicionar múltiplos serviços ao mesmo processo.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -167,7 +204,7 @@ export default function ProcessoNovo() {
           <Button variant="outline" onClick={() => navigate(-1)} className="flex-1">Cancelar</Button>
           <Button
             onClick={() => createMutation.mutate(form)}
-            disabled={!form.cliente_id || !form.tipo_servico_id || createMutation.isPending}
+            disabled={!form.cliente_id || servicosSelecionados.length === 0 || createMutation.isPending}
             className="flex-1"
           >
             {createMutation.isPending ? 'Criando...' : 'Abrir Processo'}
