@@ -12,12 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import {
   ArrowLeft, CheckSquare, Square, Clock, User,
-  Car, FileText, CreditCard, ChevronRight, Sparkles,
+  Car, FileText, CreditCard, ChevronRight,
   CheckCircle, XCircle, AlertTriangle, Upload,
   Paperclip, FolderOpen, PenLine, Globe, Copy
 } from 'lucide-react';
 import PortalActions from '@/components/processos/PortalActions';
-import { gerarResumoProcesso } from '@/utils/aiHelpers';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -59,26 +58,10 @@ export default function ProcessoDetalhe() {
     queryFn: () => base44.entities.AssinaturaDocumento.filter({ processo_id: id }),
   });
 
-  const [resumoIA, setResumoIA] = useState('');
   const [motivoRejeicao, setMotivoRejeicao] = useState('');
   const [docRejeitando, setDocRejeitando] = useState(null);
   const [novoDocNome, setNovoDocNome] = useState('');
   const [novoDocTipo, setNovoDocTipo] = useState('outro');
-  const [gerandoResumo, setGerandoResumo] = useState(false);
-
-  async function gerarResumo() {
-    setGerandoResumo(true);
-    try {
-      const resumo = await gerarResumoProcesso({ processo, cliente, veiculo, tipoServico, cobrancas: cobrancasProcesso });
-      setResumoIA(resumo);
-      toast.success('Resumo gerado com sucesso!');
-    } catch {
-      setResumoIA('');
-      toast.error('Erro ao gerar resumo. Tente novamente.');
-    } finally {
-      setGerandoResumo(false);
-    }
-  }
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Processo.update(id, data),
@@ -267,20 +250,6 @@ export default function ProcessoDetalhe() {
                 tipoServico={tipoServico}
               />
               <PortalActions processo={processo} cliente={cliente} />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-purple-600 hover:bg-purple-50 h-8"
-                onClick={gerarResumo}
-                disabled={gerandoResumo}
-              >
-                {gerandoResumo ? (
-                  <div className="w-3.5 h-3.5 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin" />
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5" />
-                )}
-                Resumir Processo
-              </Button>
             </div>
           </div>
           <div className="text-right">
@@ -295,17 +264,6 @@ export default function ProcessoDetalhe() {
             )}
           </div>
         </div>
-
-        {/* Resumo IA */}
-        {resumoIA && (
-          <div className="mt-4 p-4 bg-purple-50 border border-purple-200 rounded-lg">
-            <div className="flex items-center gap-2 mb-2">
-              <Sparkles className="w-4 h-4 text-purple-600" />
-              <span className="text-xs font-semibold text-purple-700">Resumo gerado por IA</span>
-            </div>
-            <p className="text-sm text-purple-900 whitespace-pre-line">{resumoIA}</p>
-          </div>
-        )}
 
         {/* Pipeline */}
         <div className="mt-5 flex items-center gap-1 overflow-x-auto pb-1">

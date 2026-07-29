@@ -7,12 +7,10 @@ import KpiCard from '@/components/shared/KpiCard';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search, Download, Sheet, Sparkles, MessageCircle, Upload } from 'lucide-react';
+import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search, Download, Sheet, Upload } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import ImportDialog from '@/components/shared/ImportDialog';
 import ClearAllButton from '@/components/shared/ClearAllButton';
-import { openWhatsApp } from '@/utils/whatsappHelpers';
-import { gerarMensagemCobranca } from '@/utils/aiHelpers';
 
 function exportarFinanceiroCSV(filtered, clienteMap, processoMap, taxaMap) {
   const header = ['Cliente', 'Descrição', 'Valor', 'Taxa Operacional', 'Lucro Líquido', 'Status', 'Vencimento', 'Pago em'];
@@ -74,7 +72,6 @@ export default function Financeiro() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('todos');
   const [search, setSearch] = useState('');
-  const [aiGenerating, setAiGenerating] = useState({});
   const hoje = new Date();
 
   const { data: cobrancas = [], isLoading } = useQuery({
@@ -138,24 +135,6 @@ export default function Financeiro() {
 
   function cancelar(c) {
     updateMutation.mutate({ id: c.id, data: { status: 'cancelado' } });
-  }
-
-  async function gerarMsgCobranca(cobranca) {
-    const cliente = clientes.find(cl => cl.id === cobranca.cliente_id);
-    setAiGenerating(prev => ({ ...prev, [cobranca.id]: true }));
-    try {
-      const msg = await gerarMensagemCobranca({ cliente, cobranca });
-      if (cliente?.telefone) {
-        openWhatsApp(cliente.telefone, msg);
-        toast.success('WhatsApp aberto com mensagem gerada por IA!');
-      } else {
-        toast.error('Cliente sem telefone cadastrado.');
-      }
-    } catch {
-      toast.error('Erro ao gerar mensagem.');
-    } finally {
-      setAiGenerating(prev => ({ ...prev, [cobranca.id]: false }));
-    }
   }
 
   return (
@@ -243,21 +222,6 @@ export default function Financeiro() {
                 R$ {c.valor?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </p>
               <div className="flex items-center gap-1 flex-shrink-0">
-                {clientes.find(cl => cl.id === c.cliente_id)?.telefone && (
-                  <Button
-                    size="sm" variant="ghost"
-                    className="gap-1 text-purple-600 h-8 text-xs"
-                    onClick={() => gerarMsgCobranca(c)}
-                    disabled={aiGenerating[c.id]}
-                  >
-                    {aiGenerating[c.id] ? (
-                      <div className="w-3 h-3 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3 h-3" />
-                    )}
-                    Gerar com IA
-                  </Button>
-                )}
                 {c.status === 'pendente' && (
                   <>
                     <Button size="sm" variant="outline" className="text-green-600 border-green-200 hover:bg-green-50 h-8 text-xs" onClick={() => marcarPago(c)}>
