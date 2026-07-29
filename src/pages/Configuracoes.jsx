@@ -8,10 +8,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, Settings, Package, MessageSquare } from 'lucide-react';
+import { Plus, Pencil, Trash2, Settings, Package, MessageSquare, Building2 } from 'lucide-react';
 import ConfiguracaoWhatsApp from '@/components/configuracoes/ConfiguracaoWhatsApp';
 import { toast } from 'sonner';
 import ModelosMensagem from '@/components/configuracoes/ModelosMensagem';
+import DadosEmpresa from '@/components/configuracoes/DadosEmpresa';
 
 const CATEGORIAS = [
   { value: 'transferencia', label: 'Transferência' },
@@ -29,7 +30,7 @@ const emptyForm = { nome: '', descricao: '', preco_padrao: '', taxa_operacional:
 
 export default function Configuracoes() {
   const qc = useQueryClient();
-  const [aba, setAba] = useState('whatsapp');
+  const [aba, setAba] = useState('empresa');
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
@@ -48,6 +49,9 @@ export default function Configuracoes() {
       qc.invalidateQueries(['tipos_servico']);
       setOpen(false); setEditing(null); setForm(emptyForm);
       toast.success(editing ? 'Serviço atualizado!' : 'Serviço cadastrado!');
+    },
+    onError: (err) => {
+      toast.error('Erro ao salvar serviço: ' + (err.message || 'tente novamente'));
     },
   });
 
@@ -95,6 +99,12 @@ export default function Configuracoes() {
       {/* Abas */}
       <div className="flex gap-1 mb-6 bg-muted p-1 rounded-lg w-fit flex-wrap">
         <button
+          onClick={() => setAba('empresa')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${aba === 'empresa' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+        >
+          <Building2 className="w-4 h-4" /> Dados da Empresa
+        </button>
+        <button
           onClick={() => setAba('whatsapp')}
           className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${aba === 'whatsapp' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
         >
@@ -114,6 +124,7 @@ export default function Configuracoes() {
         </button>
       </div>
 
+      {aba === 'empresa' && <DadosEmpresa />}
       {aba === 'whatsapp' && <ConfiguracaoWhatsApp />}
       {aba === 'modelos' && <ModelosMensagem />}
 

@@ -119,6 +119,12 @@ export default function NovoOrcamento() {
     },
   });
 
+  const { data: configEmpresa } = useQuery({
+    queryKey: ['config_empresa'],
+    queryFn: () => base44.entities.ConfiguracaoEmpresa.list(),
+    select: (d) => d[0] || {},
+  });
+
   const saveAndPrintMutation = useMutation({
     mutationFn: async (data) => {
       const payload = { ...data, itens, total: calcTotal(), empresa_id: form.empresa_id };
@@ -130,7 +136,7 @@ export default function NovoOrcamento() {
     onSuccess: (saved) => {
       qc.invalidateQueries(['orcamentos']);
       toast.success('Orçamento salvo!');
-      gerarOrcamentoPDF(saved);
+      gerarOrcamentoPDF(saved, configEmpresa || {});
       navigate('/app/orcamentos');
     },
   });
