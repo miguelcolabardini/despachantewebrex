@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Loader2, FileSpreadsheet, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { format } from 'date-fns';
 import { parseCSV, suggestMapping, applyMapping } from '@/utils/csvParser';
 
 const ENTIDADES = {
@@ -12,7 +13,7 @@ const ENTIDADES = {
   Veiculo: { label: 'Veículos', requiredFields: ['cliente_id', 'placa', 'modelo'], fields: ['cliente_id', 'placa', 'modelo', 'marca', 'ano', 'renavam', 'chassi', 'cor'] },
   Lead: { label: 'Leads', requiredFields: ['nome'], fields: ['nome', 'telefone', 'email', 'origem', 'servico_interesse', 'observacoes'] },
   Cobranca: { label: 'Cobranças', requiredFields: [], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'valor_pago', 'vencimento', 'data_pagamento', 'status', 'observacoes'] },
-  Processo: { label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'valor_pago', 'valor_total', 'data_servico', 'placa_veiculo', 'nome_veiculo', 'observacoes'] },
+  Processo: { label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'servico_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'valor_pago', 'valor_total', 'data_servico', 'placa_veiculo', 'nome_veiculo', 'observacoes'] },
   Documento: { label: 'Documentos', requiredFields: ['nome'], fields: ['nome', 'tipo', 'cliente_id', 'nome_cliente', 'processo_id', 'servico_id', 'file_url', 'status', 'observacoes', 'obrigatorio', 'solicitado_em', 'enviado_em'] },
 };
 
@@ -125,6 +126,16 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
         }
       }
 
+      // Processo: preservar ID antigo como servico_id para vinculação de documentos/cobranças
+      if (entidade === 'Processo') {
+        mappedRows.forEach(r => {
+          if (r.id && !r.servico_id) {
+            r.servico_id = r.id;
+          }
+          delete r.id;
+        });
+      }
+
       // Vincular documentos ao processo correto (por servico_id ou cliente_id)
       if (entidade === 'Documento') {
         let processosExistentes = [];
@@ -162,7 +173,36 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
       });
 
       const batch = registrosComTenant.slice(0, 500);
-      await base44.entities[entidade].bulkCreate(batch);
+      const criados = await base44.entities[entidade].bulkCreate(batch);
+
+      // Processo: criar cobranças automaticamente para processos com dados financeiros
+      if (entidade === 'Processo' && Array.isArray(criados)) {
+        const cobrancasParaCriar = [];
+        criados.forEach((p, idx) => {
+          const row = batch[idx];
+          const valorTotal = row.valor_total || row.valor_cobrado;
+          const valorPago = row.valor_pago || 0;
+          if (valorTotal && valorTotal > 0) {
+            const jaPago = valorPago >= valorTotal;
+            cobrancasParaCriar.push({
+              empresa_id: empresaId,
+              processo_id: p.id,
+              cliente_id: p.cliente_id || '',
+              descricao: `Processo #${p.numero || p.id.slice(-6).toUpperCase()}`,
+              valor: valorTotal,
+              valor_pago: jaPago ? valorTotal : (valorPago > 0 ? valorPago : undefined),
+              vencimento: row.data_servico || undefined,
+              status: jaPago ? 'pago' : (row.status === 'concluido' || row.status === 'finalizado' ? 'pago' : 'pendente'),
+              data_pagamento: jaPago ? (row.data_servico || format(new Date(), 'yyyy-MM-dd')) : undefined,
+            });
+          }
+        });
+        if (cobrancasParaCriar.length > 0) {
+          try {
+            await base44.entities.Cobranca.bulkCreate(cobrancasParaCriar);
+          } catch { /* ignora erro de cobranças, processo já foi importado */ }
+        }
+      }
 
       setResultado(batch.length);
       setStep('result');

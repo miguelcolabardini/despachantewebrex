@@ -91,7 +91,7 @@ const ALIASES = {
   servico_id: ['servico_id', 'servicoid', 'idservico', 'servico'],
   file_url: ['file_url', 'fileurl', 'arquivo_url', 'arquivourl', 'url', 'link_arquivo', 'arquivo'],
   veiculo_id: ['veiculo_id', 'veiculoid', 'idveiculo', 'veiculo'],
-  tipo_servico_id: ['tipo_servico_id', 'tiposervicoid', 'idtiposervico', 'servico_id', 'tiposervico'],
+  tipo_servico_id: ['tipo_servico_id', 'tiposervicoid', 'idtiposervico', 'tiposervico'],
   responsavel_id: ['responsavel_id', 'responsavelid', 'idresponsavel', 'responsavel'],
   prazo_estimado: ['prazo_estimado', 'prazo', 'data_prazo', 'prazo_estimado_data'],
   valor_cobrado: ['valor_cobrado', 'valorcobrado', 'valor final', 'valorfinal', 'preco'],

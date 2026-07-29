@@ -20,6 +20,10 @@
     "veiculo_id": {
       "type": "string"
     },
+    "servico_id": {
+      "type": "string",
+      "description": "ID antigo do processo (para vinculacao automatica de documentos/cobrancas na importacao)"
+    },
     "tipo_servico_id": {
       "type": "string",
       "description": "ID do servi\u00e7o principal (compatibilidade)"
