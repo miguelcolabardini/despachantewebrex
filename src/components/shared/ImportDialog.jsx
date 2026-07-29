@@ -11,8 +11,9 @@ const ENTIDADES = {
   Cliente: { label: 'Clientes', requiredFields: ['nome'], fields: ['nome', 'cpf_cnpj', 'email', 'telefone', 'endereco', 'observacoes'] },
   Veiculo: { label: 'Veículos', requiredFields: ['cliente_id', 'placa', 'modelo'], fields: ['cliente_id', 'placa', 'modelo', 'marca', 'ano', 'renavam', 'chassi', 'cor'] },
   Lead: { label: 'Leads', requiredFields: ['nome'], fields: ['nome', 'telefone', 'email', 'origem', 'servico_interesse', 'observacoes'] },
-  Cobranca: { label: 'Cobranças', requiredFields: ['processo_id', 'cliente_id', 'valor'], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'vencimento', 'status'] },
-  Processo: { label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'observacoes'] },
+  Cobranca: { label: 'Cobranças', requiredFields: [], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'valor_pago', 'vencimento', 'data_pagamento', 'status', 'observacoes'] },
+  Processo: { label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'valor_pago', 'valor_total', 'data_servico', 'placa_veiculo', 'nome_veiculo', 'observacoes'] },
+  Documento: { label: 'Documentos', requiredFields: ['nome'], fields: ['nome', 'tipo', 'cliente_id', 'processo_id', 'file_url', 'status', 'observacoes', 'obrigatorio', 'solicitado_em', 'enviado_em'] },
 };
 
 export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }) {

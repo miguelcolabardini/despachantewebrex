@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
+import ImportDialog from '@/components/shared/ImportDialog';
 
 const TIPOS_DOC = [
   { value: 'cnh', label: 'CNH' },
@@ -56,6 +57,7 @@ export default function Documentos() {
   const [motivoRejeicao, setMotivoRejeicao] = useState('');
   const [docRejeitando, setDocRejeitando] = useState(null);
   const [expandedClientes, setExpandedClientes] = useState(new Set());
+  const [importOpen, setImportOpen] = useState(false);
 
   const { data: documentos = [], isLoading } = useQuery({
     queryKey: ['documentos'],
@@ -194,9 +196,14 @@ export default function Documentos() {
         title="Documentos"
         subtitle={`${documentos.length} documentos • ${groupedData.length} clientes`}
         action={
-          <Button onClick={() => setOpen(true)} className="gap-2">
-            <Upload className="w-4 h-4" /> Enviar Documento
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-2">
+              <Folder className="w-4 h-4" /> Importar CSV
+            </Button>
+            <Button onClick={() => setOpen(true)} className="gap-2">
+              <Upload className="w-4 h-4" /> Enviar Documento
+            </Button>
+          </div>
         }
       />
 
@@ -441,6 +448,13 @@ export default function Documentos() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        entidade="Documento"
+        onSuccess={() => qc.invalidateQueries(['documentos'])}
+      />
     </div>
   );
 }

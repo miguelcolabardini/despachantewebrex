@@ -18,6 +18,10 @@
     "valor": {
       "type": "number"
     },
+    "valor_pago": {
+      "type": "number",
+      "description": "Valor j\u00e1 pago parcialmente"
+    },
     "vencimento": {
       "type": "string",
       "format": "date"
@@ -40,11 +44,7 @@
       "type": "string"
     }
   },
-  "required": [
-    "processo_id",
-    "cliente_id",
-    "valor"
-  ],
+  "required": [],
   "rls": {
     "create": {
       "$or": [

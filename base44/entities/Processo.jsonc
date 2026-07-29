@@ -55,8 +55,29 @@
       "type": "string",
       "format": "date"
     },
+    "data_servico": {
+      "type": "string",
+      "format": "date",
+      "description": "Data do servi\u00e7o (importa\u00e7\u00e3o)"
+    },
     "valor_cobrado": {
       "type": "number"
+    },
+    "valor_pago": {
+      "type": "number",
+      "description": "Valor j\u00e1 pago (importa\u00e7\u00e3o)"
+    },
+    "valor_total": {
+      "type": "number",
+      "description": "Valor total (importa\u00e7\u00e3o)"
+    },
+    "placa_veiculo": {
+      "type": "string",
+      "description": "Placa do ve\u00edculo (importa\u00e7\u00e3o quando n\u00e3o h\u00e1 veiculo_id)"
+    },
+    "nome_veiculo": {
+      "type": "string",
+      "description": "Nome/modelo do ve\u00edculo (importa\u00e7\u00e3o)"
     },
     "observacoes": {
       "type": "string"
