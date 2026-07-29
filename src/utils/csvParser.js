@@ -36,16 +36,7 @@ export function parseCSV(text) {
     const values = parseCSVLine(lines[i], delim);
     const obj = {};
     headers.forEach((h, idx) => {
-      const val = values[idx] ?? '';
-      if (val !== '' && !isNaN(val) && !TEXT_FIELDS.includes(h)) {
-        obj[h] = Number(val);
-      } else if (val === 'true') {
-        obj[h] = true;
-      } else if (val === 'false') {
-        obj[h] = false;
-      } else {
-        obj[h] = val;
-      }
+      obj[h] = values[idx] ?? '';
     });
     rows.push(obj);
   }
@@ -139,7 +130,18 @@ export function applyMapping(rows, mapping) {
     const mapped = {};
     Object.entries(mapping).forEach(([csvCol, entityField]) => {
       if (entityField && row[csvCol] !== undefined) {
-        mapped[entityField] = row[csvCol];
+        const val = row[csvCol];
+        if (TEXT_FIELDS.includes(entityField)) {
+          mapped[entityField] = String(val);
+        } else if (val !== '' && !isNaN(val) && val !== 'true' && val !== 'false') {
+          mapped[entityField] = Number(val);
+        } else if (val === 'true') {
+          mapped[entityField] = true;
+        } else if (val === 'false') {
+          mapped[entityField] = false;
+        } else {
+          mapped[entityField] = val;
+        }
       }
     });
     return mapped;
