@@ -12,9 +12,50 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Search, User, Phone, Mail, Pencil, Trash2, Car } from 'lucide-react';
+import { Plus, Search, User, Phone, Mail, Pencil, Trash2, Car, Download, Sheet } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import { toast } from 'sonner';
+
+function exportarClientesCSV(clientes) {
+  const header = ['Nome', 'CPF/CNPJ', 'Telefone', 'E-mail', 'Endereço', 'Observações'];
+  const rows = clientes.map(c => [
+    c.nome || '—',
+    c.cpf_cnpj || '—',
+    c.telefone || '—',
+    c.email || '—',
+    c.endereco || '—',
+    c.observacoes || '—',
+  ]);
+  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'clientes.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportarClientesPDF(clientes) {
+  import('jspdf').then(({ default: jsPDF }) => {
+    const doc = new jsPDF();
+    doc.setFontSize(16); doc.text('Lista de Clientes', 14, 18);
+    doc.setFontSize(9);
+    let y = 30;
+    doc.setFont(undefined, 'bold');
+    ['Nome', 'CPF/CNPJ', 'Telefone', 'E-mail'].forEach((h, i) => doc.text(h, 14 + i * 45, y));
+    doc.setFont(undefined, 'normal'); y += 6;
+    clientes.forEach(c => {
+      if (y > 280) { doc.addPage(); y = 18; }
+      const row = [
+        (c.nome || '—').slice(0, 22),
+        (c.cpf_cnpj || '—').slice(0, 18),
+        (c.telefone || '—').slice(0, 16),
+        (c.email || '—').slice(0, 25),
+      ];
+      row.forEach((v, i) => doc.text(v, 14 + i * 45, y));
+      y += 7;
+    });
+    doc.save('clientes.pdf');
+  });
+}
 
 const emptyForm = { nome: '', cpf_cnpj: '', email: '', telefone: '', endereco: '', observacoes: '' };
 
@@ -57,8 +98,9 @@ export default function Clientes() {
 
   const filtered = clientes.filter(c =>
     c.nome?.toLowerCase().includes(search.toLowerCase()) ||
-    c.cpf_cnpj?.includes(search) ||
-    c.telefone?.includes(search)
+    c.cpf_cnpj?.toLowerCase().includes(search.toLowerCase()) ||
+    c.telefone?.toLowerCase().includes(search.toLowerCase()) ||
+    c.email?.toLowerCase().includes(search.toLowerCase())
   );
 
   function openEdit(c) {
@@ -93,14 +135,24 @@ export default function Clientes() {
         action={<Button onClick={openNew} className="gap-2"><Plus className="w-4 h-4" /> Novo Cliente</Button>}
       />
 
-      <div className="relative mb-5">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar por nome, CPF/CNPJ ou telefone..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="pl-9"
-        />
+      <div className="flex gap-3 mb-5 flex-wrap items-center justify-between">
+        <div className="relative flex-1 min-w-48">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome, CPF/CNPJ, telefone ou e-mail..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarClientesCSV(filtered)}>
+            <Sheet className="w-3.5 h-3.5" /> Exportar Excel
+          </Button>
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarClientesPDF(filtered)}>
+            <Download className="w-3.5 h-3.5" /> Exportar PDF
+          </Button>
+        </div>
       </div>
 
       {isLoading ? (

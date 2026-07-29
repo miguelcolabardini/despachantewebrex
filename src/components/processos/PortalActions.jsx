@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Copy, ExternalLink, MessageCircle, Link2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatPhone } from '@/utils/whatsappHelpers';
 
 export default function PortalActions({ processo, cliente }) {
   const [token, setToken] = useState(cliente?.portal_token || '');
@@ -56,7 +57,7 @@ export default function PortalActions({ processo, cliente }) {
     const url = `${window.location.origin}/portal/consulta/${t}`;
     const nome = cliente?.nome || 'cliente';
     const msg = `Olá ${nome}.\n\nAcesse seu portal para acompanhar todos os seus processos em tempo real:\n\n${url}\n\nQualquer dúvida estou à disposição.`;
-    const telefone = (cliente?.telefone || '').replace(/\D/g, '');
+    const telefone = formatPhone(cliente?.telefone || '');
     const waUrl = `https://wa.me/${telefone}?text=${encodeURIComponent(msg)}`;
     window.open(waUrl, '_blank');
   }

@@ -28,9 +28,15 @@ function replaceVariables(template, data) {
   return result;
 }
 
-function formatPhone(telefone) {
-  const digits = telefone.replace(/\D/g, '');
+function formatPhone(telefone: string) {
+  if (!telefone) return '';
+  let digits = telefone.replace(/\D/g, '');
+  if (!digits) return '';
   if (digits.startsWith('55') && digits.length >= 12) return digits;
+  if (digits.startsWith('0')) digits = digits.slice(1);
+  if (digits.length === 10) {
+    digits = digits.slice(0, 2) + '9' + digits.slice(2);
+  }
   return '55' + digits;
 }
 

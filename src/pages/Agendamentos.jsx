@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Calendar, Clock, User, CheckCircle, Circle, Trash2, Pencil } from 'lucide-react';
+import { Plus, Calendar, Clock, User, CheckCircle, Circle, Trash2, Pencil, Search } from 'lucide-react';
 import { format, parseISO, isToday, isTomorrow, isPast, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -33,6 +33,7 @@ export default function Agendamentos() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [filtro, setFiltro] = useState('pendentes');
+  const [search, setSearch] = useState('');
 
   const { data: agendamentos = [], isLoading } = useQuery({
     queryKey: ['agendamentos'],
@@ -69,9 +70,16 @@ export default function Agendamentos() {
 
   const hoje = startOfDay(new Date());
   const filtrados = agendamentos.filter(a => {
-    if (filtro === 'hoje') return a.data_hora && isToday(parseISO(a.data_hora));
-    if (filtro === 'pendentes') return !a.concluido;
-    if (filtro === 'concluidos') return a.concluido;
+    if (filtro === 'hoje' && !(a.data_hora && isToday(parseISO(a.data_hora)))) return false;
+    if (filtro === 'pendentes' && a.concluido) return false;
+    if (filtro === 'concluidos' && !a.concluido) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      const match = (a.titulo || '').toLowerCase().includes(q) ||
+        (a.descricao || '').toLowerCase().includes(q) ||
+        (clienteMap[a.cliente_id] || '').toLowerCase().includes(q);
+      if (!match) return false;
+    }
     return true;
   });
 
@@ -103,6 +111,12 @@ export default function Agendamentos() {
         subtitle="Compromissos e lembretes"
         action={<Button onClick={() => { setEditing(null); setForm(emptyForm); setOpen(true); }} className="gap-2"><Plus className="w-4 h-4" /> Novo</Button>}
       />
+
+      {/* Busca */}
+      <div className="relative mb-5">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input placeholder="Buscar por título, descrição ou cliente..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+      </div>
 
       {/* Filtros */}
       <div className="flex gap-2 mb-5">

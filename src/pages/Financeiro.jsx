@@ -12,16 +12,23 @@ import EmptyState from '@/components/shared/EmptyState';
 import { openWhatsApp } from '@/utils/whatsappHelpers';
 import { gerarMensagemCobranca } from '@/utils/aiHelpers';
 
-function exportarFinanceiroCSV(filtered, clienteMap) {
-  const header = ['Cliente', 'Descrição', 'Valor', 'Status', 'Vencimento', 'Pago em'];
-  const rows = filtered.map(c => [
-    clienteMap[c.cliente_id] || '—',
-    c.descricao || '—',
-    c.valor ? `R$ ${c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
-    c.status,
-    c.vencimento || '—',
-    c.data_pagamento || '—',
-  ]);
+function exportarFinanceiroCSV(filtered, clienteMap, processoMap, taxaMap) {
+  const header = ['Cliente', 'Descrição', 'Valor', 'Taxa Operacional', 'Lucro Líquido', 'Status', 'Vencimento', 'Pago em'];
+  const rows = filtered.map(c => {
+    const proc = processoMap[c.processo_id];
+    const taxa = proc ? (taxaMap[proc.tipo_servico_id] || 0) : 0;
+    const lucro = (c.valor || 0) - taxa;
+    return [
+      clienteMap[c.cliente_id] || '—',
+      c.descricao || '—',
+      c.valor ? `R$ ${c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
+      taxa ? `R$ ${taxa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'R$ 0,00',
+      `R$ ${lucro.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+      c.status,
+      c.vencimento || '—',
+      c.data_pagamento || '—',
+    ];
+  });
   const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -29,25 +36,28 @@ function exportarFinanceiroCSV(filtered, clienteMap) {
   URL.revokeObjectURL(url);
 }
 
-function exportarFinanceiroPDF(filtered, clienteMap) {
+function exportarFinanceiroPDF(filtered, clienteMap, processoMap, taxaMap) {
   import('jspdf').then(({ default: jsPDF }) => {
     const doc = new jsPDF();
     doc.setFontSize(16); doc.text('Relatório Financeiro', 14, 18);
     doc.setFontSize(9);
     let y = 30;
     doc.setFont(undefined, 'bold');
-    ['Cliente', 'Descrição', 'Valor', 'Status', 'Vencimento'].forEach((h, i) => doc.text(h, 14 + i * 38, y));
+    ['Cliente', 'Descrição', 'Valor', 'Lucro Líq.', 'Status'].forEach((h, i) => doc.text(h, 14 + i * 34, y));
     doc.setFont(undefined, 'normal'); y += 6;
     filtered.forEach(c => {
       if (y > 280) { doc.addPage(); y = 18; }
+      const proc = processoMap[c.processo_id];
+      const taxa = proc ? (taxaMap[proc.tipo_servico_id] || 0) : 0;
+      const lucro = (c.valor || 0) - taxa;
       const row = [
-        (clienteMap[c.cliente_id] || '—').slice(0, 18),
-        (c.descricao || '—').slice(0, 18),
+        (clienteMap[c.cliente_id] || '—').slice(0, 16),
+        (c.descricao || '—').slice(0, 16),
         c.valor ? `R$ ${c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
+        `R$ ${lucro.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
         c.status,
-        c.vencimento || '—',
       ];
-      row.forEach((v, i) => doc.text(v, 14 + i * 38, y));
+      row.forEach((v, i) => doc.text(v, 14 + i * 34, y));
       y += 7;
     });
     doc.save('financeiro.pdf');
@@ -74,6 +84,16 @@ export default function Financeiro() {
     queryFn: () => base44.entities.Cliente.list(),
   });
 
+  const { data: processos = [] } = useQuery({
+    queryKey: ['processos_financeiro'],
+    queryFn: () => base44.entities.Processo.list('-created_date', 500),
+  });
+
+  const { data: tiposServico = [] } = useQuery({
+    queryKey: ['tipos_servico_financeiro'],
+    queryFn: () => base44.entities.TipoServico.list(),
+  });
+
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Cobranca.update(id, data),
     onSuccess: () => { qc.invalidateQueries(['cobrancas']); toast.success('Cobrança atualizada!'); },
@@ -81,6 +101,16 @@ export default function Financeiro() {
   });
 
   const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
+  const processoMap = Object.fromEntries(processos.map(p => [p.id, p]));
+  const taxaMap = Object.fromEntries(tiposServico.map(t => [t.id, t.taxa_operacional || 0]));
+
+  const totalLucroLiquido = cobrancas
+    .filter(c => c.status === 'pago')
+    .reduce((acc, c) => {
+      const proc = processoMap[c.processo_id];
+      const taxa = proc ? (taxaMap[proc.tipo_servico_id] || 0) : 0;
+      return acc + (c.valor || 0) - taxa;
+    }, 0);
 
   const mesAtual = format(hoje, 'yyyy-MM');
   const receitaMes = cobrancas
@@ -136,12 +166,16 @@ export default function Financeiro() {
         <KpiCard title="Vencido" value={`R$ ${totalVencido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} icon={AlertCircle} color="red" />
       </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+        <KpiCard title="Lucro Líquido (Recebido)" value={`R$ ${totalLucroLiquido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} icon={TrendingUp} color="green" />
+      </div>
+
       <div className="flex gap-3 mb-5 flex-wrap items-center justify-between">
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroCSV(filtered, clienteMap)}>
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroCSV(filtered, clienteMap, processoMap, taxaMap)}>
             <Sheet className="w-3.5 h-3.5" /> Exportar Excel
           </Button>
-          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroPDF(filtered, clienteMap)}>
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroPDF(filtered, clienteMap, processoMap, taxaMap)}>
             <Download className="w-3.5 h-3.5" /> Exportar PDF
           </Button>
         </div>
