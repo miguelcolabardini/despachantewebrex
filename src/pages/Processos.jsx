@@ -35,8 +35,8 @@ function exportarProcessosCSV(filtered, clienteMap, servicoMap) {
   const header = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor', 'Prazo'];
   const rows = filtered.map(p => [
     `#${p.numero || p.id.slice(-6).toUpperCase()}`,
-    clienteMap[p.cliente_id] || '—',
-    servicoMap[p.tipo_servico_id] || '—',
+    clienteMap[p.cliente_id] || p.nome_cliente || '—',
+    servicoMap[p.tipo_servico_id] || p.servico_descricao || '—',
     p.status,
     p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
     p.prazo_estimado || '—',
@@ -95,10 +95,11 @@ export default function Processos() {
   const veiculoMap = Object.fromEntries(veiculos.map(v => [v.id, v.placa]));
 
   const filtered = processos.filter(p => {
-    const placa = veiculoMap[p.veiculo_id] || '';
+    const clienteNome = clienteMap[p.cliente_id] || p.nome_cliente || '';
+    const placa = veiculoMap[p.veiculo_id] || p.placa_veiculo || '';
     const matchSearch = !search ||
       p.numero?.toLowerCase().includes(search.toLowerCase()) ||
-      clienteMap[p.cliente_id]?.toLowerCase().includes(search.toLowerCase()) ||
+      clienteNome.toLowerCase().includes(search.toLowerCase()) ||
       placa.toLowerCase().includes(search.toLowerCase().replace(/[^a-z0-9]/g, ''));
     const matchStatus = statusFilter === 'todos' || p.status === statusFilter;
     return matchSearch && matchStatus;
@@ -232,8 +233,9 @@ export default function Processos() {
         <div className="bg-card rounded-xl border border-border shadow-sm divide-y divide-border overflow-hidden">
           {filtered.map(p => {
             const cliente = clientes.find(c => c.id === p.cliente_id);
-            const tipoServico = servicoMap[p.tipo_servico_id];
-            const placa = veiculoMap[p.veiculo_id];
+            const clienteNome = cliente?.nome || p.nome_cliente || '';
+            const tipoServico = servicoMap[p.tipo_servico_id] || p.servico_descricao || '';
+            const placa = veiculoMap[p.veiculo_id] || p.placa_veiculo || '';
             const isSelected = selected.has(p.id);
             return (
               <div key={p.id} className={`flex items-center gap-4 px-5 py-4 transition-colors ${isSelected ? 'bg-primary/5' : 'hover:bg-muted/40'}`}>
@@ -258,8 +260,8 @@ export default function Processos() {
                       </div>
                       <div className="flex items-center gap-3 mt-0.5">
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <User className="w-3 h-3" />{clienteMap[p.cliente_id] || '—'}
-                        </span>
+                           <User className="w-3 h-3" />{clienteNome || '—'}
+                         </span>
                         {tipoServico && <span className="text-xs text-muted-foreground">• {tipoServico}</span>}
                       </div>
                     </div>
@@ -282,7 +284,7 @@ export default function Processos() {
                         </div>
                         <div className="flex items-center gap-3 mt-0.5">
                           <span className="text-xs text-muted-foreground flex items-center gap-1">
-                            <User className="w-3 h-3" />{clienteMap[p.cliente_id] || 'Cliente não encontrado'}
+                            <User className="w-3 h-3" />{clienteNome || '—'}
                           </span>
                           {tipoServico && <span className="text-xs text-muted-foreground">• {tipoServico}</span>}
                         </div>
