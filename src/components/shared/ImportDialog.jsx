@@ -98,34 +98,7 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
       const user = await base44.auth.me();
       const empresaId = user.empresa_id || user.id;
 
-      // Resolver nomes de clientes para IDs reais (Processo, Documento)
-      if (['Processo', 'Documento'].includes(entidade)) {
-        let clientesExistentes = [];
-        try {
-          clientesExistentes = await base44.entities.Cliente.list();
-        } catch { /* sem permissão, segue sem resolução */ }
-        const porId = new Set(clientesExistentes.map(c => c.id));
-        const porNome = {};
-        clientesExistentes.forEach(c => {
-          if (c.nome) porNome[c.nome.trim().toLowerCase()] = c;
-        });
-        mappedRows.forEach(r => {
-          const nomeCli = r.nome_cliente?.trim();
-          if (nomeCli) {
-            const match = porNome[nomeCli.toLowerCase()];
-            if (match) {
-              r.cliente_id = match.id;
-            }
-          }
-          // Se cliente_id não bate com nenhum cliente real, preservar nome como referência
-          if (r.cliente_id && !porId.has(r.cliente_id)) {
-            if (!r.nome_cliente) r.nome_cliente = `Cliente ${r.cliente_id.slice(-6).toUpperCase()}`;
-            r.cliente_id = '';
-          }
-        });
-      }
-
-      // Processo: preservar ID antigo como servico_id e normalizar status legado
+      // Processo: capturar ID antigo do CSV (coluna 'id') como servico_id e normalizar status legado
       if (entidade === 'Processo') {
         const STATUS_MAP = { concluido: 'finalizado', concluida: 'finalizado', cancelada: 'cancelado', pendente: 'aguardando_docs' };
         mappedRows.forEach((r, idx) => {
@@ -140,16 +113,15 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
         });
       }
 
-      // Vincular documentos ao processo correto (por servico_id ou cliente_id)
+      // Documento: vincular ao processo correto ANTES de resolver clientes
+      // (para capturar nome_cliente e cliente_id reais do processo vinculado)
       if (entidade === 'Documento') {
         let processosExistentes = [];
         try {
           processosExistentes = await base44.entities.Processo.list('-created_date', 500);
         } catch { /* sem permissão */ }
         if (processosExistentes.length > 0) {
-          // Mapa: servico_id (ID antigo do processo) → processo real
           const porServicoId = {};
-          // Mapa: cliente_id → processo mais recente
           const porClienteId = {};
           processosExistentes.forEach(p => {
             if (p.servico_id) porServicoId[p.servico_id] = p;
@@ -160,23 +132,44 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
             if (r.servico_id && porServicoId[r.servico_id]) {
               const proc = porServicoId[r.servico_id];
               r.processo_id = proc.id;
-              if (!r.cliente_id && proc.cliente_id) {
-                r.cliente_id = proc.cliente_id;
-              }
-              if (!r.nome_cliente && proc.nome_cliente) {
-                r.nome_cliente = proc.nome_cliente;
-              }
+              if (proc.cliente_id) r.cliente_id = proc.cliente_id;
+              if (proc.nome_cliente) r.nome_cliente = proc.nome_cliente;
             }
             // 2ª tentativa: matching por cliente_id
             else if (r.cliente_id && porClienteId[r.cliente_id]) {
               const proc = porClienteId[r.cliente_id];
               r.processo_id = proc.id;
-              if (!r.nome_cliente && proc.nome_cliente) {
-                r.nome_cliente = proc.nome_cliente;
-              }
+              if (proc.nome_cliente) r.nome_cliente = proc.nome_cliente;
             }
           });
         }
+      }
+
+      // Resolver nomes de clientes para IDs reais e limpar cliente_ids inválidos
+      if (['Processo', 'Documento'].includes(entidade)) {
+        let clientesExistentes = [];
+        try {
+          clientesExistentes = await base44.entities.Cliente.list();
+        } catch { /* sem permissão, segue sem resolução */ }
+        const porId = new Set(clientesExistentes.map(c => c.id));
+        const porNome = {};
+        clientesExistentes.forEach(c => {
+          if (c.nome) porNome[c.nome.trim().toLowerCase()] = c;
+        });
+        mappedRows.forEach(r => {
+          // Tentar resolver nome_cliente → cliente_id real
+          const nomeCli = r.nome_cliente?.trim();
+          if (nomeCli) {
+            const match = porNome[nomeCli.toLowerCase()];
+            if (match) {
+              r.cliente_id = match.id;
+            }
+          }
+          // Se cliente_id não bate com nenhum cliente real, limpar
+          if (r.cliente_id && !porId.has(r.cliente_id)) {
+            r.cliente_id = '';
+          }
+        });
       }
 
       const registrosComTenant = mappedRows.map(r => {
