@@ -9,6 +9,7 @@ import StatusBadge from '@/components/shared/StatusBadge';
 import DashboardKpi from '@/components/dashboard/DashboardKpi';
 import DashboardCharts from '@/components/dashboard/DashboardCharts';
 import DashboardAlerts from '@/components/dashboard/DashboardAlerts';
+import GlobalSearch from '@/components/dashboard/GlobalSearch';
 import EmptyState from '@/components/shared/EmptyState';
 import {
   FileText, Users, CreditCard, TrendingUp, Clock, CheckCircle, Plus,
@@ -132,6 +133,11 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto animate-fade-in">
+      {/* ── BUSCA GLOBAL ── */}
+      <div className="mb-5">
+        <GlobalSearch />
+      </div>
+
       {/* ── HEADER ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>

@@ -442,19 +442,21 @@ export default function ProcessoDetalhe() {
                         )}
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
-                        {doc.status === 'enviado' && (
-                          <>
-                            <Button size="sm" variant="ghost" className="h-7 text-xs text-emerald-600 hover:bg-emerald-50" onClick={() => aprovarDoc(doc.id)}>
-                              <CheckCircle className="w-3.5 h-3.5 mr-1" /> Aprovar
-                            </Button>
-                            <Button size="sm" variant="ghost" className="h-7 text-xs text-red-500 hover:bg-red-50" onClick={() => setDocRejeitando(doc.id)}>
-                              <XCircle className="w-3.5 h-3.5 mr-1" /> Rejeitar
-                            </Button>
-                          </>
+                        {doc.status !== 'aprovado' && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 text-xs text-emerald-600 hover:bg-emerald-50"
+                            disabled={docMutation.isPending}
+                            onClick={() => aprovarDoc(doc.id)}
+                            title={doc.status === 'pendente' ? 'Aprovar (sem arquivo enviado)' : 'Aprovar documento'}
+                          >
+                            <CheckCircle className="w-3.5 h-3.5 mr-1" /> Aprovar
+                          </Button>
                         )}
-                        {doc.status === 'rejeitado' && (
-                          <Button size="sm" variant="ghost" className="h-7 text-xs text-emerald-600 hover:bg-emerald-50" onClick={() => aprovarDoc(doc.id)}>
-                            <CheckCircle className="w-3.5 h-3.5 mr-1" /> Aprovar mesmo assim
+                        {doc.status !== 'rejeitado' && (
+                          <Button size="sm" variant="ghost" className="h-7 text-xs text-red-500 hover:bg-red-50" onClick={() => setDocRejeitando(doc.id)}>
+                            <XCircle className="w-3.5 h-3.5 mr-1" /> Rejeitar
                           </Button>
                         )}
                       </div>

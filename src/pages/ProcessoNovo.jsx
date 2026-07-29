@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import BuscaClienteAvancada from '@/components/processos/BuscaClienteAvancada';
 
 export default function ProcessoNovo() {
   const navigate = useNavigate();
@@ -103,12 +104,14 @@ export default function ProcessoNovo() {
       <div className="bg-card rounded-xl border border-border p-6 shadow-sm space-y-5">
         <div>
           <Label>Cliente *</Label>
-          <Select value={form.cliente_id} onValueChange={v => setForm(f => ({ ...f, cliente_id: v, veiculo_id: '' }))}>
-            <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o cliente" /></SelectTrigger>
-            <SelectContent>
-              {clientes.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <div className="mt-1">
+            <BuscaClienteAvancada
+              clientes={clientes}
+              value={form.cliente_id}
+              onChange={(v) => setForm(f => ({ ...f, cliente_id: v, veiculo_id: '' }))}
+              error={!form.cliente_id}
+            />
+          </div>
         </div>
 
         {form.cliente_id && (
