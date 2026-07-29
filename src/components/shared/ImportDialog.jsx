@@ -12,7 +12,7 @@ const ENTIDADES = {
   Veiculo: { label: 'Veículos', requiredFields: ['cliente_id', 'placa', 'modelo'], fields: ['cliente_id', 'placa', 'modelo', 'marca', 'ano', 'renavam', 'chassi', 'cor'] },
   Lead: { label: 'Leads', requiredFields: ['nome'], fields: ['nome', 'telefone', 'email', 'origem', 'servico_interesse', 'observacoes'] },
   Cobranca: { label: 'Cobranças', requiredFields: ['processo_id', 'cliente_id', 'valor'], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'vencimento', 'status'] },
-  Processo: { label: 'Processos', requiredFields: ['cliente_id', 'tipo_servico_id'], fields: ['numero', 'cliente_id', 'veiculo_id', 'tipo_servico_id', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'observacoes'] },
+  Processo: { label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'observacoes'] },
 };
 
 export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }) {
