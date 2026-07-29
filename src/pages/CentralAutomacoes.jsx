@@ -41,32 +41,7 @@ const AUTOMACOES_ATIVAS = [
   },
 ];
 
-const AUTOMACOES_DESATIVADAS = [
-  {
-    gatilho: 'Processo criado',
-    acao: 'Gerar pasta no OneDrive',
-    descricao: 'Use o botão manual na página do processo.',
-    icon: FileStack,
-  },
-  {
-    gatilho: 'Cliente criado',
-    acao: 'Criar registro no Airtable',
-    descricao: 'Use o botão "Sincronizar" na página de Integrações.',
-    icon: FileStack,
-  },
-  {
-    gatilho: 'Processo finalizado',
-    acao: 'Gerar contrato no Google Docs',
-    descricao: 'Use o botão "Gerar Documento" na página do processo.',
-    icon: FileStack,
-  },
-  {
-    gatilho: 'Pagamento recebido',
-    acao: 'Atualizar Google Sheets',
-    descricao: 'Use o botão "Sincronizar Planilha" na página de Integrações.',
-    icon: FileStack,
-  },
-];
+const AUTOMACOES_DESATIVADAS = [];
 
 const IA_RECURSOS = [
   { titulo: 'Gerar Mensagem', descricao: 'Cria mensagens personalizadas para o cliente', icon: MessageSquare },
@@ -124,17 +99,15 @@ export default function CentralAutomacoes() {
           <div className="flex-1">
             <h4 className="font-semibold text-sm mb-1">Estratégia de Otimização de Créditos</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Sincronizações automáticas foram desativadas para reduzir consumo de créditos.
-              Todas as integrações (Google Docs, Sheets, Airtable, OneDrive) operam em
-              <strong> modo manual</strong> — execute-as através de botões na interface quando necessário.
-              Apenas notificações críticas permanecem automatizadas.
+              As integrações externas (Google Docs, Sheets, Airtable, OneDrive) foram desativadas.
+              Apenas as notificações críticas permanecem automatizadas para otimizar créditos.
             </p>
           </div>
         </div>
       </Card>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="p-4 border-emerald-500/20">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
@@ -143,17 +116,6 @@ export default function CentralAutomacoes() {
             <div>
               <p className="text-2xl font-bold text-foreground">{AUTOMACOES_ATIVAS.length}</p>
               <p className="text-xs text-muted-foreground">Ativas</p>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-500/10 flex items-center justify-center">
-              <XCircle className="w-5 h-5 text-slate-400" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{AUTOMACOES_DESATIVADAS.length}</p>
-              <p className="text-xs text-muted-foreground">Modo manual</p>
             </div>
           </div>
         </Card>
@@ -261,33 +223,7 @@ export default function CentralAutomacoes() {
         </Card>
       </div>
 
-      {/* Automações Desativadas */}
-      <div>
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-1.5 h-6 rounded-full bg-slate-400" />
-          <h3 className="font-bold text-lg text-foreground">Automações em Modo Manual</h3>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {AUTOMACOES_DESATIVADAS.map((auto, i) => (
-            <Card key={i} className="p-4 opacity-70">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
-                  <XCircle className="w-5 h-5 text-muted-foreground" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium text-foreground line-through">{auto.gatilho}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-sm font-medium text-foreground line-through">{auto.acao}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">{auto.descricao}</p>
-                </div>
-                <Badge variant="outline" className="text-xs flex-shrink-0">Manual</Badge>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </div>
+
 
       {/* Logs de Execução */}
       {logs.length > 0 && (
