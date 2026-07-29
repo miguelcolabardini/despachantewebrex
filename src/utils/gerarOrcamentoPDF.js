@@ -1,18 +1,16 @@
 import { jsPDF } from 'jspdf';
 import { format, parseISO } from 'date-fns';
 
-const EMPRESA = {
-  nome: 'GF DESPACHANTE',
-  endereco: 'Rua Exemplo, 123 - Brasília, DF',
-  tel: 'Tel: (61) 3333-3333',
-};
-
-export function gerarOrcamentoPDF(orc) {
+export function gerarOrcamentoPDF(orc, empresa = {}) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const W = 210;
   const margin = 10;
   const innerW = W - margin * 2;
   let y = 10;
+
+  const nomeEmpresa = empresa.nome_empresa || empresa.nome || 'Despachante';
+  const enderecoEmpresa = empresa.endereco || '';
+  const telEmpresa = empresa.telefone ? `Tel: ${empresa.telefone}` : '';
 
   const linha = (yPos) => {
     doc.setDrawColor(180);
@@ -27,11 +25,15 @@ export function gerarOrcamentoPDF(orc) {
   // ── CABEÇALHO ──
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text(EMPRESA.nome, W / 2, y + 6, { align: 'center' });
+  doc.text(nomeEmpresa, W / 2, y + 6, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
-  doc.text(EMPRESA.endereco, W / 2, y + 11, { align: 'center' });
-  doc.text(EMPRESA.tel, W / 2, y + 15, { align: 'center' });
+  if (enderecoEmpresa) {
+    doc.text(enderecoEmpresa, W / 2, y + 11, { align: 'center' });
+  }
+  if (telEmpresa) {
+    doc.text(telEmpresa, W / 2, y + 15, { align: 'center' });
+  }
 
   y += 20;
   linha(y);
@@ -179,7 +181,7 @@ export function gerarOrcamentoPDF(orc) {
   doc.setFontSize(7);
   doc.setTextColor(150);
   doc.text('Página 1 de 1', margin, y + 4);
-  doc.text(`${EMPRESA.nome} 🚗`, W - margin, y + 4, { align: 'right' });
+  doc.text(`${nomeEmpresa}`, W - margin, y + 4, { align: 'right' });
 
   // Abrir
   doc.autoPrint();
