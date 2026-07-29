@@ -7,8 +7,9 @@ import KpiCard from '@/components/shared/KpiCard';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search, Download, Sheet, Sparkles, MessageCircle } from 'lucide-react';
+import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search, Download, Sheet, Sparkles, MessageCircle, Upload } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
+import ImportDialog from '@/components/shared/ImportDialog';
 import { openWhatsApp } from '@/utils/whatsappHelpers';
 import { gerarMensagemCobranca } from '@/utils/aiHelpers';
 
@@ -68,6 +69,7 @@ import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 
 export default function Financeiro() {
+  const [importOpen, setImportOpen] = useState(false);
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('todos');
   const [search, setSearch] = useState('');
@@ -172,6 +174,9 @@ export default function Financeiro() {
 
       <div className="flex gap-3 mb-5 flex-wrap items-center justify-between">
         <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => setImportOpen(true)}>
+            <Upload className="w-3.5 h-3.5" /> Importar
+          </Button>
           <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroCSV(filtered, clienteMap, processoMap, taxaMap)}>
             <Sheet className="w-3.5 h-3.5" /> Exportar Excel
           </Button>
@@ -266,6 +271,13 @@ export default function Financeiro() {
           ))}
         </div>
       )}
+
+      <ImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        entidade="Cobranca"
+        onSuccess={() => qc.invalidateQueries({ queryKey: ['cobrancas'] })}
+      />
     </div>
   );
 }

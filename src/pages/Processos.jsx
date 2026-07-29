@@ -4,10 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/shared/PageHeader';
 import StatusBadge from '@/components/shared/StatusBadge';
+import ImportDialog from '@/components/shared/ImportDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Plus, Search, FileText, Calendar, User, Download, Sheet, CheckSquare, X, ArrowRight } from 'lucide-react';
+import { Plus, Search, FileText, Calendar, User, Download, Sheet, CheckSquare, X, ArrowRight, Upload } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
@@ -78,6 +79,7 @@ export default function Processos() {
   const [bulkMode, setBulkMode] = useState(false);
   const [selected, setSelected] = useState(new Set());
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const { data: processos = [], isLoading } = useQuery({
     queryKey: ['processos'],
@@ -199,6 +201,9 @@ export default function Processos() {
           </Button>
         )}
         <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => setImportOpen(true)}>
+            <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Importar</span>
+          </Button>
           <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => exportarProcessosCSV(filtered, clienteMap, servicoMap)}>
             <Sheet className="w-4 h-4" /> <span className="hidden sm:inline">Excel</span>
           </Button>
@@ -326,6 +331,13 @@ export default function Processos() {
           </div>
         </div>
       )}
+
+      <ImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        entidade="Processo"
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['processos'] })}
+      />
     </div>
   );
 }

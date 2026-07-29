@@ -10,7 +10,35 @@ const ENTIDADES = [
   { value: 'Veiculo', label: 'Veículos', requiredFields: ['cliente_id', 'placa', 'modelo'], fields: 'cliente_id, placa, modelo, marca, ano, renavam, chassi, cor' },
   { value: 'Lead', label: 'Leads', requiredFields: ['nome'], fields: 'nome, telefone, email, origem, servico_interesse, observacoes' },
   { value: 'Cobranca', label: 'Cobranças', requiredFields: ['processo_id', 'cliente_id', 'valor'], fields: 'processo_id, cliente_id, descricao, valor, vencimento, status' },
+  { value: 'Processo', label: 'Processos', requiredFields: ['cliente_id', 'tipo_servico_id'], fields: 'numero, cliente_id, veiculo_id, tipo_servico_id, responsavel_id, status, prazo_estimado, valor_cobrado, observacoes' },
 ];
+
+const TEXT_FIELDS = ['cpf_cnpj', 'placa', 'telefone', 'cep', 'renavam', 'chassi', 'numero', 'prazo_estimado', 'vencimento', 'data_pagamento'];
+
+function detectDelimiter(text) {
+  const firstLine = text.split(/\r?\n/)[0] || '';
+  return firstLine.includes(';') ? ';' : ',';
+}
+
+function parseCSVLine(line, delim) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') { current += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else current += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === delim) { result.push(current); current = ''; }
+      else current += ch;
+    }
+  }
+  result.push(current);
+  return result.map(v => v.trim());
+}
 
 export default function ImportarCSV() {
   const [entidade, setEntidade] = useState('Cliente');
@@ -20,17 +48,19 @@ export default function ImportarCSV() {
   const fileRef = useRef(null);
 
   function parseCSV(text) {
+    const delim = detectDelimiter(text);
     const lines = text.trim().split(/\r?\n/);
     if (lines.length < 2) return [];
-    const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+    const headers = parseCSVLine(lines[0], delim);
     const rows = [];
     for (let i = 1; i < lines.length; i++) {
-      const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+      if (!lines[i].trim()) continue;
+      const values = parseCSVLine(lines[i], delim);
       if (values.length !== headers.length) continue;
       const obj = {};
       headers.forEach((h, idx) => {
         const val = values[idx];
-        if (val !== '' && !isNaN(val) && h !== 'cpf_cnpj' && h !== 'placa' && h !== 'telefone' && h !== 'cep') {
+        if (val !== '' && !isNaN(val) && !TEXT_FIELDS.includes(h)) {
           obj[h] = Number(val);
         } else if (val === 'true') {
           obj[h] = true;
