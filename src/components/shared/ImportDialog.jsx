@@ -104,36 +104,39 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
         try {
           clientesExistentes = await base44.entities.Cliente.list();
         } catch { /* sem permissão, segue sem resolução */ }
-        if (clientesExistentes.length > 0) {
-          const porNome = {};
-          const porId = new Set(clientesExistentes.map(c => c.id));
-          clientesExistentes.forEach(c => {
-            if (c.nome) porNome[c.nome.trim().toLowerCase()] = c;
-          });
-          mappedRows.forEach(r => {
-            const nomeCli = r.nome_cliente?.trim();
-            if (nomeCli) {
-              const match = porNome[nomeCli.toLowerCase()];
-              if (match) {
-                r.cliente_id = match.id;
-              }
+        const porId = new Set(clientesExistentes.map(c => c.id));
+        const porNome = {};
+        clientesExistentes.forEach(c => {
+          if (c.nome) porNome[c.nome.trim().toLowerCase()] = c;
+        });
+        mappedRows.forEach(r => {
+          const nomeCli = r.nome_cliente?.trim();
+          if (nomeCli) {
+            const match = porNome[nomeCli.toLowerCase()];
+            if (match) {
+              r.cliente_id = match.id;
             }
-            // Se cliente_id não bate com nenhum cliente real, preservar como referência em nome_cliente
-            if (r.cliente_id && !porId.has(r.cliente_id)) {
-              if (!r.nome_cliente) r.nome_cliente = `Cliente ${r.cliente_id.slice(-6).toUpperCase()}`;
-              r.cliente_id = '';
-            }
-          });
-        }
+          }
+          // Se cliente_id não bate com nenhum cliente real, preservar nome como referência
+          if (r.cliente_id && !porId.has(r.cliente_id)) {
+            if (!r.nome_cliente) r.nome_cliente = `Cliente ${r.cliente_id.slice(-6).toUpperCase()}`;
+            r.cliente_id = '';
+          }
+        });
       }
 
-      // Processo: preservar ID antigo como servico_id para vinculação de documentos/cobranças
+      // Processo: preservar ID antigo como servico_id e normalizar status legado
       if (entidade === 'Processo') {
-        mappedRows.forEach(r => {
-          if (r.id && !r.servico_id) {
-            r.servico_id = r.id;
+        const STATUS_MAP = { concluido: 'finalizado', concluida: 'finalizado', cancelada: 'cancelado', pendente: 'aguardando_docs' };
+        mappedRows.forEach((r, idx) => {
+          const rawId = rows[idx]?.id || rows[idx]?.Id || rows[idx]?.ID;
+          if (rawId && !r.servico_id) {
+            r.servico_id = rawId;
           }
           delete r.id;
+          if (r.status && STATUS_MAP[r.status]) {
+            r.status = STATUS_MAP[r.status];
+          }
         });
       }
 
@@ -155,14 +158,22 @@ export default function ImportDialog({ open, onOpenChange, entidade, onSuccess }
           mappedRows.forEach(r => {
             // 1ª tentativa: matching por servico_id (ID antigo do processo)
             if (r.servico_id && porServicoId[r.servico_id]) {
-              r.processo_id = porServicoId[r.servico_id].id;
-              if (!r.cliente_id && porServicoId[r.servico_id].cliente_id) {
-                r.cliente_id = porServicoId[r.servico_id].cliente_id;
+              const proc = porServicoId[r.servico_id];
+              r.processo_id = proc.id;
+              if (!r.cliente_id && proc.cliente_id) {
+                r.cliente_id = proc.cliente_id;
+              }
+              if (!r.nome_cliente && proc.nome_cliente) {
+                r.nome_cliente = proc.nome_cliente;
               }
             }
             // 2ª tentativa: matching por cliente_id
             else if (r.cliente_id && porClienteId[r.cliente_id]) {
-              r.processo_id = porClienteId[r.cliente_id].id;
+              const proc = porClienteId[r.cliente_id];
+              r.processo_id = proc.id;
+              if (!r.nome_cliente && proc.nome_cliente) {
+                r.nome_cliente = proc.nome_cliente;
+              }
             }
           });
         }
