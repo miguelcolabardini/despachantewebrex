@@ -39,8 +39,10 @@ export function parseCSVLine(line, delim) {
 }
 
 export function parseCSV(text) {
-  const delim = detectDelimiter(text);
-  const lines = text.trim().split(/\r?\n/);
+  // Remover BOM (Byte Order Mark) do início do arquivo
+  const cleanText = text.replace(/^\ufeff/, '');
+  const delim = detectDelimiter(cleanText);
+  const lines = cleanText.trim().split(/\r?\n/);
   if (lines.length < 2) return { headers: [], rows: [] };
   const headers = parseCSVLine(lines[0], delim);
   const rows = [];
