@@ -16,6 +16,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import ImportDialog from '@/components/shared/ImportDialog';
+import ClearAllButton from '@/components/shared/ClearAllButton';
 
 const TIPOS_DOC = [
   { value: 'cnh', label: 'CNH' },
@@ -127,9 +128,10 @@ export default function Documentos() {
     filtered.forEach(d => {
       const cid = d.cliente_id || '_sem_cliente';
       if (!groups[cid]) {
+        const fallback = cid === '_sem_cliente' ? 'Sem cliente vinculado' : (clienteMap[cid] || d.nome || 'Documento sem vínculo');
         groups[cid] = {
           clienteId: cid,
-          clienteNome: cid === '_sem_cliente' ? 'Sem cliente vinculado' : (clienteMap[cid] || 'Cliente não encontrado'),
+          clienteNome: fallback,
           categorias: {},
         };
       }
@@ -203,6 +205,7 @@ export default function Documentos() {
             <Button onClick={() => setOpen(true)} className="gap-2">
               <Upload className="w-4 h-4" /> Enviar Documento
             </Button>
+            <ClearAllButton entityName="Documento" onCleared={() => qc.invalidateQueries(['documentos'])} />
           </div>
         }
       />
