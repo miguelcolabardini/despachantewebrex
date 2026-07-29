@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import {
   Upload, Search, FileText, Trash2, Download, FolderOpen, Folder,
-  CheckCircle, XCircle, Clock, Paperclip, ChevronDown, ChevronRight, User, Filter, CheckCheck
+  CheckCircle, XCircle, Clock, Paperclip, ChevronDown, ChevronRight, User, Filter, CheckCheck, Link2
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
@@ -59,6 +59,8 @@ export default function Documentos() {
   const [docRejeitando, setDocRejeitando] = useState(null);
   const [expandedClientes, setExpandedClientes] = useState(new Set());
   const [importOpen, setImportOpen] = useState(false);
+  const [docRelacionando, setDocRelacionando] = useState(null);
+  const [linkForm, setLinkForm] = useState({ cliente_id: '', processo_id: '' });
 
   const { data: documentos = [], isLoading } = useQuery({
     queryKey: ['documentos'],
@@ -142,6 +144,32 @@ export default function Documentos() {
 
   const clienteMap = useMemo(() => Object.fromEntries(clientes.map(c => [c.id, c.nome])), [clientes]);
   const processoMap = useMemo(() => Object.fromEntries(processos.map(p => [p.id, p.numero || p.id.slice(-6)])), [processos]);
+  const processosPorCliente = useMemo(() => {
+    const map = {};
+    processos.forEach(p => {
+      if (p.cliente_id) {
+        if (!map[p.cliente_id]) map[p.cliente_id] = [];
+        map[p.cliente_id].push(p);
+      }
+    });
+    return map;
+  }, [processos]);
+
+  async function relacionarDoc(docId) {
+    const data = { cliente_id: linkForm.cliente_id || '' };
+    if (linkForm.processo_id) data.processo_id = linkForm.processo_id;
+    const cliente = clientes.find(c => c.id === linkForm.cliente_id);
+    if (cliente) data.nome_cliente = cliente.nome;
+    try {
+      await base44.entities.Documento.update(docId, data);
+      qc.invalidateQueries(['documentos']);
+      toast.success('Documento relacionado com sucesso!');
+      setDocRelacionando(null);
+      setLinkForm({ cliente_id: '', processo_id: '' });
+    } catch {
+      toast.error('Erro ao relacionar documento.');
+    }
+  }
 
   const filtered = useMemo(() => documentos.filter(d => {
     const matchSearch = !search ||
@@ -402,6 +430,9 @@ export default function Documentos() {
                                       </Button>
                                     </>
                                   )}
+                                  <Button size="sm" variant="ghost" className="h-7 text-xs text-primary hover:bg-primary/5" onClick={() => { setDocRelacionando(d.id); setLinkForm({ cliente_id: d.cliente_id || '', processo_id: d.processo_id || '' }); }}>
+                                    <Link2 className="w-3 h-3 mr-1" /> Relacionar
+                                  </Button>
                                   <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => deleteMutation.mutate(d.id)}>
                                     <Trash2 className="w-3 h-3 mr-1" /> Excluir
                                   </Button>
@@ -506,6 +537,44 @@ export default function Documentos() {
         entidade="Documento"
         onSuccess={() => qc.invalidateQueries(['documentos'])}
       />
+
+      <Dialog open={!!docRelacionando} onOpenChange={(v) => { if (!v) { setDocRelacionando(null); setLinkForm({ cliente_id: '', processo_id: '' }); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Relacionar Documento</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <Label>Cliente</Label>
+              <Select value={linkForm.cliente_id} onValueChange={v => setLinkForm({ cliente_id: v, processo_id: '' })}>
+                <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione um cliente" /></SelectTrigger>
+                <SelectContent>
+                  {clientes.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            {linkForm.cliente_id && (processosPorCliente[linkForm.cliente_id] || []).length > 0 && (
+              <div>
+                <Label>Processo (opcional)</Label>
+                <Select value={linkForm.processo_id} onValueChange={v => setLinkForm({ ...linkForm, processo_id: v })}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Sem processo específico" /></SelectTrigger>
+                  <SelectContent>
+                    {(processosPorCliente[linkForm.cliente_id] || []).map(p => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.numero || p.id.slice(-6)}{p.servico_descricao ? ` — ${p.servico_descricao}` : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setDocRelacionando(null); setLinkForm({ cliente_id: '', processo_id: '' }); }}>Cancelar</Button>
+            <Button onClick={() => relacionarDoc(docRelacionando)} disabled={!linkForm.cliente_id}>
+              Salvar Relacionamento
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
