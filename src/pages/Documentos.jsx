@@ -52,9 +52,7 @@ export default function Documentos() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('todos');
   const [open, setOpen] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [form, setForm] = useState({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true });
-  const [arquivos, setArquivos] = useState([]);
+  const [form, setForm] = useState({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true, link_url: '' });
   const [motivoRejeicao, setMotivoRejeicao] = useState('');
   const [docRejeitando, setDocRejeitando] = useState(null);
   const [expandedClientes, setExpandedClientes] = useState(new Set());
@@ -230,34 +228,28 @@ export default function Documentos() {
     setExpandedClientes(new Set());
   }
 
-  async function handleUpload() {
-    if (arquivos.length === 0 || !form.nome) return;
-    setUploading(true);
+  async function handleSalvar() {
+    if (!form.nome || !form.link_url) return;
+    let link = form.link_url.trim();
+    try { new URL(link); } catch { toast.error('Link inválido. Use um endereço completo (https://...).'); return; }
     try {
-      let successCount = 0;
-      for (let i = 0; i < arquivos.length; i++) {
-        const file = arquivos[i];
-        const { file_url } = await base44.integrations.Core.UploadFile({ file });
-        const docName = arquivos.length > 1 ? `${form.nome} (${i + 1})` : form.nome;
-        await base44.entities.Documento.create({
-          ...form,
-          nome: docName,
-          file_url,
-          empresa_id: resolveEmpresaId(user),
-          tamanho_kb: Math.round(file.size / 1024),
-          status: form.status || 'pendente',
-        });
-        successCount++;
-      }
+      await base44.entities.Documento.create({
+        nome: form.nome,
+        tipo: form.tipo,
+        cliente_id: form.cliente_id || '',
+        processo_id: form.processo_id || '',
+        observacoes: form.observacoes || '',
+        obrigatorio: form.obrigatorio,
+        file_url: link,
+        empresa_id: resolveEmpresaId(user),
+        status: form.status || 'enviado',
+      });
       qc.invalidateQueries(['documentos']);
       setOpen(false);
-      setForm({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true });
-      setArquivos([]);
-      toast.success(successCount > 1 ? `${successCount} documentos enviados!` : 'Documento enviado com sucesso!');
+      setForm({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true, link_url: '' });
+      toast.success('Documento cadastrado com sucesso!');
     } catch {
-      toast.error('Erro ao enviar documento(s).');
-    } finally {
-      setUploading(false);
+      toast.error('Erro ao cadastrar documento.');
     }
   }
 
@@ -272,7 +264,7 @@ export default function Documentos() {
               <Folder className="w-4 h-4" /> Importar CSV
             </Button>
             <Button onClick={() => setOpen(true)} className="gap-2">
-              <Upload className="w-4 h-4" /> Enviar Documento
+              <Link2 className="w-4 h-4" /> Cadastrar Documento
             </Button>
             <ClearAllButton entityName="Documento" onCleared={() => qc.invalidateQueries(['documentos'])} />
           </div>
@@ -331,7 +323,7 @@ export default function Documentos() {
           <FolderOpen className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="font-medium">{search || statusFilter !== 'todos' ? 'Nenhum documento encontrado' : 'Nenhum documento cadastrado'}</p>
           {!search && statusFilter === 'todos' && (
-            <Button onClick={() => setOpen(true)} variant="link" className="text-primary mt-2">Enviar primeiro documento</Button>
+            <Button onClick={() => setOpen(true)} variant="link" className="text-primary mt-2">Cadastrar primeiro documento</Button>
           )}
         </div>
       ) : (
@@ -479,7 +471,7 @@ export default function Documentos() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Enviar Documento</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Cadastrar Documento</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             <div>
               <Label>Nome do documento *</Label>
@@ -500,33 +492,14 @@ export default function Documentos() {
               </Select>
             </div>
             <div>
-              <Label>Arquivo(s) *</Label>
-              <div
-                className="mt-1 border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary transition-colors"
-                onClick={() => document.getElementById('file-upload').click()}
-              >
-                <Upload className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
-                {arquivos.length > 0 ? (
-                  <div className="space-y-1">
-                    {arquivos.map((f, i) => (
-                      <p key={i} className="text-sm font-medium text-foreground truncate">{f.name} <span className="text-muted-foreground">({Math.round(f.size / 1024)} KB)</span></p>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Clique para selecionar um ou mais arquivos</p>
-                )}
-                <input id="file-upload" type="file" multiple className="hidden" onChange={e => setArquivos(Array.from(e.target.files))} />
-              </div>
-              {arquivos.length > 1 && (
-                <p className="text-xs text-muted-foreground mt-1">{arquivos.length} arquivos selecionados — cada um será enviado como um documento separado.</p>
-              )}
+              <Label>Link do documento *</Label>
+              <Input value={form.link_url} onChange={e => setForm({ ...form, link_url: e.target.value })} placeholder="https://drive.google.com/..." className="mt-1" />
+              <p className="text-xs text-muted-foreground mt-1">Hospede o arquivo no Google Drive, Dropbox, etc. (com permissão de visualização) e cole o link aqui.</p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={handleUpload} disabled={!form.nome || arquivos.length === 0 || uploading}>
-              {uploading ? 'Enviando...' : arquivos.length > 1 ? `Enviar ${arquivos.length} documentos` : 'Enviar'}
-            </Button>
+            <Button onClick={handleSalvar} disabled={!form.nome || !form.link_url}>Cadastrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
