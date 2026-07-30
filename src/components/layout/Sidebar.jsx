@@ -7,7 +7,8 @@ import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
   Settings, ChevronRight, Zap, BarChart3,
   ClipboardList, CalendarDays, FolderOpen, Bell,
-  ExternalLink, Globe, Plug, ShieldCheck, UserCircle, X
+  ExternalLink, Globe, Plug, ShieldCheck, UserCircle, X,
+  MessageCircle, Megaphone
 } from 'lucide-react';
 
 const navGroups = [
@@ -45,12 +46,14 @@ const navGroups = [
     items: [
       { icon: Bell, label: 'Notificações', path: '/app/notificacoes' },
       { icon: Globe, label: 'Portal', path: '/app/portal' },
+      { icon: MessageCircle, label: 'Transmissão WhatsApp', path: '/app/transmissao-whatsapp' },
     ]
   },
   {
     label: 'Automação',
     items: [
       { icon: Zap, label: 'Automações', path: '/app/automacoes' },
+      { icon: Megaphone, label: 'Campanhas', path: '/app/campanhas' },
     ]
   },
   {
