@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import {
   Upload, Search, FileText, Trash2, Download, FolderOpen, Folder,
-  CheckCircle, XCircle, Clock, Paperclip, ChevronDown, ChevronRight, User, Filter, CheckCheck, Link2
+  CheckCircle, XCircle, Clock, Paperclip, ChevronDown, ChevronRight, User, Filter, CheckCheck
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
@@ -52,7 +52,7 @@ export default function Documentos() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('todos');
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true, link_url: '' });
+  const [form, setForm] = useState({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true, arquivo: null });
   const [motivoRejeicao, setMotivoRejeicao] = useState('');
   const [docRejeitando, setDocRejeitando] = useState(null);
   const [expandedClientes, setExpandedClientes] = useState(new Set());
@@ -229,10 +229,9 @@ export default function Documentos() {
   }
 
   async function handleSalvar() {
-    if (!form.nome || !form.link_url) return;
-    let link = form.link_url.trim();
-    try { new URL(link); } catch { toast.error('Link inválido. Use um endereço completo (https://...).'); return; }
+    if (!form.nome || !form.arquivo) return;
     try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file: form.arquivo });
       await base44.entities.Documento.create({
         nome: form.nome,
         tipo: form.tipo,
@@ -240,13 +239,15 @@ export default function Documentos() {
         processo_id: form.processo_id || '',
         observacoes: form.observacoes || '',
         obrigatorio: form.obrigatorio,
-        file_url: link,
+        file_url,
+        tamanho_kb: Math.round(form.arquivo.size / 1024),
         empresa_id: resolveEmpresaId(user),
-        status: form.status || 'enviado',
+        status: 'enviado',
+        enviado_em: new Date().toISOString(),
       });
       qc.invalidateQueries(['documentos']);
       setOpen(false);
-      setForm({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true, link_url: '' });
+      setForm({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true, arquivo: null });
       toast.success('Documento cadastrado com sucesso!');
     } catch {
       toast.error('Erro ao cadastrar documento.');
@@ -264,7 +265,7 @@ export default function Documentos() {
               <Folder className="w-4 h-4" /> Importar CSV
             </Button>
             <Button onClick={() => setOpen(true)} className="gap-2">
-              <Link2 className="w-4 h-4" /> Cadastrar Documento
+              <Upload className="w-4 h-4" /> Cadastrar Documento
             </Button>
             <ClearAllButton entityName="Documento" onCleared={() => qc.invalidateQueries(['documentos'])} />
           </div>
@@ -423,7 +424,7 @@ export default function Documentos() {
                                     </>
                                   )}
                                   <Button size="sm" variant="ghost" className="h-7 text-xs text-primary hover:bg-primary/5" onClick={() => { setDocRelacionando(d.id); setLinkForm({ cliente_id: d.cliente_id || '', processo_id: d.processo_id || '' }); }}>
-                                    <Link2 className="w-3 h-3 mr-1" /> Relacionar
+                                    <Paperclip className="w-3 h-3 mr-1" /> Relacionar
                                   </Button>
                                   <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => deleteMutation.mutate(d.id)}>
                                     <Trash2 className="w-3 h-3 mr-1" /> Excluir
@@ -492,14 +493,23 @@ export default function Documentos() {
               </Select>
             </div>
             <div>
-              <Label>Link do documento *</Label>
-              <Input value={form.link_url} onChange={e => setForm({ ...form, link_url: e.target.value })} placeholder="https://drive.google.com/..." className="mt-1" />
-              <p className="text-xs text-muted-foreground mt-1">Hospede o arquivo no Google Drive, Dropbox, etc. (com permissão de visualização) e cole o link aqui.</p>
+              <Label>Arquivo *</Label>
+              <label className="mt-1 flex flex-col items-center justify-center gap-1.5 p-5 border-2 border-dashed border-input rounded-lg cursor-pointer hover:bg-accent/40 transition-colors">
+                {form.arquivo ? (
+                  <span className="text-sm text-foreground text-center px-2 truncate">{form.arquivo.name}</span>
+                ) : (
+                  <>
+                    <Upload className="w-5 h-5 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Clique para selecionar — PDF, JPG, PNG, DOC</span>
+                  </>
+                )}
+                <input type="file" className="hidden" onChange={e => setForm({ ...form, arquivo: e.target.files?.[0] || null })} />
+              </label>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSalvar} disabled={!form.nome || !form.link_url}>Cadastrar</Button>
+            <Button onClick={handleSalvar} disabled={!form.nome || !form.arquivo}>Cadastrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

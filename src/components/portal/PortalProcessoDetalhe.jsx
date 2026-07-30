@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Clock, CheckCircle, FileText, DollarSign, Car, XCircle, Paperclip, Link2, PenLine, Download, AlertCircle, ChevronRight } from 'lucide-react';
+import { Clock, CheckCircle, FileText, DollarSign, Car, XCircle, Paperclip, Upload, PenLine, Download, AlertCircle, ChevronRight } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -88,9 +88,9 @@ function InfoItem({ label, value, icon: Icon }) {
 }
 
 export default function PortalProcessoDetalhe({ processo, portalToken, onReload }) {
-  const [linkDocId, setLinkDocId] = useState(null);
-  const [linkUrl, setLinkUrl] = useState('');
-  const [enviandoLinkId, setEnviandoLinkId] = useState(null);
+  const [uploadDocId, setUploadDocId] = useState(null);
+  const [arquivo, setArquivo] = useState(null);
+  const [enviandoId, setEnviandoId] = useState(null);
   const [assinandoId, setAssinandoId] = useState(null);
   const [formAssinatura, setFormAssinatura] = useState({ nome: '', cpf: '' });
 
@@ -113,22 +113,44 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload 
   const assinaturasPendentes = assinaturas.filter(a => a.status === 'pendente' || a.status === 'visualizado');
   const assinaturasAssinadas = assinaturas.filter(a => a.status === 'assinado');
 
-  async function handleEnviarLink(doc) {
-    const link = linkUrl.trim();
-    if (!link) { toast.error('Cole o link do documento.'); return; }
-    try { new URL(link); } catch { toast.error('Link inválido. Use um endereço completo (https://...).'); return; }
-    setEnviandoLinkId(doc.id);
+  function selecionarArquivo(e) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const permitidos = ['application/pdf', 'image/jpeg', 'image/png'];
+    if (!permitidos.includes(f.type)) { toast.error('Formato não permitido. Use PDF, JPG ou PNG.'); return; }
+    if (f.size > 10 * 1024 * 1024) { toast.error('Arquivo excede o limite de 10MB.'); return; }
+    setArquivo(f);
+  }
+
+  function fileParaBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result;
+        resolve(result.split(',')[1]);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleEnviarArquivo(doc) {
+    if (!arquivo) { toast.error('Selecione um arquivo.'); return; }
+    setEnviandoId(doc.id);
     try {
-      const res = await base44.functions.invoke('portalEnviarLinkDocumento', {
+      const base64 = await fileParaBase64(arquivo);
+      const res = await base44.functions.invoke('portalUploadDocumento', {
         documento_id: doc.id,
         processo_id: processo.id,
         portal_token: portalToken,
-        link_url: link,
+        file_data: base64,
+        file_name: arquivo.name,
+        file_type: arquivo.type,
       });
       if (res.data?.error) toast.error(res.data.error);
-      else { toast.success('Link enviado!'); setLinkDocId(null); setLinkUrl(''); onReload(); }
-    } catch { toast.error('Erro ao enviar link.'); }
-    finally { setEnviandoLinkId(null); }
+      else { toast.success('Documento enviado!'); setUploadDocId(null); setArquivo(null); onReload(); }
+    } catch { toast.error('Erro ao enviar arquivo.'); }
+    finally { setEnviandoId(null); }
   }
 
   async function handleAssinar(assinaturaId) {
@@ -337,22 +359,23 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload 
                         {doc.obrigatorio && <span className="text-[10px] text-orange-500 font-bold">OBRIGATÓRIO</span>}
                       </div>
                       {doc.id && (
-                        <button onClick={() => { setLinkDocId(linkDocId === doc.id ? null : doc.id); setLinkUrl(doc.file_url && !doc.file_url.startsWith('http') ? '' : (doc.file_url || '')); }}
+                        <button onClick={() => { setUploadDocId(uploadDocId === doc.id ? null : doc.id); setArquivo(null); }}
                           className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex-shrink-0">
-                          <Link2 className="w-3.5 h-3.5" /> {linkDocId === doc.id ? 'Cancelar' : 'Enviar link'}
+                          <Upload className="w-3.5 h-3.5" /> {uploadDocId === doc.id ? 'Cancelar' : 'Enviar arquivo'}
                         </button>
                       )}
                     </div>
-                    {linkDocId === doc.id && (
-                      <div className="mt-2.5 flex flex-col sm:flex-row gap-2">
-                        <input className="flex-1 h-9 text-sm border border-white/10 rounded-lg px-3 bg-white/5 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Cole o link (Google Drive, Dropbox, etc.)" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} />
-                        <button onClick={() => handleEnviarLink(doc)} disabled={enviandoLinkId === doc.id} className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors disabled:opacity-50 flex-shrink-0">
-                          {enviandoLinkId === doc.id ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />} Confirmar
+                    {uploadDocId === doc.id && (
+                      <div className="mt-2.5 space-y-2">
+                        <label className="flex flex-col items-center justify-center gap-1.5 p-4 border-2 border-dashed border-white/15 rounded-xl cursor-pointer hover:border-blue-400/50 transition-colors">
+                          <Upload className="w-5 h-5 text-slate-400" />
+                          <span className="text-xs text-slate-300">{arquivo ? arquivo.name : 'Clique para selecionar — PDF, JPG ou PNG (máx. 10MB)'}</span>
+                          <input type="file" accept="application/pdf,image/jpeg,image/png" onChange={selecionarArquivo} className="hidden" />
+                        </label>
+                        <button onClick={() => handleEnviarArquivo(doc)} disabled={enviandoId === doc.id || !arquivo} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors disabled:opacity-50">
+                          {enviandoId === doc.id ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />} Confirmar envio
                         </button>
                       </div>
-                    )}
-                    {linkDocId === doc.id && (
-                      <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">Hospede seu documento no Google Drive, Dropbox, etc. (com permissão de visualização) e cole o link aqui.</p>
                     )}
                   </div>
                 ))}
@@ -367,18 +390,22 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload 
                       <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
                       <span className="flex-1 font-medium text-white">{doc.nome}</span>
                       {doc.id && (
-                        <button onClick={() => { setLinkDocId(linkDocId === doc.id ? null : doc.id); setLinkUrl(doc.file_url && !doc.file_url.startsWith('http') ? '' : (doc.file_url || '')); }}
+                        <button onClick={() => { setUploadDocId(uploadDocId === doc.id ? null : doc.id); setArquivo(null); }}
                           className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex-shrink-0">
-                          <Link2 className="w-3.5 h-3.5" /> {linkDocId === doc.id ? 'Cancelar' : 'Reenviar link'}
+                          <Upload className="w-3.5 h-3.5" /> {uploadDocId === doc.id ? 'Cancelar' : 'Reenviar arquivo'}
                         </button>
                       )}
                     </div>
                     {doc.motivo_rejeicao && <p className="text-xs text-red-400/80 mt-1.5 ml-6">Motivo: {doc.motivo_rejeicao}</p>}
-                    {linkDocId === doc.id && (
-                      <div className="mt-2.5 flex flex-col sm:flex-row gap-2">
-                        <input className="flex-1 h-9 text-sm border border-white/10 rounded-lg px-3 bg-white/5 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Cole o novo link (Google Drive, Dropbox, etc.)" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} />
-                        <button onClick={() => handleEnviarLink(doc)} disabled={enviandoLinkId === doc.id} className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors disabled:opacity-50 flex-shrink-0">
-                          {enviandoLinkId === doc.id ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />} Confirmar
+                    {uploadDocId === doc.id && (
+                      <div className="mt-2.5 space-y-2">
+                        <label className="flex flex-col items-center justify-center gap-1.5 p-4 border-2 border-dashed border-white/15 rounded-xl cursor-pointer hover:border-blue-400/50 transition-colors">
+                          <Upload className="w-5 h-5 text-slate-400" />
+                          <span className="text-xs text-slate-300">{arquivo ? arquivo.name : 'Clique para selecionar — PDF, JPG ou PNG (máx. 10MB)'}</span>
+                          <input type="file" accept="application/pdf,image/jpeg,image/png" onChange={selecionarArquivo} className="hidden" />
+                        </label>
+                        <button onClick={() => handleEnviarArquivo(doc)} disabled={enviandoId === doc.id || !arquivo} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors disabled:opacity-50">
+                          {enviandoId === doc.id ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />} Confirmar envio
                         </button>
                       </div>
                     )}
