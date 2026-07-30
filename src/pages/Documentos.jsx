@@ -17,6 +17,7 @@ import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import ImportDialog from '@/components/shared/ImportDialog';
 import ClearAllButton from '@/components/shared/ClearAllButton';
+import DriveUpload from '@/components/documentos/DriveUpload';
 
 const TIPOS_DOC = [
   { value: 'cnh', label: 'CNH' },
@@ -492,11 +493,7 @@ export default function Documentos() {
                 <SelectContent>{clientes.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Link do documento *</Label>
-              <Input value={form.link_url} onChange={e => setForm({ ...form, link_url: e.target.value })} placeholder="https://drive.google.com/..." className="mt-1" />
-              <p className="text-xs text-muted-foreground mt-1">Hospede o arquivo no Google Drive, Dropbox, etc. (com permissão de visualização) e cole o link aqui.</p>
-            </div>
+            <DriveUpload value={form.link_url} onChange={(link) => setForm({ ...form, link_url: link })} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
