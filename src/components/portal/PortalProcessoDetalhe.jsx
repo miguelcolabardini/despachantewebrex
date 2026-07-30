@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Clock, CheckCircle, FileText, DollarSign, Car, XCircle, Paperclip, Link2, PenLine, Download, ChevronRight } from 'lucide-react';
+import { Clock, CheckCircle, FileText, DollarSign, Car, XCircle, Paperclip, MessageCircle, PenLine, Download, ChevronRight } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -87,10 +87,7 @@ function InfoItem({ label, value, icon: Icon }) {
   );
 }
 
-export default function PortalProcessoDetalhe({ processo, portalToken, onReload }) {
-  const [uploadDocId, setUploadDocId] = useState(null);
-  const [linkUrl, setLinkUrl] = useState('');
-  const [enviandoId, setEnviandoId] = useState(null);
+export default function PortalProcessoDetalhe({ processo, portalToken, onReload, whatsappNumero }) {
   const [assinandoId, setAssinandoId] = useState(null);
   const [formAssinatura, setFormAssinatura] = useState({ nome: '', cpf: '' });
 
@@ -113,23 +110,11 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload 
   const assinaturasPendentes = assinaturas.filter(a => a.status === 'pendente' || a.status === 'visualizado');
   const assinaturasAssinadas = assinaturas.filter(a => a.status === 'assinado');
 
-  async function handleEnviarLink(doc) {
-    if (!linkUrl.trim()) { toast.error('Cole o link do documento.'); return; }
-    let link = linkUrl.trim();
-    try { new URL(link); } catch { toast.error('Link inválido. Use um endereço completo (https://...).'); return; }
-    setEnviandoId(doc.id);
-    try {
-      const res = await base44.functions.invoke('portalEnviarLinkDocumento', {
-        documento_id: doc.id,
-        processo_id: processo.id,
-        portal_token: portalToken,
-        link_url: link,
-      });
-      if (res.data?.error) toast.error(res.data.error);
-      else { toast.success('Documento enviado!'); setUploadDocId(null); setLinkUrl(''); onReload(); }
-    } catch { toast.error('Erro ao enviar link.'); }
-    finally { setEnviandoId(null); }
-  }
+  const waLink = (doc) => {
+    const num = processo.numero || processo.id.slice(-6).toUpperCase();
+    const msg = `Olá! Segue o documento "${doc.nome}" referente ao processo #${num}.`;
+    return `https://wa.me/${whatsappNumero}?text=${encodeURIComponent(msg)}`;
+  };
 
   async function handleAssinar(assinaturaId) {
     if (!formAssinatura.nome.trim() || !formAssinatura.cpf.trim()) {
@@ -336,23 +321,17 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload 
                         <p className="font-medium text-white truncate">{doc.nome}</p>
                         {doc.obrigatorio && <span className="text-[10px] text-orange-500 font-bold">OBRIGATÓRIO</span>}
                       </div>
-                      {doc.id && (
-                        <button onClick={() => { setUploadDocId(uploadDocId === doc.id ? null : doc.id); setLinkUrl(''); }}
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex-shrink-0">
-                          <Link2 className="w-3.5 h-3.5" /> {uploadDocId === doc.id ? 'Cancelar' : 'Enviar link'}
-                        </button>
+                    </div>
+                    <div className="mt-2.5">
+                      {whatsappNumero ? (
+                        <a href={waLink(doc)} target="_blank" rel="noopener noreferrer"
+                          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-green-600 hover:bg-green-500 text-white text-xs font-bold transition-colors">
+                          <MessageCircle className="w-3.5 h-3.5" /> Enviar pelo WhatsApp
+                        </a>
+                      ) : (
+                        <p className="text-xs text-slate-400">Entre em contato com seu despachante para enviar este documento.</p>
                       )}
                     </div>
-                    {uploadDocId === doc.id && (
-                      <div className="mt-2.5 space-y-2">
-                        <input type="url" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} placeholder="Cole o link (https://drive.google.com/...)"
-                          className="w-full h-10 text-sm border border-white/15 rounded-lg px-3 bg-white/5 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                        <p className="text-xs text-slate-400">Hospede o arquivo no Google Drive, Dropbox, etc. (com permissão de visualização) e cole o link aqui.</p>
-                        <button onClick={() => handleEnviarLink(doc)} disabled={enviandoId === doc.id || !linkUrl.trim()} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors disabled:opacity-50">
-                          {enviandoId === doc.id ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />} Confirmar envio
-                        </button>
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
@@ -365,24 +344,18 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload 
                     <div className="flex items-center gap-2 text-sm text-slate-300">
                       <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
                       <span className="flex-1 font-medium text-white">{doc.nome}</span>
-                      {doc.id && (
-                        <button onClick={() => { setUploadDocId(uploadDocId === doc.id ? null : doc.id); setLinkUrl(''); }}
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex-shrink-0">
-                          <Link2 className="w-3.5 h-3.5" /> {uploadDocId === doc.id ? 'Cancelar' : 'Reenviar link'}
-                        </button>
-                      )}
                     </div>
                     {doc.motivo_rejeicao && <p className="text-xs text-red-400/80 mt-1.5 ml-6">Motivo: {doc.motivo_rejeicao}</p>}
-                    {uploadDocId === doc.id && (
-                      <div className="mt-2.5 space-y-2">
-                        <input type="url" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} placeholder="Cole o novo link (https://...)"
-                          className="w-full h-10 text-sm border border-white/15 rounded-lg px-3 bg-white/5 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                        <p className="text-xs text-slate-400">Hospede o arquivo novamente e cole o novo link.</p>
-                        <button onClick={() => handleEnviarLink(doc)} disabled={enviandoId === doc.id || !linkUrl.trim()} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors disabled:opacity-50">
-                          {enviandoId === doc.id ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />} Confirmar envio
-                        </button>
-                      </div>
-                    )}
+                    <div className="mt-2.5">
+                      {whatsappNumero ? (
+                        <a href={waLink(doc)} target="_blank" rel="noopener noreferrer"
+                          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-green-600 hover:bg-green-500 text-white text-xs font-bold transition-colors">
+                          <MessageCircle className="w-3.5 h-3.5" /> Reenviar pelo WhatsApp
+                        </a>
+                      ) : (
+                        <p className="text-xs text-slate-400">Entre em contato com seu despachante para reenviar este documento.</p>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

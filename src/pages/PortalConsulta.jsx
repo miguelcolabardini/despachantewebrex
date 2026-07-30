@@ -326,6 +326,7 @@ export default function PortalConsulta() {
             processo={processoSelecionado}
             portalToken={codigo}
             onReload={carregarDados}
+            whatsappNumero={whatsappNumero}
           />
         ) : (
           <div className="bg-white/5 rounded-xl border border-white/10 p-8 text-center">
