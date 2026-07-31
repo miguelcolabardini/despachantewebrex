@@ -14,8 +14,12 @@ import {
   ArrowLeft, CheckSquare, Square, Clock, User,
   Car, FileText, CreditCard, ChevronRight,
   CheckCircle, XCircle, AlertTriangle, Upload,
-  Paperclip, FolderOpen, PenLine, Globe, Copy
+  Paperclip, FolderOpen, PenLine, Globe, Copy, Trash2
 } from 'lucide-react';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger
+} from '@/components/ui/alert-dialog';
 import PortalActions from '@/components/processos/PortalActions';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -81,6 +85,22 @@ export default function ProcessoDetalhe() {
     onError: () => { toast.error('Erro ao atualizar cobrança.'); },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      try { await base44.entities.Cobranca.deleteMany({ processo_id: id }); } catch (_) {}
+      try { await base44.entities.Documento.deleteMany({ processo_id: id }); } catch (_) {}
+      return base44.entities.Processo.delete(id);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries(['processos']);
+      qc.invalidateQueries(['cobrancas']);
+      qc.invalidateQueries(['documentos']);
+      toast.success('Processo excluído.');
+      navigate('/app/processos');
+    },
+    onError: () => { toast.error('Erro ao excluir processo.'); },
+  });
+
   const docMutation = useMutation({
     mutationFn: ({ docId, data }) => base44.entities.Documento.update(docId, data),
     onSuccess: () => { qc.invalidateQueries(['documentos', id]); toast.success('Documento atualizado!'); },
@@ -102,6 +122,12 @@ export default function ProcessoDetalhe() {
         validado_por: 'Despachante',
       },
     });
+  }
+
+  function toggleChecklistDoc(index) {
+    const docs = [...(processo.documentos || [])];
+    docs[index] = { ...docs[index], recebido: !docs[index].recebido };
+    updateMutation.mutate({ documentos: docs });
   }
 
   function rejeitarDoc(docId) {
@@ -252,7 +278,32 @@ export default function ProcessoDetalhe() {
               <PortalActions processo={processo} cliente={cliente} />
             </div>
           </div>
-          <div className="text-right">
+          <div className="flex flex-col items-end gap-2">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" title="Excluir processo">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir processo?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação não pode ser desfeita. O processo, suas cobranças e documentos vinculados serão removidos permanentemente.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => deleteMutation.mutate()}
+                    disabled={deleteMutation.isPending}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    {deleteMutation.isPending ? 'Excluindo...' : 'Excluir'}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             {processo.valor_cobrado && (
               <p className="text-xl font-bold text-foreground">R$ {processo.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
             )}
@@ -483,6 +534,31 @@ export default function ProcessoDetalhe() {
               </div>
             </div>
           </div>
+
+          {/* Checklist de Documentos (boletim) */}
+          {processo.documentos && processo.documentos.length > 0 && (
+            <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
+              <h2 className="text-sm font-semibold flex items-center gap-2 mb-3">
+                <CheckSquare className="w-4 h-4 text-primary" /> Checklist de Documentos
+              </h2>
+              <p className="text-xs text-muted-foreground mb-3">Marque conforme o cliente for enviando cada documento.</p>
+              <div className="space-y-1">
+                {processo.documentos.map((d, i) => (
+                  <button
+                    key={i}
+                    onClick={() => toggleChecklistDoc(i)}
+                    className="flex items-center gap-3 w-full p-2.5 rounded-lg hover:bg-muted/40 transition-colors text-left"
+                  >
+                    {d.recebido
+                      ? <CheckSquare className="w-5 h-5 text-emerald-500 flex-shrink-0" />
+                      : <Square className="w-5 h-5 text-muted-foreground flex-shrink-0" />}
+                    <span className={`text-sm flex-1 ${d.recebido ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{d.nome}</span>
+                    {d.recebido && <span className="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-medium">Recebido</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Histórico */}
           <div className="bg-card rounded-xl border border-border p-5 shadow-sm">

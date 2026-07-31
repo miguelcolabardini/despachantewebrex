@@ -131,12 +131,18 @@ export default function NovoOrcamento() {
       const saved = id
         ? await base44.entities.Orcamento.update(id, payload)
         : await base44.entities.Orcamento.create(payload);
-      return { ...payload, id: saved.id };
+      // buscar config da empresa para garantir o nome no cabeçalho do PDF
+      let cfg = {};
+      try {
+        const configs = await base44.entities.ConfiguracaoEmpresa.filter({ empresa_id: form.empresa_id });
+        cfg = configs[0] || {};
+      } catch (_) {}
+      return { orc: { ...payload, id: saved.id }, cfg };
     },
-    onSuccess: (saved) => {
+    onSuccess: ({ orc, cfg }) => {
       qc.invalidateQueries(['orcamentos']);
       toast.success('Orçamento salvo!');
-      gerarOrcamentoPDF(saved, configEmpresa || {});
+      gerarOrcamentoPDF(orc, cfg);
       navigate('/app/orcamentos');
     },
   });

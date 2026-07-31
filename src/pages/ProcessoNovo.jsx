@@ -31,20 +31,26 @@ export default function ProcessoNovo() {
 
   const veiculosDoCliente = veiculos.filter(v => v.cliente_id === form.cliente_id);
 
+  function recalcValor(ids) {
+    const soma = ids.reduce((acc, sid) => {
+      const ts = tiposServico.find(t => t.id === sid);
+      return acc + (Number(ts?.preco_padrao) || 0);
+    }, 0);
+    setForm(f => ({ ...f, valor_cobrado: soma ? soma.toString() : '' }));
+  }
+
   function handleTipoServico(id) {
     if (servicosSelecionados.includes(id)) return;
     const novos = [...servicosSelecionados, id];
     setServicosSelecionados(novos);
     const ts = tiposServico.find(t => t.id === id);
     setForm(f => ({ ...f, tipo_servico_id: novos[0] }));
-    if (novos.length === 1 && ts?.preco_padrao != null) {
-      setForm(f => ({ ...f, tipo_servico_id: novos[0], valor_cobrado: ts.preco_padrao.toString() }));
-    }
     if (ts?.documentos_necessarios?.length > 0) {
       const nomesExistentes = documentos.map(d => d.nome);
       const novosDocs = ts.documentos_necessarios.filter(n => !nomesExistentes.includes(n)).map(nome => ({ nome, recebido: false }));
       setDocumentos([...documentos, ...novosDocs]);
     }
+    recalcValor(novos);
   }
 
   function removerServico(id) {
@@ -57,6 +63,7 @@ export default function ProcessoNovo() {
         setDocumentos(documentos.filter(d => !ts.documentos_necessarios.includes(d.nome)));
       }
     }
+    recalcValor(novos);
   }
 
   const createMutation = useMutation({

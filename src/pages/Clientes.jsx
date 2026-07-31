@@ -41,17 +41,16 @@ function exportarClientesPDF(clientes) {
     doc.setFontSize(9);
     let y = 30;
     doc.setFont(undefined, 'bold');
-    ['Nome', 'CPF/CNPJ', 'Telefone', 'E-mail'].forEach((h, i) => doc.text(h, 14 + i * 45, y));
+    ['Nome', 'Telefone', 'E-mail'].forEach((h, i) => doc.text(h, 14 + i * 60, y));
     doc.setFont(undefined, 'normal'); y += 6;
     clientes.forEach(c => {
       if (y > 280) { doc.addPage(); y = 18; }
       const row = [
-        (c.nome || '—').slice(0, 22),
-        (c.cpf_cnpj || '—').slice(0, 18),
+        (c.nome || '—').slice(0, 28),
         (c.telefone || '—').slice(0, 16),
-        (c.email || '—').slice(0, 25),
+        (c.email || '—').slice(0, 32),
       ];
-      row.forEach((v, i) => doc.text(v, 14 + i * 45, y));
+      row.forEach((v, i) => doc.text(v, 14 + i * 60, y));
       y += 7;
     });
     doc.save('clientes.pdf');
