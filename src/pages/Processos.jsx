@@ -8,7 +8,7 @@ import ImportDialog from '@/components/shared/ImportDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Plus, Search, FileText, Calendar, User, Download, Sheet, CheckSquare, X, ArrowRight, Upload } from 'lucide-react';
+import { Plus, Search, FileText, Calendar, User, Download, Sheet, CheckSquare, X, ArrowRight, Upload, Trash2 } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 import { format, parseISO } from 'date-fns';
@@ -139,6 +139,30 @@ export default function Processos() {
       await queryClient.invalidateQueries({ queryKey: ['processos'] });
     } catch (e) {
       toast.error('Erro ao atualizar processos. Tente novamente.');
+    } finally {
+      setBulkLoading(false);
+    }
+  }
+
+  async function excluirSelecionados() {
+    if (selected.size === 0) return;
+    if (!window.confirm(`Excluir ${selected.size} processo(s) selecionado(s)? As cobranças e documentos vinculados também serão removidos. Esta ação não pode ser desfeita.`)) return;
+    const ids = Array.from(selected);
+    setBulkLoading(true);
+    try {
+      for (const pid of ids) {
+        try { await base44.entities.Cobranca.deleteMany({ processo_id: pid }); } catch (_) {}
+        try { await base44.entities.Documento.deleteMany({ processo_id: pid }); } catch (_) {}
+        await base44.entities.Processo.delete(pid);
+      }
+      toast.success(`${ids.length} processo(s) excluído(s).`);
+      setSelected(new Set());
+      setBulkMode(false);
+      await queryClient.invalidateQueries({ queryKey: ['processos'] });
+      await queryClient.invalidateQueries({ queryKey: ['cobrancas'] });
+      await queryClient.invalidateQueries({ queryKey: ['documentos'] });
+    } catch (e) {
+      toast.error('Erro ao excluir processo(s). Tente novamente.');
     } finally {
       setBulkLoading(false);
     }
@@ -331,6 +355,14 @@ export default function Processos() {
                   {s.label}
                 </button>
               ))}
+              <span className="w-px h-6 bg-slate-700 mx-1 flex-shrink-0" />
+              <button
+                disabled={bulkLoading}
+                onClick={excluirSelecionados}
+                className="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-red-500/40 text-red-300 hover:bg-red-500/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Trash2 className="w-3 h-3 inline mr-1" /> Excluir
+              </button>
             </div>
           </div>
         </div>
