@@ -134,9 +134,11 @@ export default function NovoOrcamento() {
       // buscar config da empresa para garantir o nome no cabeçalho do PDF
       let cfg = {};
       try {
-        const configs = await base44.entities.ConfiguracaoEmpresa.filter({ empresa_id: form.empresa_id });
-        cfg = configs[0] || {};
+        const configs = await base44.entities.ConfiguracaoEmpresa.list();
+        cfg = configs.find(c => c.empresa_id === form.empresa_id) || configs[0] || {};
       } catch (_) {}
+      // fallback: se não houver nome da empresa cadastrado, usa o nome do operador (despachante)
+      if (!cfg.nome_empresa && form.operador) cfg = { ...cfg, nome_empresa: form.operador };
       return { orc: { ...payload, id: saved.id }, cfg };
     },
     onSuccess: ({ orc, cfg }) => {

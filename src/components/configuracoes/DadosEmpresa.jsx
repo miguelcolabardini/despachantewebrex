@@ -25,7 +25,12 @@ export default function DadosEmpresa() {
 
   const { data: configs = [] } = useQuery({
     queryKey: ['config_empresa'],
-    queryFn: () => base44.entities.ConfiguracaoEmpresa.list(),
+    queryFn: async () => {
+      const me = await base44.auth.me();
+      const eid = resolveEmpresaId(me);
+      const all = await base44.entities.ConfiguracaoEmpresa.list();
+      return (all || []).filter(c => !eid || c.empresa_id === eid);
+    },
   });
 
   useEffect(() => {
