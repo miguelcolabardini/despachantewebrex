@@ -83,11 +83,6 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
           "data.empresa_id": "{{user.id}}"
         },
         {
@@ -106,11 +101,6 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
           "data.empresa_id": "{{user.id}}"
         },
         {
@@ -126,11 +116,6 @@
         {
           "user_condition": {
             "role": "super_admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
           }
         },
         {
