@@ -54,8 +54,14 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -66,8 +72,14 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -78,8 +90,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
@@ -90,8 +105,11 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "super_admin"
           }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
         },
         {
           "created_by_id": "{{user.id}}"
