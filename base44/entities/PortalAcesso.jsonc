@@ -2,6 +2,10 @@
   "name": "PortalAcesso",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID da empresa dona do processo/cliente acessado"
+    },
     "cliente_id": {
       "type": "string",
       "description": "ID do cliente (chave principal no novo modelo por CPF)"
@@ -46,19 +50,49 @@
   "rls": {
     "create": null,
     "read": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
     }
   }
 }
