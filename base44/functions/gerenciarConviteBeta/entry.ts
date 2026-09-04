@@ -86,7 +86,8 @@ Deno.serve(async (req) => {
       const planosExistentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({
         empresa_id: user.id
       });
-      if (!planosExistentes || planosExistentes.length === 0) {
+      let planoId = planosExistentes && planosExistentes.length > 0 ? planosExistentes[0].id : null;
+      if (!planoId) {
         const plano = convite.plano || 'start';
         const limites = {
           start: { processos: 30, usuarios: 1, creditos: 0, automacoes: 0 },
@@ -94,7 +95,7 @@ Deno.serve(async (req) => {
           premium: { processos: -1, usuarios: -1, creditos: 200, automacoes: 500 }
         };
         const l = limites[plano] || limites.start;
-        await base44.asServiceRole.entities.PlanoEmpresa.create({
+        const planoCriado = await base44.asServiceRole.entities.PlanoEmpresa.create({
           empresa_id: user.id,
           plano,
           processos_limite: l.processos,
@@ -102,6 +103,23 @@ Deno.serve(async (req) => {
           creditos_ia_limite: l.creditos,
           automacoes_limite: l.automacoes,
           ativo: true
+        });
+        planoId = planoCriado?.id || null;
+        if (!planoId) {
+          const planosNovos = await base44.asServiceRole.entities.PlanoEmpresa.filter({ empresa_id: user.id });
+          planoId = planosNovos && planosNovos.length > 0 ? planosNovos[0].id : null;
+        }
+      }
+
+      // Convite de trial: ativar o período de trial no plano da empresa
+      if (convite.eh_trial && planoId) {
+        const trialDias = convite.trial_dias || 7;
+        const trialTermina = new Date();
+        trialTermina.setDate(trialTermina.getDate() + trialDias);
+        await base44.asServiceRole.entities.PlanoEmpresa.update(planoId, {
+          trial_ativo: true,
+          trial_termina_em: trialTermina.toISOString(),
+          acesso_bloqueado: false
         });
       }
 
@@ -303,6 +321,95 @@ Deno.serve(async (req) => {
       validade.setDate(validade.getDate() + 30);
       await base44.asServiceRole.entities.ConviteBeta.update(convite_id, {
         validade: validade.toISOString()
+      });
+
+      return Response.json({ success: true });
+    }
+
+    if (action === 'listar_inscricoes') {
+      const inscricoes = await base44.asServiceRole.entities.InscricaoBeta.list('-criado_em', 500);
+      return Response.json({ inscricoes });
+    }
+
+    if (action === 'aprovar_inscricao') {
+      const { inscricao_id } = body;
+      if (!inscricao_id) return Response.json({ error: 'ID da inscrição obrigatório' }, { status: 400 });
+
+      const inscricoes = await base44.asServiceRole.entities.InscricaoBeta.filter({ id: inscricao_id });
+      if (!inscricoes || inscricoes.length === 0) {
+        return Response.json({ error: 'Inscrição não encontrada' }, { status: 404 });
+      }
+      const inscricao = inscricoes[0];
+      if (inscricao.status === 'convite_enviado' || inscricao.status === 'rejeitado') {
+        return Response.json({ error: 'Esta inscrição já foi processada.' }, { status: 400 });
+      }
+
+      // Gerar token de convite (mesmo padrão da action "criar")
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let codigoCurto = '';
+      for (let i = 0; i < 6; i++) {
+        codigoCurto += chars[Math.floor(Math.random() * chars.length)];
+      }
+      const token = 'DF-' + codigoCurto;
+
+      const existente = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
+      if (existente && existente.length > 0) {
+        return Response.json({ error: 'Código duplicado, tente novamente' }, { status: 500 });
+      }
+
+      const agora = new Date().toISOString();
+      const validade = new Date();
+      validade.setDate(validade.getDate() + 7);
+
+      await base44.asServiceRole.entities.ConviteBeta.create({
+        email: inscricao.email,
+        token,
+        nome_empresa: inscricao.nome_empresa || '',
+        plano: 'premium',
+        perfil: 'administrador',
+        status: 'pendente',
+        validade: validade.toISOString(),
+        criado_em: agora,
+        criado_por: user.id,
+        eh_trial: true,
+        trial_dias: 7,
+        documento: inscricao.documento || '',
+        inscricao_beta_id: inscricao.id
+      });
+
+      const convitesCriados = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
+      const conviteId = convitesCriados && convitesCriados.length > 0 ? convitesCriados[0].id : '';
+
+      const appUrl = req.headers.get("origin") || `https://${req.headers.get("host")}`;
+      const inviteLink = `${appUrl}/convite/${token}`;
+
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: inscricao.email,
+          subject: 'Seu acesso Premium de 7 dias grátis está liberado!',
+          body: `Olá, ${inscricao.nome_completo}!\n\nSeu acesso Premium de 7 dias grátis ao DespachaFlow Pro está liberado!\n\nCrie sua conta e comece o trial pelo link abaixo:\n${inviteLink}\n\nO que você recebe:\n- 7 dias grátis com todos os recursos do plano Premium\n- Ao final do período, você pode enviar um feedback sobre a sua experiência e ganhar 50% de desconto por 6 meses no plano Premium\n\nBom trabalho!`
+        });
+      } catch (_) { /* e-mail não crítico */ }
+
+      await base44.asServiceRole.entities.InscricaoBeta.update(inscricao.id, {
+        status: 'convite_enviado',
+        convite_beta_id: conviteId,
+        analisado_por: user.id,
+        analisado_em: agora
+      });
+
+      return Response.json({ success: true, token, inviteLink });
+    }
+
+    if (action === 'rejeitar_inscricao') {
+      const { inscricao_id, motivo } = body;
+      if (!inscricao_id) return Response.json({ error: 'ID da inscrição obrigatório' }, { status: 400 });
+
+      await base44.asServiceRole.entities.InscricaoBeta.update(inscricao_id, {
+        status: 'rejeitado',
+        observacoes_admin: motivo || '',
+        analisado_por: user.id,
+        analisado_em: new Date().toISOString()
       });
 
       return Response.json({ success: true });
