@@ -60,14 +60,13 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "data.empresa_id": "{{user.id}}"
         },
         {
-          "user_condition": {
-            "role": "user"
-          }
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         }
       ]
     },
@@ -80,14 +79,13 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "data.empresa_id": "{{user.id}}"
         },
         {
-          "user_condition": {
-            "role": "user"
-          }
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         }
       ]
     },
@@ -99,14 +97,13 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "data.empresa_id": "{{user.id}}"
         },
         {
-          "user_condition": {
-            "role": "user"
-          }
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         }
       ]
     }
