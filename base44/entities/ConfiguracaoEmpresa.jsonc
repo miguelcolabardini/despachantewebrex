@@ -39,16 +39,6 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        },
-        {
           "created_by_id": "{{user.id}}"
         }
       ]
