@@ -49,6 +49,7 @@ import PortalConsulta from '@/pages/PortalConsulta';
 import PortalAssinatura from '@/pages/PortalAssinatura';
 import AceitarConvite from '@/pages/AceitarConvite';
 import PlatformConvites from '@/pages/platform/PlatformConvites';
+import PlatformInscricoesBeta from '@/pages/platform/PlatformInscricoesBeta';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -101,6 +102,7 @@ const AuthenticatedApp = () => {
         <Route path="creditos" element={<PlatformCreditos />} />
         <Route path="planos" element={<PlatformPlanos />} />
         <Route path="convites" element={<PlatformConvites />} />
+        <Route path="inscricoes" element={<PlatformInscricoesBeta />} />
         <Route path="conta" element={<PlatformConta />} />
       </Route>
 

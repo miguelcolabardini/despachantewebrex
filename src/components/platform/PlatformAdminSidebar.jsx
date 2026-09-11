@@ -1,10 +1,11 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
-import { Building2, LayoutDashboard, Zap, Crown, Settings, LogOut, X, Mail } from 'lucide-react';
+import { Building2, LayoutDashboard, Zap, Crown, Settings, LogOut, X, Mail, ClipboardList } from 'lucide-react';
 
 const NAV_ITEMS = [
   { label: 'Visão Geral', path: '/platform', icon: LayoutDashboard, end: true },
   { label: 'Empresas', path: '/platform/empresas', icon: Building2 },
+  { label: 'Inscrições Beta', path: '/platform/inscricoes', icon: ClipboardList },
   { label: 'Convites Beta', path: '/platform/convites', icon: Mail },
   { label: 'Créditos & Consumo', path: '/platform/creditos', icon: Zap },
   { label: 'Planos & Assinaturas', path: '/platform/planos', icon: Crown },
