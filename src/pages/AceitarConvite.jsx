@@ -12,6 +12,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 export default function AceitarConvite() {
   const { token } = useParams();
   const navigate = useNavigate();
+  const { user, isLoadingAuth } = useAuth();
   const [loading, setLoading] = useState(true);
   const [valido, setValido] = useState(false);
   const [conviteInfo, setConviteInfo] = useState(null);
@@ -23,6 +24,24 @@ export default function AceitarConvite() {
   const [showOtp, setShowOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [customEmail, setCustomEmail] = useState("");
+  const [aceitando, setAceitando] = useState(false);
+
+  const aceitarConviteLogado = async () => {
+    setAceitando(true);
+    setError("");
+    try {
+      const res = await base44.functions.invoke('gerenciarConviteBeta', { action: 'aceitar_convite', token });
+      if (res.data?.error) {
+        setError(res.data.error);
+      } else {
+        window.location.href = "/app";
+      }
+    } catch (err) {
+      setError(err?.data?.error || err?.message || "Erro ao aceitar convite.");
+    } finally {
+      setAceitando(false);
+    }
+  };
 
   useEffect(() => {
     validarToken();
@@ -116,6 +135,27 @@ export default function AceitarConvite() {
       <AuthLayout icon={XCircle} title="Convite inválido" subtitle={mensagens[motivo] || "Convite inválido."}>
         <Button variant="outline" className="w-full h-12" onClick={() => navigate('/login')}>
           Ir para login <ArrowRight className="w-4 h-4" />
+        </Button>
+      </AuthLayout>
+    );
+  }
+
+  // Usuário já autenticado (ex: login Google) — conclui o aceite com o token
+  if (!isLoadingAuth && user) {
+    return (
+      <AuthLayout
+        icon={CheckCircle}
+        title="Aceitar convite"
+        subtitle={`Bem-vindo ao Despacha Flow Pro${conviteInfo.nome_empresa ? ` — ${conviteInfo.nome_empresa}` : ''}`}
+        footer={<p className="text-xs text-muted-foreground text-center">Fase Beta — acesso por convite</p>}
+      >
+        {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
+        <div className="mb-4 p-3 rounded-lg bg-muted/50 text-sm text-muted-foreground">
+          <p>Convite destinado a: <span className="font-medium text-foreground">{conviteInfo.email || 'qualquer e-mail'}</span></p>
+          <p>Logado como: <span className="font-medium text-foreground">{user.email}</span></p>
+        </div>
+        <Button className="w-full h-12 font-medium" onClick={aceitarConviteLogado} disabled={aceitando}>
+          {aceitando ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Aceitando...</> : "Aceitar convite e acessar o sistema"}
         </Button>
       </AuthLayout>
     );
