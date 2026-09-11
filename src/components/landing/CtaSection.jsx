@@ -31,7 +31,7 @@ export default function CtaSection() {
           <Button
             variant="outline"
             className="border-white/20 text-white hover:bg-white/8 h-14 px-12 rounded-none text-sm tracking-widest uppercase font-semibold"
-            onClick={() => navigate('/contato?assunto=lista_espera')}
+            onClick={() => document.getElementById('inscricao-beta')?.scrollIntoView({ behavior: 'smooth' })}
           >
             <Users className="h-4 w-4 mr-2" />
             Participar da Lista de Espera
