@@ -35,11 +35,44 @@ export default function AppLayout() {
 
   return (
     <TrialGuard>
-    <div className="flex h-full overflow-hidden bg-background">
-...
-      <AssistenteIA />
-      <PushNotifications />
-    </div>
+      <div className="flex h-full overflow-hidden bg-background">
+        <Sidebar
+          collapsed={collapsed}
+          onToggle={() => setCollapsed(!collapsed)}
+          mobileOpen={mobileOpen}
+          onMobileClose={() => setMobileOpen(false)}
+        />
+
+        <div className="flex-1 flex flex-col min-w-0">
+          {/* Topbar mobile */}
+          <div className="lg:hidden flex items-center justify-between h-14 px-4 border-b border-border bg-card flex-shrink-0">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+              aria-label="Abrir menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 font-bold text-foreground">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-highlight flex items-center justify-center">
+                <Zap className="w-4 h-4 text-white" />
+              </div>
+              Despacha Flow
+              <span className="text-[10px] text-highlight font-semibold tracking-wider uppercase">Pro</span>
+            </div>
+            <div className="w-9" />
+          </div>
+
+          <main className="flex-1 overflow-y-auto">
+            <ProfileGuard>
+              <Outlet />
+            </ProfileGuard>
+          </main>
+        </div>
+
+        <AssistenteIA />
+        <PushNotifications />
+      </div>
     </TrialGuard>
   );
 }

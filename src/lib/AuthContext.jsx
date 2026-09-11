@@ -116,6 +116,14 @@ export const AuthProvider = ({ children }) => {
             if (betaCheck.data?.processado) {
               currentUser = await base44.auth.me();
             }
+          } else if (betaCheck.data?.motivo === 'convite_pendente' && betaCheck.data?.convite_token) {
+            // Convite pendente NÃO é aceito no login — direcionar ao fluxo real com token
+            const conviteUrl = `/convite/${encodeURIComponent(betaCheck.data.convite_token)}`;
+            if (window.location.pathname !== conviteUrl) {
+              window.location.href = conviteUrl;
+              return;
+            }
+            // Já está na página do convite — segue o carregamento para o usuário concluir o aceite com o token
           } else {
             await base44.auth.logout();
             setAuthError({

@@ -203,42 +203,14 @@ Deno.serve(async (req) => {
         return Response.json({ autorizado: false, motivo: 'sem_convite_beta' });
       }
 
-      // Aceitar convite e configurar empresa
-      await base44.asServiceRole.entities.User.update(user.id, {
-        empresa_id: user.id,
-        perfil_interno: convitePendente.perfil || 'administrador'
+      // NÃO aceitar o convite automaticamente no login — o aceite só acontece
+      // pelo fluxo real com token (/convite/{token}), onde o usuário confirma.
+      // O login apenas direciona o usuário à página de aceite do convite dele.
+      return Response.json({
+        autorizado: false,
+        motivo: 'convite_pendente',
+        convite_token: convitePendente.token
       });
-
-      await base44.asServiceRole.entities.ConviteBeta.update(convitePendente.id, {
-        status: 'aceito',
-        aceito_em: now,
-        usuario_id: user.id
-      });
-
-      // Criar PlanoEmpresa se não existir
-      const planosExistentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({
-        empresa_id: user.id
-      });
-      if (!planosExistentes || planosExistentes.length === 0) {
-        const plano = convitePendente.plano || 'start';
-        const limites = {
-          start: { processos: 30, usuarios: 1, creditos: 0, automacoes: 0 },
-          pro: { processos: 100, usuarios: 5, creditos: 50, automacoes: 100 },
-          premium: { processos: -1, usuarios: -1, creditos: 200, automacoes: 500 }
-        };
-        const l = limites[plano] || limites.start;
-        await base44.asServiceRole.entities.PlanoEmpresa.create({
-          empresa_id: user.id,
-          plano,
-          processos_limite: l.processos,
-          usuarios_limite: l.usuarios,
-          creditos_ia_limite: l.creditos,
-          automacoes_limite: l.automacoes,
-          ativo: true
-        });
-      }
-
-      return Response.json({ autorizado: true, processado: true });
     }
 
     // === Ações administrativas (apenas super_admin) ===
