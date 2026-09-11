@@ -64,6 +64,14 @@ Deno.serve(async (req) => {
         return Response.json({ error: 'Convite expirado' }, { status: 400 });
       }
 
+      // O convite só pode ser aceito pelo e-mail para o qual foi enviado
+      if (convite.email &&
+          String(user.email || '').toLowerCase().trim() !== String(convite.email).toLowerCase().trim()) {
+        return Response.json({
+          error: `Este convite foi enviado para outro e-mail. Faça login com o e-mail ${convite.email} para aceitá-lo.`
+        }, { status: 403 });
+      }
+
       // Atualizar email do convite se estava vazio
       const updateData = {
         status: 'aceito',

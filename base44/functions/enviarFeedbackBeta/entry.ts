@@ -29,6 +29,13 @@ export default async function(req) {
       }
     }
 
+    // O feedback e o desconto só podem ser concedidos uma única vez por empresa
+    const planos = await sdk.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
+    const planoEmpresa = planos && planos.length > 0 ? planos[0] : null;
+    if (planoEmpresa && planoEmpresa.feedback_beta_enviado) {
+      return Response.json({ error: 'Feedback já enviado anteriormente. O desconto já foi aplicado à sua conta.' }, { status: 400 });
+    }
+
     await sdk.entities.FeedbackBeta.create({
       empresa_id: empresaId,
       inscricao_beta_id: inscricaoId || '',
@@ -38,11 +45,10 @@ export default async function(req) {
     });
 
     // Conceder o desconto de feedback beta no plano da empresa
-    const planos = await sdk.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
-    if (planos && planos.length > 0) {
+    if (planoEmpresa) {
       const descontoValidoAte = new Date();
       descontoValidoAte.setMonth(descontoValidoAte.getMonth() + 6);
-      await sdk.entities.PlanoEmpresa.update(planos[0].id, {
+      await sdk.entities.PlanoEmpresa.update(planoEmpresa.id, {
         feedback_beta_enviado: true,
         desconto_percentual: 50,
         desconto_valido_ate: descontoValidoAte.toISOString(),
