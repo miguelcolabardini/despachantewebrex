@@ -40,6 +40,15 @@
     "lembrete_minutos": {
       "type": "number",
       "default": 60
+    },
+    "origem": {
+      "type": "string",
+      "enum": [
+        "interno",
+        "portal"
+      ],
+      "default": "interno",
+      "description": "Se o agendamento foi criado internamente ou pelo cliente via Portal"
     }
   },
   "required": [

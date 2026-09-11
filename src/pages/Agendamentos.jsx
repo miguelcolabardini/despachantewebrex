@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Calendar, Clock, User, CheckCircle, Circle, Trash2, Pencil, Search } from 'lucide-react';
+import { Plus, Calendar, Clock, User, CheckCircle, Circle, Trash2, Pencil, Search, Globe } from 'lucide-react';
 import { format, parseISO, isToday, isTomorrow, isPast, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -164,6 +164,11 @@ export default function Agendamentos() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className={cn('text-sm font-semibold', a.concluido && 'line-through text-muted-foreground')}>{a.titulo}</p>
                     <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', tc.color)}>{tc.label}</span>
+                    {a.origem === 'portal' && (
+                      <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-100 text-emerald-700 inline-flex items-center gap-1">
+                        <Globe className="w-3 h-3" />Portal
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                     <span className={cn('text-xs flex items-center gap-1', vencido ? 'text-red-600 font-medium' : 'text-muted-foreground')}>

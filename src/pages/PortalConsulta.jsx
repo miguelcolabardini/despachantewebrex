@@ -6,6 +6,7 @@ import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 import PortalProcessoDetalhe from '@/components/portal/PortalProcessoDetalhe';
+import PortalAgendamentos from '@/components/portal/PortalAgendamentos';
 
 const STATUS_LABELS_PORTAL = {
   aguardando_docs: 'Aguardando Documentos',
@@ -334,6 +335,9 @@ export default function PortalConsulta() {
             <p className="text-slate-400 text-sm">Nenhum processo encontrado.</p>
           </div>
         )}
+
+        {/* Agendamentos */}
+        <PortalAgendamentos portalToken={codigo} cpf={cpfState.replace(/\D/g, '')} />
 
         {/* Última Comunicação */}
         {ultimaNotificacao && (
