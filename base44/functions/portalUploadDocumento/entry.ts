@@ -24,13 +24,16 @@ Deno.serve(async (req) => {
     const sdk = base44.asServiceRole;
 
     const body = await req.json();
-    const { documento_id, processo_id, file_data, file_name, file_type, portal_token } = body || {};
+    const { documento_id, processo_id, file_data, file_name, file_type, portal_token, cpf } = body || {};
 
     if (!documento_id || !processo_id || !file_data) {
       return Response.json({ error: 'documento_id, processo_id e file_data são obrigatórios.' }, { status: 400 });
     }
     if (!portal_token) {
       return Response.json({ error: 'portal_token é obrigatório para validar o acesso.' }, { status: 400 });
+    }
+    if (!cpf) {
+      return Response.json({ error: 'CPF é obrigatório para validar o acesso.' }, { status: 400 });
     }
 
     // Validar tipo de arquivo
@@ -56,14 +59,20 @@ Deno.serve(async (req) => {
     let tokenValid = false;
     if (processo.portal_token && processo.portal_token.trim() === portal_token.trim()) {
       tokenValid = true;
-    } else if (processo.cliente_id) {
-      const cli = await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null);
-      if (cli && cli.portal_token && cli.portal_token.trim() === portal_token.trim()) {
-        tokenValid = true;
-      }
+    }
+    const cliente = processo.cliente_id ? await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null) : null;
+    if (!tokenValid && cliente && cliente.portal_token && cliente.portal_token.trim() === portal_token.trim()) {
+      tokenValid = true;
     }
     if (!tokenValid) {
       return Response.json({ error: 'Token de acesso inválido.' }, { status: 403 });
+    }
+
+    // Verificação de CPF do titular (segundo fator) — mesmo padrão das demais funções do portal
+    const cpfLimpo = String(cpf || '').replace(/\D/g, '');
+    const clienteCpfLimpo = (cliente?.cpf_cnpj || '').replace(/\D/g, '');
+    if (!cliente || !clienteCpfLimpo || cpfLimpo !== clienteCpfLimpo) {
+      return Response.json({ error: 'CPF não confere com o titular do cadastro.' }, { status: 403 });
     }
 
     // Verificar se o documento existe e pertence ao processo
