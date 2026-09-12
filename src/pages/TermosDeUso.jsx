@@ -1,0 +1,61 @@
+import InfoPageLayout from '@/components/landing/InfoPageLayout';
+
+const H2 = 'text-lg font-bold text-white pt-6';
+
+export default function TermosDeUso() {
+  return (
+    <InfoPageLayout title="Termos de" highlight="Uso">
+      <p className="text-slate-500 text-sm">Documento em vigor durante a fase Beta da plataforma.</p>
+
+      <h2 className={H2}>1. Sobre o serviço</h2>
+      <p>
+        DespachanteWebrex é uma plataforma de gestão para despachantes — processos, clientes, veículos, documentos,
+        financeiro e atendimento — operada pela WebEsprex ("nós"). Ao criar uma conta ou utilizar a plataforma,
+        você concorda com estes termos.
+      </p>
+
+      <h2 className={H2}>2. Programa Beta e período de teste</h2>
+      <p>
+        O acesso hoje acontece exclusivamente pelo programa Beta, mediante convite. Cada empresa convidada recebe
+        um período de teste (trial) de 7 dias com os recursos do plano Premium. Durante a fase Beta, o serviço é
+        oferecido sem garantias de disponibilidade contínua: podem ocorrer instabilidades, ajustes e alterações
+        de funcionalidades sem aviso prévio. Ao final do trial, o acesso é encerrado caso não haja conversão para
+        um plano.
+      </p>
+
+      <h2 className={H2}>3. Condições de uso</h2>
+      <p>
+        Para usar a plataforma você concorda que vai: (i) fornecer informações verdadeiras no cadastro;
+        (ii) usar o serviço de forma lícita; (iii) cadastrar na plataforma apenas dados de clientes com os quais
+        você tenha relação de serviço e autorização para tratá-los. Os dados cadastrados por você são de sua
+        responsabilidade.
+      </p>
+
+      <h2 className={H2}>4. Planos e preços</h2>
+      <p>
+        Durante a fase Beta o acesso é gratuito (trial). Após o lançamento oficial, os planos e preços poderão
+        ser criados, alterados ou descontinuados, e serão comunicados com antecedência. Os valores praticados
+        durante o Beta não constituem compromisso de preço para o lançamento.
+      </p>
+
+      <h2 className={H2}>5. Limitação de responsabilidade</h2>
+      <p>
+        O serviço é fornecido "no estado em que se encontra". Na medida permitida pela legislação aplicável, a
+        WebEsprex não se responsabiliza por danos indiretos, lucros cessantes ou perdas resultantes de
+        indisponibilidade, falhas ou erros do serviço. Nossa responsabilidade total é limitada ao valor efetivamente
+        pago por você pelo serviço, quando houver.
+      </p>
+
+      <h2 className={H2}>6. Encerramento</h2>
+      <p>
+        Você pode encerrar o uso da plataforma a qualquer momento, simplesmente deixando de usá-la e nos comunicando.
+        Podemos suspender contas que violem estes termos ou que abusem do serviço.
+      </p>
+
+      <h2 className={H2}>Contato</h2>
+      <p>
+        Dúvidas sobre estes termos podem ser enviadas para <span className="text-white">webexprextechnology@gmail.com</span>.
+      </p>
+    </InfoPageLayout>
+  );
+}

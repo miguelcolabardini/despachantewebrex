@@ -24,12 +24,6 @@ const features = [
     label: 'Agenda',
   },
   {
-    title: 'Consulta de Veículos',
-    desc: 'Pesquise informações de veículos por placa com dados de débitos, multas e situação cadastral via IA.',
-    img: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=600&q=80&auto=format&fit=crop',
-    label: 'Veículos',
-  },
-  {
     title: 'Relatórios & BI',
     desc: 'Dashboards com indicadores de desempenho, receita mensal e análise completa do seu escritório.',
     img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&q=80&auto=format&fit=crop',
@@ -64,7 +58,7 @@ export default function FeaturesSection() {
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 [&>*:last-child]:sm:col-span-2">
           {features.map((f, i) => (
             <div key={i} className="group relative overflow-hidden rounded-xl border border-white/5 bg-[#0d1b2e] hover:border-red-500/30 transition-all duration-400 cursor-default">
               {/* Image */}

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Menu, X, Zap } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import LogoWebrex from '@/components/shared/LogoWebrex';
 
 const links = [
   { label: 'Funcionalidades', href: '#funcionalidades' },
@@ -29,9 +30,7 @@ export default function LandingNavbar() {
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
         {/* Logo */}
         <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          <div className="h-8 w-8 rounded bg-red-600 flex items-center justify-center">
-            <Zap className="h-4 w-4 text-white" />
-          </div>
+          <LogoWebrex className="h-8 w-auto" />
           <span className="font-black text-sm sm:text-lg text-white tracking-tight truncate max-w-[160px] sm:max-w-none">DespachanteWebrex</span>
         </div>
 

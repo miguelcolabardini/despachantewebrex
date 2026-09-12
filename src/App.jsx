@@ -40,6 +40,13 @@ import Documentos from '@/pages/Documentos';
 import NovoOrcamento from '@/pages/NovoOrcamento';
 import Sobre from '@/pages/Sobre';
 import Contato from '@/pages/Contato';
+import TermosDeUso from '@/pages/TermosDeUso';
+import PoliticaPrivacidade from '@/pages/PoliticaPrivacidade';
+import Cookies from '@/pages/Cookies';
+import Lgpd from '@/pages/Lgpd';
+import CentralAjuda from '@/pages/CentralAjuda';
+import Documentacao from '@/pages/Documentacao';
+import StatusSistema from '@/pages/StatusSistema';
 import Login from '@/pages/Login';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
@@ -77,6 +84,13 @@ const AuthenticatedApp = () => {
       <Route path="/" element={<LandingPage />} />
       <Route path="/sobre" element={<Sobre />} />
       <Route path="/contato" element={<Contato />} />
+      <Route path="/termos-de-uso" element={<TermosDeUso />} />
+      <Route path="/politica-de-privacidade" element={<PoliticaPrivacidade />} />
+      <Route path="/cookies" element={<Cookies />} />
+      <Route path="/lgpd" element={<Lgpd />} />
+      <Route path="/ajuda" element={<CentralAjuda />} />
+      <Route path="/documentacao" element={<Documentacao />} />
+      <Route path="/status" element={<StatusSistema />} />
 
       {/* Auth — público */}
       <Route path="/login" element={<Login />} />

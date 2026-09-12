@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Zap, Mail, Phone, MapPin, Send, CheckCircle } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle } from 'lucide-react';
+import LogoWebrex from '@/components/shared/LogoWebrex';
 import { base44 } from '@/api/base44Client';
 
 export default function Contato() {
@@ -38,9 +39,7 @@ export default function Contato() {
       <nav className="border-b border-white/5 bg-[#050d1a]/95 backdrop-blur">
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded bg-red-600 flex items-center justify-center">
-              <Zap className="h-4 w-4 text-white" />
-            </div>
+            <LogoWebrex className="h-8 w-auto" />
             <span className="font-black text-lg tracking-tight">DespachanteWebrex</span>
           </Link>
           <Link to="/">
