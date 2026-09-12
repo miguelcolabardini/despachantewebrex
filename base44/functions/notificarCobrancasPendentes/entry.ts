@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -97,7 +98,7 @@ Deno.serve(async (req) => {
         await sdk.integrations.Core.SendEmail({
           to: admin.email,
           subject,
-          body,
+          html: templateEmailWebrex(textoParaHtml(body)),
           from_name: 'DespachanteWebrex',
         });
         resultados.push({ admin: admin.email, empresa: empresaId, enviado: true, total: cobsEmpresa.length });

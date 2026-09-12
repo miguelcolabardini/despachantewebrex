@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 const STATUS_LABELS = {
   aguardando_docs: 'Aguardando Documentos',
@@ -134,7 +135,7 @@ export default async function(req) {
         await sdk.integrations.Core.SendEmail({
           to: cliente.email,
           subject: `Atualização do Processo #${numProcesso} — ${statusLabel}`,
-          body: emailBody,
+          html: templateEmailWebrex(textoParaHtml(emailBody)),
         });
         emailEnviado = true;
       } catch (e) { /* cliente pode não ser usuário registrado */ }

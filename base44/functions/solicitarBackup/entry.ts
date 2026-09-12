@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 export default async function(req) {
   try {
@@ -112,7 +113,7 @@ export default async function(req) {
     await sdk.integrations.Core.SendEmail({
       to: ownerEmail,
       subject,
-      body,
+      html: templateEmailWebrex(textoParaHtml(body)),
       from_name: 'DespachanteWebrex',
     });
 

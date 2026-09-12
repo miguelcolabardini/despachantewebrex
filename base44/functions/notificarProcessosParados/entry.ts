@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 // Dias sem atualização para considerar um processo "parado". Ajuste fácil.
 const DIAS_PARADO = 7;
@@ -93,7 +94,7 @@ export default async function(req: Request): Promise<Response> {
         await sdk.integrations.Core.SendEmail({
           to: admin.email,
           subject,
-          body,
+          html: templateEmailWebrex(textoParaHtml(body)),
           from_name: 'DespachanteWebrex',
         });
         resultados.push({ admin: admin.email, empresa: empresaIdKey, enviado: true, total: procsEmpresa.length });

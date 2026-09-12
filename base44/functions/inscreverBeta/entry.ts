@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 
 export default async function(req) {
   try {
@@ -58,7 +59,19 @@ export default async function(req) {
         await sdk.integrations.Core.SendEmail({
           to: ownerEmail,
           subject: `Nova inscrição Beta — ${nome_empresa}`,
-          body: `Nova inscrição no programa Beta recebida!\n\nNome: ${nome_completo}\nEmpresa: ${nome_empresa}\nE-mail: ${email}\nTelefone: ${telefone}\nDocumento (${tipo_documento.toUpperCase()}): ${documentoLimpo}\n\nAcesse a Plataforma > Inscrições Beta para analisar e aprovar esta inscrição.`
+          html: emailNotificacaoAdmin({
+            titulo: 'Nova inscrição Beta recebida',
+            intro: 'Uma nova inscrição no programa Beta chegou pela landing page. Analise e aprove na Plataforma.',
+            campos: [
+              ['Nome', nome_completo],
+              ['Empresa', nome_empresa],
+              ['E-mail', email],
+              ['Telefone', telefone],
+              [`Documento (${tipo_documento.toUpperCase()})`, documentoLimpo]
+            ],
+            linkTexto: 'Acessar a Plataforma',
+            linkUrl: `${req.headers.get('origin') || 'https://despacha-flow-pro.base44.app'}/platform/inscricoes`
+          })
         });
       } catch (_) { /* e-mail não crítico */ }
     }

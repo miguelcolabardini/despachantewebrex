@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { emailConviteBeta, emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -369,7 +370,7 @@ Deno.serve(async (req) => {
         await base44.asServiceRole.integrations.Core.SendEmail({
           to: inscricao.email,
           subject: 'Seu acesso Premium de 7 dias grátis está liberado!',
-          body: `Olá, ${inscricao.nome_completo}!\n\nSeu acesso Premium de 7 dias grátis ao DespachaFlow Pro está liberado!\n\nCrie sua conta e comece o trial pelo link abaixo:\n${inviteLink}\n\nO que você recebe:\n- 7 dias grátis com todos os recursos do plano Premium\n- Ao final do período, você pode enviar um feedback sobre a sua experiência e ganhar 50% de desconto por 6 meses no plano Premium\n\nBom trabalho!`
+          html: emailConviteBeta({ nome: inscricao.nome_completo || '', conviteLink: inviteLink })
         });
       } catch (e) {
         emailEnviado = false;
@@ -382,6 +383,30 @@ Deno.serve(async (req) => {
         analisado_por: user.id,
         analisado_em: agora
       });
+
+      // Se o e-mail falhou, notificar o dono da plataforma com o link para envio manual
+      if (!emailEnviado) {
+        const ownerEmail = Deno.env.get('OWNER_EMAIL');
+        if (ownerEmail) {
+          try {
+            await base44.asServiceRole.integrations.Core.SendEmail({
+              to: ownerEmail,
+              subject: `Falha no envio do convite Beta — ${inscricao.email || 'destinatário desconhecido'}`,
+              html: emailNotificacaoAdmin({
+                titulo: 'Falha no envio de e-mail de convite',
+                intro: 'O convite foi criado, mas o e-mail para o despachante falhou ao enviar. Envie o link manualmente (WhatsApp, e-mail pessoal, etc.).',
+                campos: [
+                  ['Destinatário', inscricao.email || '—'],
+                  ['Erro do envio', erroEmail || '—'],
+                  ['Link do convite', inviteLink]
+                ],
+                linkTexto: 'Abrir Inscrições Beta na Plataforma',
+                linkUrl: `${appUrl}/platform/inscricoes`
+              })
+            });
+          } catch (_) { /* notificação não crítica */ }
+        }
+      }
 
       return Response.json({
         success: true,
