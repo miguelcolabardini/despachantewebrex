@@ -40,9 +40,10 @@
           }
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "data._id": "{{user.id}}"
+        },
+        {
+          "data.created_by_id": "{{user.id}}"
         }
       ]
     },
