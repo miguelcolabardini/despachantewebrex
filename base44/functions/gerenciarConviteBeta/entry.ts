@@ -363,22 +363,33 @@ Deno.serve(async (req) => {
       const appUrl = req.headers.get("origin") || `https://${req.headers.get("host")}`;
       const inviteLink = `${appUrl}/convite/${token}`;
 
+      let emailEnviado = true;
+      let erroEmail = null;
       try {
         await base44.asServiceRole.integrations.Core.SendEmail({
           to: inscricao.email,
           subject: 'Seu acesso Premium de 7 dias grátis está liberado!',
           body: `Olá, ${inscricao.nome_completo}!\n\nSeu acesso Premium de 7 dias grátis ao DespachaFlow Pro está liberado!\n\nCrie sua conta e comece o trial pelo link abaixo:\n${inviteLink}\n\nO que você recebe:\n- 7 dias grátis com todos os recursos do plano Premium\n- Ao final do período, você pode enviar um feedback sobre a sua experiência e ganhar 50% de desconto por 6 meses no plano Premium\n\nBom trabalho!`
         });
-      } catch (_) { /* e-mail não crítico */ }
+      } catch (e) {
+        emailEnviado = false;
+        erroEmail = e?.message || String(e);
+      }
 
       await base44.asServiceRole.entities.InscricaoBeta.update(inscricao.id, {
-        status: 'convite_enviado',
+        status: emailEnviado ? 'convite_enviado' : 'aprovado',
         convite_beta_id: conviteId,
         analisado_por: user.id,
         analisado_em: agora
       });
 
-      return Response.json({ success: true, token, inviteLink });
+      return Response.json({
+        success: true,
+        email_enviado: emailEnviado,
+        erro_email: erroEmail,
+        token,
+        inviteLink
+      });
     }
 
     if (action === 'rejeitar_inscricao') {

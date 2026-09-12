@@ -4,12 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { CheckCircle2, XCircle, Clock, Send, Loader2, Inbox } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Send, Loader2, Inbox, AlertTriangle, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { safeFormat } from '@/utils/platformData';
 
 const statusConfig = {
   pendente: { label: 'Pendente', color: 'text-amber-400 bg-amber-500/10', icon: Clock },
+  aprovado: { label: 'Aprovado — e-mail não enviado', color: 'text-orange-400 bg-orange-500/10', icon: AlertTriangle },
   convite_enviado: { label: 'Convite enviado', color: 'text-emerald-400 bg-emerald-500/10', icon: CheckCircle2 },
   rejeitado: { label: 'Rejeitado', color: 'text-red-400 bg-red-500/10', icon: XCircle },
 };
@@ -19,6 +20,7 @@ export default function PlatformInscricoesBeta() {
   const [actionLoading, setActionLoading] = useState(null);
   const [rejeitandoId, setRejeitandoId] = useState(null);
   const [motivo, setMotivo] = useState('');
+  const [avisoEmail, setAvisoEmail] = useState(null);
 
   const { data: inscricoes = [], isLoading } = useQuery({
     queryKey: ['inscricoes_beta'],
@@ -31,13 +33,32 @@ export default function PlatformInscricoesBeta() {
   const handleAprovar = async (id) => {
     setActionLoading(id + '_aprovar');
     try {
-      await base44.functions.invoke('gerenciarConviteBeta', { action: 'aprovar_inscricao', inscricao_id: id });
-      toast.success('Convite Premium de 7 dias enviado por e-mail');
+      const res = await base44.functions.invoke('gerenciarConviteBeta', { action: 'aprovar_inscricao', inscricao_id: id });
+      if (res.data?.email_enviado === false) {
+        const token = res.data?.token;
+        setAvisoEmail({
+          erro: res.data?.erro_email || '',
+          link: `${window.location.origin}/convite/${token}`
+        });
+        toast.error('Convite criado, mas o e-mail falhou ao enviar');
+      } else {
+        setAvisoEmail(null);
+        toast.success('Convite Premium de 7 dias enviado por e-mail');
+      }
       queryClient.invalidateQueries({ queryKey: ['inscricoes_beta'] });
     } catch (err) {
       toast.error(err.response?.data?.error || 'Erro ao aprovar inscrição');
     } finally {
       setActionLoading(null);
+    }
+  };
+
+  const copiarLinkConvite = async () => {
+    try {
+      await navigator.clipboard.writeText(avisoEmail.link);
+      toast.success('Link do convite copiado');
+    } catch {
+      toast.error('Não foi possível copiar o link');
     }
   };
 
@@ -62,7 +83,7 @@ export default function PlatformInscricoesBeta() {
 
   const stats = {
     pendentes: inscricoes.filter(i => i.status === 'pendente').length,
-    aprovadas: inscricoes.filter(i => i.status === 'convite_enviado').length,
+    aprovadas: inscricoes.filter(i => i.status === 'convite_enviado' || i.status === 'aprovado').length,
     rejeitadas: inscricoes.filter(i => i.status === 'rejeitado').length,
   };
 
@@ -88,6 +109,40 @@ export default function PlatformInscricoesBeta() {
           <p className="text-2xl font-bold text-red-400 mt-1">{stats.rejeitadas}</p>
         </div>
       </div>
+
+      {/* Aviso de falha no envio do e-mail do convite */}
+      {avisoEmail && (
+        <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-amber-300">Convite criado, mas o e-mail falhou ao enviar</p>
+              <p className="text-xs text-slate-400 mt-1">
+                Copie o link abaixo e envie manualmente (WhatsApp, e-mail pessoal, etc.)
+              </p>
+              {avisoEmail.erro && (
+                <p className="text-xs text-slate-500 mt-1 truncate">Erro do envio: {avisoEmail.erro}</p>
+              )}
+              <div className="mt-3 flex items-center gap-2">
+                <code className="text-xs bg-slate-900 border border-slate-700 rounded px-2 py-1.5 truncate flex-1 min-w-0">
+                  {avisoEmail.link}
+                </code>
+                <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white h-8" onClick={copiarLinkConvite}>
+                  <Copy className="w-3.5 h-3.5 mr-1" /> Copiar link
+                </Button>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-slate-500 hover:text-slate-300 h-7 px-2 flex-shrink-0"
+              onClick={() => setAvisoEmail(null)}
+            >
+              ✕
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Lista de inscrições */}
       <Card className="bg-slate-900 border-slate-800 overflow-hidden">
