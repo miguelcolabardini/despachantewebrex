@@ -25,6 +25,7 @@ export default function AceitarConvite() {
   const [otpCode, setOtpCode] = useState("");
   const [customEmail, setCustomEmail] = useState("");
   const [aceitando, setAceitando] = useState(false);
+  const [modoLogin, setModoLogin] = useState(false);
 
   const aceitarConviteLogado = async () => {
     setAceitando(true);
@@ -40,6 +41,30 @@ export default function AceitarConvite() {
       setError(err?.data?.error || err?.message || "Erro ao aceitar convite.");
     } finally {
       setAceitando(false);
+    }
+  };
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+    const emailLogin = conviteInfo.email || customEmail;
+    if (!emailLogin) {
+      setError("Informe seu e-mail");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await base44.auth.loginViaEmailPassword(emailLogin, password);
+      const res = await base44.functions.invoke('gerenciarConviteBeta', { action: 'aceitar_convite', token });
+      if (res.data?.error) {
+        setError(res.data.error);
+      } else {
+        window.location.href = "/app";
+      }
+    } catch (err) {
+      setError(err?.data?.error || err?.message || "E-mail ou senha incorretos.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -86,7 +111,16 @@ export default function AceitarConvite() {
       await base44.auth.register({ email: emailRegistro, password });
       setShowOtp(true);
     } catch (err) {
-      setError(err.message || "Erro ao criar conta");
+      const msg = err?.data?.error || err?.message || "";
+      if (/already exists|já existe/i.test(msg)) {
+        // E-mail já cadastrado — troca para o formulário de login
+        setError("");
+        setPassword("");
+        setConfirmPassword("");
+        setModoLogin(true);
+      } else {
+        setError(msg || "Erro ao criar conta");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -179,6 +213,46 @@ export default function AceitarConvite() {
     );
   }
 
+  if (modoLogin) {
+    const emailLogin = conviteInfo.email || customEmail;
+    return (
+      <AuthLayout
+        icon={Lock}
+        title="Fazer login"
+        subtitle="Você já tem uma conta com este e-mail — faça login para aceitar o convite."
+        footer={<p className="text-xs text-muted-foreground text-center">Fase Beta — acesso por convite</p>}
+      >
+        {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div className="space-y-2">
+            <Label>E-mail</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input value={emailLogin} disabled className="pl-10 h-12 bg-muted/50" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="loginPassword">Senha</Label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input id="loginPassword" type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} className="pl-10 h-12" required />
+            </div>
+          </div>
+          <Button type="submit" className="w-full h-12 font-medium" disabled={submitting}>
+            {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Entrando...</> : "Entrar e aceitar convite"}
+          </Button>
+          <button
+            type="button"
+            onClick={() => { setModoLogin(false); setError(""); }}
+            className="w-full text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+          >
+            Voltar para criar conta
+          </button>
+        </form>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout
       icon={CheckCircle}
@@ -222,6 +296,13 @@ export default function AceitarConvite() {
         <Button type="submit" className="w-full h-12 font-medium" disabled={submitting}>
           {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Criando conta...</> : "Criar conta e entrar"}
         </Button>
+        <button
+          type="button"
+          onClick={() => { setModoLogin(true); setError(""); }}
+          className="w-full text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+        >
+          Já tem conta? Fazer login
+        </button>
       </form>
     </AuthLayout>
   );
