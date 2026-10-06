@@ -2,7 +2,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 const GATILHO = 'lembrete_vencimento_cobranca';
-const STATUS_ATIVOS = ['pendente', 'aberto', 'enviado'];
+// Status que indicam lembrete já entregue com sucesso (impedem reenvio).
+// 'falhou' e 'pendente' (legado) NÃO impedem: permitem nova tentativa no próximo dia.
+const STATUS_ENVIADOS = ['enviado', 'aberto'];
 
 function formatarData(iso) {
   if (!iso) return '—';
@@ -80,7 +82,7 @@ Deno.serve(async (req) => {
           gatilho: GATILHO,
           referencia_id: cob.id,
         });
-        const jaEnviado = (existentes || []).some(h => STATUS_ATIVOS.includes(h.status_envio));
+        const jaEnviado = (existentes || []).some(h => STATUS_ENVIADOS.includes(h.status_envio));
         if (jaEnviado) { resultados.push({ cobranca: cob.id, status: 'duplicada' }); continue; }
 
         const cliente = await getCliente(cob.cliente_id);
@@ -127,7 +129,7 @@ Deno.serve(async (req) => {
           status_processo: 'cobranca_pendente',
           mensagem_enviada: texto,
           modo_envio: 'assisted',
-          status_envio: enviado ? 'enviado' : 'pendente',
+          status_envio: enviado ? 'enviado' : 'falhou',
           data_envio: new Date().toISOString(),
           enviado_por: 'Sistema (Lembrete de Vencimento)',
         });
@@ -143,11 +145,45 @@ Deno.serve(async (req) => {
       }
     }
 
+    const emailsEnviados = resultados.filter(r => r.status === 'enviado').length;
+    const falhas = resultados.filter(r => (r.status || '').startsWith('falhou'));
+
+    // Resumo de falhas de entrega para o dono da plataforma (apenas quando houve falha)
+    if (falhas.length > 0) {
+      const ownerEmail = Deno.env.get('OWNER_EMAIL');
+      if (ownerEmail) {
+        let resumo = `A automação de lembretes de vencimento não conseguiu entregar ${falhas.length} lembrete(s) hoje.\n\n`;
+        resumo += `Os lembretes com falha serão reenviados automaticamente no próximo dia, dentro da janela de antecedência.\n`;
+        resumo += `Faturas que terminarem a janela sem nenhum envio bem-sucedido precisam de atenção manual.\n\n`;
+        resumo += `FALHAS DE HOJE:\n\n`;
+        falhas.slice(0, 30).forEach(f => {
+          resumo += `• Cobrança: ${f.cobranca}\n`;
+          resumo += `  Cliente: ${f.cliente || '—'} (${f.email || '—'})\n`;
+          resumo += `  Erro: ${f.status.replace('falhou: ', '')}\n\n`;
+        });
+        if (falhas.length > 30) {
+          resumo += `... e mais ${falhas.length - 30} falha(s).\n\n`;
+        }
+        resumo += `Acesse o Financeiro para conferir: https://despachantewebrex.com.br/app/financeiro`;
+        try {
+          await sdk.integrations.Core.SendEmail({
+            to: ownerEmail,
+            subject: `⚠️ ${falhas.length} falha(s) de entrega em lembretes de vencimento`,
+            html: templateEmailWebrex(textoParaHtml(resumo)),
+            from_name: 'DespachanteWebrex',
+          });
+        } catch (e) {
+          // Não interrompe a execução se o próprio resumo falhar
+        }
+      }
+    }
+
     return Response.json({
       sucesso: true,
       dias_antecedencia: diasAntecedencia,
       cobrancas_verificadas: alvo.length,
-      emails_enviados: resultados.filter(r => r.status === 'enviado').length,
+      emails_enviados: emailsEnviados,
+      falhas_entrega: falhas.length,
       resultados,
     });
   } catch (error) {
