@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { base44 } from '@/api/base44Client';
 import { Mail, Zap, Sparkles, Crown, Check, Lock } from 'lucide-react';
 
 const PLANOS = [
@@ -26,6 +28,33 @@ const PLANOS = [
 ];
 
 export default function TrialExpiredScreen() {
+  const [assinando, setAssinando] = useState(null);
+  const [erro, setErro] = useState('');
+
+  const assinar = async (plano) => {
+    setErro('');
+    const isFramed = window.self !== window.top;
+    const checkoutTab = isFramed ? window.open('', '_blank') : null;
+    if (isFramed && !checkoutTab) {
+      setErro('Permita pop-ups para continuar o pagamento.');
+      return;
+    }
+    if (checkoutTab) checkoutTab.opener = null;
+    setAssinando(plano);
+    try {
+      const res = await base44.functions.invoke('stripeCheckout', { plano });
+      const url = res.data && res.data.url;
+      if (!url) throw new Error('Não foi possível iniciar o pagamento.');
+      if (checkoutTab) checkoutTab.location.replace(url);
+      else window.location.assign(url);
+    } catch (e) {
+      if (checkoutTab) checkoutTab.close();
+      setErro((e && e.message) || 'Não foi possível iniciar o pagamento.');
+    } finally {
+      setAssinando(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-6 py-12">
       <div className="max-w-5xl w-full">
@@ -61,14 +90,24 @@ export default function TrialExpiredScreen() {
                     </li>
                   ))}
                 </ul>
+                <Button
+                  className="w-full"
+                  disabled={assinando !== null}
+                  onClick={() => assinar(p.nome.toLowerCase())}
+                >
+                  {assinando === p.nome.toLowerCase() ? 'Abrindo pagamento…' : 'Assinar agora'}
+                </Button>
               </div>
             );
           })}
         </div>
 
+        {erro && (
+          <p className="text-sm text-destructive text-center mb-4">{erro}</p>
+        )}
         <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 sm:p-5 text-center max-w-2xl mx-auto">
           <p className="text-sm">
-            Pagamentos ainda não estão disponíveis nesta fase — em breve você poderá assinar direto por aqui. Qualquer dúvida, fale com a gente.
+            O pagamento é processado com segurança pelo Stripe. Em ambiente de teste, use o cartão 4242 4242 4242 4242. Qualquer dúvida, fale com a gente.
           </p>
           <Button asChild className="mt-4">
             <a href="mailto:contato@despachantewebrex.com.br?subject=Assinatura%20ap%C3%B3s%20trial">
