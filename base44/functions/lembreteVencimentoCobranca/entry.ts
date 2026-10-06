@@ -36,14 +36,14 @@ Deno.serve(async (req) => {
     limite.setDate(limite.getDate() + diasAntecedencia);
     const limiteStr = limite.toISOString().slice(0, 10);
 
-    // Buscar cobranças pendentes (só status 'pendente' — vencidas são tratadas em outra automação)
-    const cobrancas = await sdk.entities.Cobranca.filter({ status: 'pendente' }, '-created_date', 500);
+    // Uma única query no servidor: status 'pendente' + janela de vencimento
+    // (vencidas não entram — são tratadas em outra automação)
+    const cobrancas = await sdk.entities.Cobranca.filter({
+      status: 'pendente',
+      vencimento: { $gte: hojeStr, $lte: limiteStr },
+    }, '-created_date', 500);
 
-    const alvo = (cobrancas || []).filter(c =>
-      c.vencimento &&
-      c.vencimento >= hojeStr &&
-      c.vencimento <= limiteStr
-    );
+    const alvo = (cobrancas || []);
 
     if (alvo.length === 0) {
       return Response.json({ sucesso: true, message: 'Nenhuma cobrança vence nos próximos ' + diasAntecedencia + ' dias.' });
