@@ -1,0 +1,47 @@
+{
+  "name": "Lembrete de Vencimento de Cobran\u00e7a",
+  "description": "Verifica diariamente as cobran\u00e7as do Financeiro e envia e-mail de lembrete ao cliente quando a fatura vence nos pr\u00f3ximos 3 dias",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 * * *",
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "lembrete_de_vencimento_de_cobra_ca",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "enviar_lembretes": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "lembreteVencimentoCobranca",
+            "args": {
+              "dias_antecedencia": 3
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Enviar lembretes de vencimento",
+            "description": "Varre cobran\u00e7as pendentes e notifica os clientes por e-mail"
+          }
+        }
+      }
+    ]
+  }
+}
