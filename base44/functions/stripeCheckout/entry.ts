@@ -26,7 +26,8 @@ export default async function (req) {
       const pe = planosEmpresa && planosEmpresa[0];
       const pct = pe ? Number(pe.desconto_percentual || 0) : 0;
       const validoAte = pe && pe.desconto_valido_ate ? new Date(pe.desconto_valido_ate) : null;
-      if (pct > 0 && validoAte && validoAte > new Date()) {
+      // O desconto do programa Beta vale SOMENTE no plano Premium
+      if (pct > 0 && plano === 'premium' && validoAte && validoAte > new Date()) {
         const mesesRestantes = Math.max(1, Math.min(12, Math.ceil((validoAte - new Date()) / (1000 * 60 * 60 * 24 * 30))));
         const couponParams = new URLSearchParams();
         couponParams.set('percent_off', String(pct));
