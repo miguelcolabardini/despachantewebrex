@@ -5,7 +5,7 @@ import { Check, Sparkles, Zap, Crown } from 'lucide-react';
 const plans = [
   {
     name: 'Start',
-    price: 'R$ 79',
+    price: 'R$ 55,99',
     period: '/mês',
     desc: 'Para despachantes iniciantes',
     icon: Zap,
@@ -26,7 +26,7 @@ const plans = [
   },
   {
     name: 'Pro',
-    price: 'R$ 149',
+    price: 'R$ 99,99',
     period: '/mês',
     desc: 'Para despachantes em crescimento',
     icon: Sparkles,
@@ -48,7 +48,7 @@ const plans = [
   },
   {
     name: 'Premium',
-    price: 'R$ 399',
+    price: 'R$ 220,00',
     period: '/mês',
     desc: 'Para escritórios profissionais',
     icon: Crown,
