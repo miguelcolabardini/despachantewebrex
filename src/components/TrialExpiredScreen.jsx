@@ -6,21 +6,21 @@ import { Mail, Zap, Sparkles, Crown, Check, Lock } from 'lucide-react';
 const PLANOS = [
   {
     nome: 'Start',
-    preco: 'R$ 79',
+    preco: 'R$ 55,99',
     icon: Zap,
     desc: 'Para despachantes iniciantes',
     features: ['Até 30 processos ativos', '1 usuário', 'Portal do cliente', 'Financeiro básico'],
   },
   {
     nome: 'Pro',
-    preco: 'R$ 149',
+    preco: 'R$ 99,99',
     icon: Sparkles,
     desc: 'Para despachantes em crescimento',
     features: ['Até 100 processos ativos', '5 usuários', 'Assinatura eletrônica', 'IA para mensagens e resumos'],
   },
   {
     nome: 'Premium',
-    preco: 'R$ 399',
+    preco: 'R$ 220,00',
     icon: Crown,
     desc: 'Para escritórios profissionais',
     features: ['Processos e usuários ilimitados', '2.000 créditos IA/mês', 'Automações e integrações', 'Relatórios executivos'],

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { secrets } from 'base44:runtime';
 import { PLANO_LIMITES } from '../../shared/stripePlanos.ts';
+import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 
 async function assinaturaValida(payload, sigHeader, secret) {
   const parts = {};
@@ -71,6 +72,76 @@ export default async function (req) {
           });
         }
         console.log(`stripeWebhook: assinatura ativada para empresa ${empresaId} (plano ${plano})`);
+      }
+    }
+
+    // Assinatura cancelada definitivamente → bloquear acesso (TrialGuard volta a bloquear)
+    if (event.type === 'customer.subscription.deleted') {
+      const subscription = event.data.object;
+      const empresaId = (subscription.metadata || {}).empresa_id;
+      if (empresaId) {
+        const base44 = createClientFromRequest(req);
+        const existentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
+        if (existentes && existentes.length > 0) {
+          await base44.asServiceRole.entities.PlanoEmpresa.update(existentes[0].id, {
+            ativo: false,
+            acesso_bloqueado: true,
+          });
+          console.log(`stripeWebhook: assinatura cancelada — acesso bloqueado para empresa ${empresaId}`);
+        }
+      }
+    }
+
+    // Falha de pagamento → avisar a empresa por e-mail (sem bloquear na primeira falha;
+    // o Stripe tenta a cobrança novamente automaticamente antes de cancelar)
+    if (event.type === 'invoice.payment_failed') {
+      const invoice = event.data.object;
+      let empresaId = (invoice.metadata || {}).empresa_id;
+      if (!empresaId && invoice.subscription) {
+        try {
+          const subRes = await fetch(`https://api.stripe.com/v1/subscriptions/${invoice.subscription}`, {
+            headers: {
+              Authorization: `Bearer ${secrets.get('STRIPE_SECRET_KEY')}`,
+              'Stripe-Version': '2025-10-29.clover',
+            },
+            signal: AbortSignal.timeout(15000),
+          });
+          const sub = await subRes.json();
+          if (subRes.ok) empresaId = (sub.metadata || {}).empresa_id;
+        } catch (e) {
+          console.error('stripeWebhook: falha ao buscar assinatura da invoice', e.message);
+        }
+      }
+      const primeiraTentativa = invoice.attempt_count === 1;
+      if (empresaId && primeiraTentativa) {
+        const base44 = createClientFromRequest(req);
+        const sdk = base44.asServiceRole;
+        const users = await sdk.entities.User.list();
+        const admin = (users || []).find(u => (u.id === empresaId || u.empresa_id === empresaId) && u.email);
+        if (admin) {
+          const html = emailNotificacaoAdmin({
+            titulo: 'Falha no pagamento da sua assinatura',
+            intro: 'O pagamento mensal da sua assinatura DespachanteWebrex foi recusado. O acesso permanece ativo: o Stripe tentará a cobrança novamente automaticamente nos próximos dias. Se a cobrança não for regularizada, a assinatura pode ser cancelada e o acesso suspenso.',
+            campos: [
+              ['E-mail da empresa', admin.email],
+              ['Valor da fatura', `R$ ${((invoice.amount_due || 0) / 100).toFixed(2)}`],
+              ['O que fazer', 'Atualize a forma de pagamento em Minha Conta ou entre em contato com o suporte'],
+            ],
+            linkTexto: 'Atualizar forma de pagamento',
+            linkUrl: 'https://despachantewebrex.com.br/app/minha-conta',
+          });
+          try {
+            await sdk.integrations.Core.SendEmail({
+              to: admin.email,
+              subject: 'Falha no pagamento da sua assinatura DespachanteWebrex',
+              html,
+              from_name: 'DespachanteWebrex',
+            });
+            console.log(`stripeWebhook: aviso de falha de pagamento enviado para ${admin.email}`);
+          } catch (e) {
+            console.error('stripeWebhook: erro ao enviar e-mail de falha de pagamento', e.message);
+          }
+        }
       }
     }
 
