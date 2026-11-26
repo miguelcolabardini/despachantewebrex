@@ -1,12 +1,26 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import { executarDiagnostico } from '@/utils/diagnosticoSeguranca';
+import { base44 } from '@/api/base44Client';
+import { executarDiagnostico, contaAutorizada } from '@/utils/diagnosticoSeguranca';
 
 // TEMPORÁRIO — validação do Bloco 1. Remover ao final dos testes.
 export default function DiagnosticoSeguranca() {
   const [dados, setDados] = useState(null);
   const [rodando, setRodando] = useState(false);
+  const [autorizado, setAutorizado] = useState(null);
+
+  // Apenas identifica a conta logada; nenhum teste roda ao abrir a página.
+  useEffect(() => {
+    base44.auth.me().then((u) => setAutorizado(contaAutorizada(u))).catch(() => setAutorizado(false));
+  }, []);
+
+  if (autorizado === null) {
+    return <div className="flex justify-center p-10"><Loader2 className="animate-spin text-muted-foreground" /></div>;
+  }
+  if (!autorizado) {
+    return <div className="max-w-xl mx-auto p-10 text-center text-muted-foreground">Acesso não permitido.</div>;
+  }
 
   const rodar = async () => {
     setRodando(true);
