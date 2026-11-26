@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import ImportDialog from '@/components/shared/ImportDialog';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 import DriveUpload from '@/components/documentos/DriveUpload';
+import LinkExternoBadge from '@/components/documentos/LinkExternoBadge';
 
 const TIPOS_DOC = [
   { value: 'cnh', label: 'CNH' },
@@ -410,9 +411,12 @@ export default function Documentos() {
                                 {/* Actions */}
                                 <div className="flex items-center gap-1 mt-2 ml-[44px]">
                                   {d.file_url && (
-                                    <a href={d.file_url} target="_blank" rel="noopener noreferrer">
-                                      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1"><Download className="w-3 h-3" /> Ver</Button>
-                                    </a>
+                                    <>
+                                      <a href={d.file_url} target="_blank" rel="noopener noreferrer">
+                                        <Button size="sm" variant="ghost" className="h-7 text-xs gap-1"><Download className="w-3 h-3" /> Ver</Button>
+                                      </a>
+                                      <LinkExternoBadge url={d.file_url} />
+                                    </>
                                   )}
                                   {d.status === 'enviado' && (
                                     <>

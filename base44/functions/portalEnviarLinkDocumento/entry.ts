@@ -2,6 +2,12 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { resolverClientePortal, processoDoCliente, registrarAcessoPortal } from '../../shared/portalAuth.ts';
 import { erroInterno } from '../../shared/seguranca.ts';
 
+const DOMINIOS_PERMITIDOS = [
+  'drive.google.com', 'docs.google.com',
+  'dropbox.com', 'dropboxusercontent.com',
+  'onedrive.live.com', '1drv.ms', 'sharepoint.com',
+];
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -15,11 +21,18 @@ export default async function(req) {
     }
 
     const link = String(link_url).trim();
+    let host = '';
     try {
       const u = new URL(link);
-      if (!['http:', 'https:'].includes(u.protocol)) throw new Error('protocolo inválido');
+      if (u.protocol !== 'https:') throw new Error('protocolo inválido');
+      host = u.hostname.toLowerCase();
     } catch {
       return Response.json({ error: 'Link inválido. Cole um endereço completo (ex: https://drive.google.com/...).' }, { status: 400 });
+    }
+    // Apenas serviços de armazenamento conhecidos (evita links de phishing exibidos à equipe)
+    const permitido = DOMINIOS_PERMITIDOS.some(d => host === d || host.endsWith('.' + d));
+    if (!permitido) {
+      return Response.json({ error: 'Envie um link do Google Drive, Dropbox ou OneDrive.' }, { status: 400 });
     }
     if (link.length > 2000) {
       return Response.json({ error: 'Link muito longo (máx 2000 caracteres).' }, { status: 400 });
