@@ -35,6 +35,7 @@ import PlatformPlanos from '@/pages/platform/PlatformPlanos';
 import PlatformConta from '@/pages/platform/PlatformConta';
 import PlatformEmpresaDetalhe from '@/pages/platform/PlatformEmpresaDetalhe';
 import Orcamentos from '@/pages/Orcamentos';
+import DiagnosticoSeguranca from '@/pages/DiagnosticoSeguranca'; // TEMPORÁRIO — Bloco 1
 import Agendamentos from '@/pages/Agendamentos';
 import Documentos from '@/pages/Documentos';
 import NovoOrcamento from '@/pages/NovoOrcamento';
@@ -144,6 +145,7 @@ const AuthenticatedApp = () => {
         <Route path="admin-saas" element={<Navigate to="/platform" replace />} />
         <Route path="portal" element={<CentralPortal />} />
         <Route path="minha-conta" element={<MinhaConta />} />
+        <Route path="diagnostico-seguranca" element={<DiagnosticoSeguranca />} />
         <Route path="equipe" element={<Equipe />} />
       </Route>
 
