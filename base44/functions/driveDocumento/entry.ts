@@ -34,6 +34,8 @@ function concatBytes(parts) {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
     const sdk = base44.asServiceRole;
     const body = await req.json().catch(() => ({}));
     const { acao } = body || {};

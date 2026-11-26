@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
 import { executarDiagnostico, contaAutorizada } from '@/utils/diagnosticoSeguranca';
 
 // TEMPORÁRIO — validação do Bloco 1. Remover ao final dos testes.
@@ -12,7 +11,7 @@ export default function DiagnosticoSeguranca() {
 
   // Apenas identifica a conta logada; nenhum teste roda ao abrir a página.
   useEffect(() => {
-    base44.auth.me().then((u) => setAutorizado(contaAutorizada(u))).catch(() => setAutorizado(false));
+    contaAutorizada().then(setAutorizado).catch(() => setAutorizado(false));
   }, []);
 
   if (autorizado === null) {

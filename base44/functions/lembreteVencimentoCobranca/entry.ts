@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
-import { erroInterno } from '../../shared/seguranca.ts';
+import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa } from '../../shared/seguranca.ts';
 
 const GATILHO = 'lembrete_vencimento_cobranca';
 // Status que indicam lembrete já entregue com sucesso (impedem reenvio).
@@ -19,10 +19,14 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const sdk = base44.asServiceRole;
 
-    // Quando chamado manualmente por um admin, restringe ao tenant dele.
-    // No fluxo automático (workflow agendado) não há usuário: percorre todos os tenants.
-    const user = await base44.auth.me().catch(() => null);
-    const empresaFiltro = (user && user.role !== 'super_admin') ? (user.empresa_id || user.id) : null;
+    // Sempre exige login. A rotina agendada roda como o criador do workflow (super_admin):
+    // percorre todas as empresas. Administrador de empresa: somente a própria empresa.
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
+    if (!ehAdministradorDaEmpresa(user)) {
+      return Response.json({ error: 'Acesso restrito ao administrador da empresa.' }, { status: 403 });
+    }
+    const empresaFiltro = user.role === 'super_admin' ? null : empresaDoUsuario(user);
 
     // Janela de aviso: vencimentos dentro dos próximos N dias (padrão 3)
     let diasAntecedencia = 3;
@@ -179,13 +183,13 @@ Deno.serve(async (req) => {
       }
     }
 
+    // A resposta traz só contagens: nenhum nome ou e-mail de cliente sai da função.
     return Response.json({
       sucesso: true,
       dias_antecedencia: diasAntecedencia,
-      cobrancas_verificadas: alvo.length,
+      cobrancas_verificadas: resultados.length,
       emails_enviados: emailsEnviados,
       falhas_entrega: falhas.length,
-      resultados,
     });
   } catch (error) {
     return erroInterno('lembreteVencimentoCobranca', error);

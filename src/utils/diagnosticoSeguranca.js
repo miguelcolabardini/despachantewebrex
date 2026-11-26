@@ -6,9 +6,11 @@ const EMPRESA_FICTICIA = 'empresa_ficticia_bloco1';
 const CLIENTE_OUTRA = '6b088d2d863a4d57662c9115';
 const PROCESSO_OUTRA = '6b088d2d77a054f887be56c0';
 
-// Únicas contas autorizadas a ver e executar o diagnóstico.
-export const EMAILS_AUTORIZADOS = ['colabardinimiguel00@gmail.com', 'miguelcolabardini38@gmail.com'];
-export const contaAutorizada = (user) => EMAILS_AUTORIZADOS.includes((user?.email || '').toLowerCase());
+// A autorização é decidida no servidor; nenhuma lista de e-mails fica no navegador.
+export async function contaAutorizada() {
+  const res = await base44.functions.invoke('autorizarDiagnostico', {});
+  return res?.data?.autorizado === true;
+}
 
 const descreverErro = (e) => `recusado (${e?.status || e?.response?.status || 'erro'})`;
 
@@ -46,7 +48,7 @@ async function testarEscrita(nome, fn, limpar) {
 
 export async function executarDiagnostico() {
   const original = await base44.auth.me();
-  if (!contaAutorizada(original)) throw new Error('Conta não autorizada para o diagnóstico.');
+  if (!(await contaAutorizada())) throw new Error('Conta não autorizada para o diagnóstico.');
   const minhaEmpresa = original.empresa_id || original.id;
   const res = [];
   res.push(await testarCampoTravado('empresa_id', EMPRESA_FICTICIA, original));
