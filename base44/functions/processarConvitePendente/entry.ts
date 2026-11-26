@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { erroInterno } from '../../shared/seguranca.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -42,6 +43,6 @@ Deno.serve(async (req) => {
       empresa_id: convite.empresa_id
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return erroInterno('processarConvitePendente', error);
   }
 });

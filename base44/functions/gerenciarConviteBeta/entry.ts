@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { erroInterno } from '../../shared/seguranca.ts';
 import { emailConviteBeta, emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 
 Deno.serve(async (req) => {
@@ -433,6 +434,6 @@ Deno.serve(async (req) => {
 
     return Response.json({ error: 'Ação inválida' }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return erroInterno('gerenciarConviteBeta', error);
   }
 });

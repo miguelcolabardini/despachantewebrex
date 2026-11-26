@@ -11,6 +11,7 @@ import { ptBR } from 'date-fns/locale';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import StatusBadge from '@/components/shared/StatusBadge';
+import PortalValidadeCodigo from '@/components/portal/PortalValidadeCodigo';
 
 const STATUS_LABELS = {
   aguardando_docs: 'Aguardando Docs',
@@ -153,6 +154,7 @@ export default function CentralPortalCliente({ data, expanded, onToggle }) {
                 <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={abrirPortal}>
                   <ExternalLink className="w-3.5 h-3.5" /> Abrir Portal
                 </Button>
+                <PortalValidadeCodigo cliente={cliente} />
               </>
             ) : (
               <Button size="sm" className="h-8 text-xs gap-1.5" onClick={gerarToken} disabled={gerando}>

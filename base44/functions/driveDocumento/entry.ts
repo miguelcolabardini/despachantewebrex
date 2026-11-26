@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { erroInterno } from '../../shared/seguranca.ts';
 
 const CONNECTOR_ID = '6a6aa9d2226f2241245f80d7';
 
@@ -121,6 +122,6 @@ Deno.serve(async (req) => {
 
     return Response.json({ error: 'acao inválida. Use "status" ou "upload".' }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: 'Erro interno: ' + (error.message || String(error)) }, { status: 500 });
+    return erroInterno('driveDocumento', error);
   }
 });

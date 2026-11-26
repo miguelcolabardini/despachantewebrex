@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { erroInterno } from '../../shared/seguranca.ts';
 import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 export default async function(req) {
@@ -123,6 +124,6 @@ export default async function(req) {
       total_registros: total,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return erroInterno('solicitarBackup', error);
   }
 }

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { erroInterno } from '../../shared/seguranca.ts';
 import { secrets } from 'base44:runtime';
 import { STRIPE_PRICE_IDS } from '../../shared/stripePlanos.ts';
 
@@ -88,12 +89,12 @@ export default async function (req) {
     const data = await res.json();
     if (!res.ok) {
       console.error('stripeCheckout: erro do Stripe', data.error && data.error.message);
-      return Response.json({ error: (data.error && data.error.message) || 'Erro ao criar sessão de pagamento' }, { status: 500 });
+      return Response.json({ error: 'Não foi possível iniciar o pagamento. Tente novamente em instantes.' }, { status: 500 });
     }
 
     return Response.json({ url: data.url });
   } catch (error) {
     console.error('stripeCheckout', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return erroInterno('stripeCheckout', error);
   }
 }

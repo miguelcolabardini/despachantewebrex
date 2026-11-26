@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { getEmpresaId } from '@/utils/tenantHelper';
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,9 +43,9 @@ export default function Configuracoes() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: (data) => editing
+    mutationFn: async (data) => editing
       ? base44.entities.TipoServico.update(editing.id, data)
-      : base44.entities.TipoServico.create(data),
+      : base44.entities.TipoServico.create({ ...data, empresa_id: await getEmpresaId() }),
     onSuccess: () => {
       qc.invalidateQueries(['tipos_servico']);
       setOpen(false); setEditing(null); setForm(emptyForm);

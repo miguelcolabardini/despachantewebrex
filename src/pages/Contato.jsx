@@ -19,15 +19,17 @@ export default function Contato() {
     setErro('');
     setEnviando(true);
     try {
-      await base44.entities.Contato.create({
+      const res = await base44.functions.invoke('enviarContato', {
         nome: form.nome,
         email: form.email,
         assunto: form.assunto,
         mensagem: form.mensagem,
+        website: e.target.website?.value || '',
       });
+      if (!res?.data?.success) throw new Error('falha');
       setEnviado(true);
     } catch (err) {
-      setErro('Erro ao enviar. Tente novamente.');
+      setErro(err?.response?.data?.error || 'Erro ao enviar. Tente novamente.');
     } finally {
       setEnviando(false);
     }
@@ -74,6 +76,8 @@ export default function Contato() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="nome" className="text-slate-300 mb-1.5 block text-sm">Nome</Label>

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { erroInterno } from '../../shared/seguranca.ts';
 
 const GATILHO = 'lembrete_vencimento_cobranca';
 // Status que indicam lembrete já entregue com sucesso (impedem reenvio).
@@ -187,6 +188,6 @@ Deno.serve(async (req) => {
       resultados,
     });
   } catch (error) {
-    return Response.json({ error: 'Erro: ' + (error && error.message) }, { status: 500 });
+    return erroInterno('lembreteVencimentoCobranca', error);
   }
 });

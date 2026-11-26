@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { erroInterno } from '../../shared/seguranca.ts';
 import { secrets } from 'base44:runtime';
 import { PLANO_LIMITES } from '../../shared/stripePlanos.ts';
 import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
@@ -148,6 +149,6 @@ export default async function (req) {
     return Response.json({ received: true });
   } catch (error) {
     console.error('stripeWebhook', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return erroInterno('stripeWebhook', error);
   }
 }

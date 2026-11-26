@@ -72,13 +72,15 @@ export default function BetaSignupSection() {
   const [documento, setDocumento] = useState('');
   const [instagram, setInstagram] = useState('');
   const [confirmou, setConfirmou] = useState(false);
+  const [aceitouTermos, setAceitouTermos] = useState(false);
+  const [website, setWebsite] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
   const [enviado, setEnviado] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!confirmou || enviando) return;
+    if (!confirmou || !aceitouTermos || enviando) return;
     setErro('');
     setEnviando(true);
     try {
@@ -90,7 +92,9 @@ export default function BetaSignupSection() {
         tipo_documento: tipoDoc,
         documento,
         instagram_usuario: instagram.trim(),
-        confirmou_seguir_instagram: true
+        confirmou_seguir_instagram: true,
+        aceitou_termos: true,
+        website
       });
       if (res?.data?.success) {
         setEnviado(true);
@@ -210,9 +214,35 @@ export default function BetaSignupSection() {
                   </label>
                 </div>
 
+                <div className="mt-4 flex items-start gap-3">
+                  <Checkbox
+                    id="aceito-termos"
+                    checked={aceitouTermos}
+                    onCheckedChange={(v) => setAceitouTermos(v === true)}
+                    className="mt-0.5 rounded-none border-white/20 data-[state=checked]:border-red-600 data-[state=checked]:bg-red-600"
+                  />
+                  <label htmlFor="aceito-termos" className="text-sm text-slate-400 leading-relaxed cursor-pointer">
+                    Li e aceito os{' '}
+                    <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="text-red-400 hover:text-red-300 font-semibold">Termos de Uso</a>
+                    {' '}e a{' '}
+                    <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" className="text-red-400 hover:text-red-300 font-semibold">Política de Privacidade</a>.
+                  </label>
+                </div>
+
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+
                 <Button
                   type="submit"
-                  disabled={!confirmou || enviando}
+                  disabled={!confirmou || !aceitouTermos || enviando}
                   className="mt-8 w-full h-14 rounded-none bg-red-600 hover:bg-red-700 text-white font-black text-sm uppercase tracking-widest shadow-xl shadow-red-900/30 disabled:opacity-40"
                 >
                   {enviando ? (

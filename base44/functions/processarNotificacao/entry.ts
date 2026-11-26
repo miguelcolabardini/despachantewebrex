@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { erroInterno } from '../../shared/seguranca.ts';
 
 const STATUS_LABELS = {
   aguardando_docs: 'Aguardando Documentos',
@@ -213,6 +214,6 @@ Deno.serve(async (req) => {
       historico_id: historico.id,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return erroInterno('processarNotificacao', error);
   }
 });

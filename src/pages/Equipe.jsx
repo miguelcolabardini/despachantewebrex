@@ -44,13 +44,16 @@ export default function Equipe() {
   const limiteOk = limiteUsuarios === -1 || totalAssentos < limiteUsuarios;
 
   const updatePerfilMutation = useMutation({
-    mutationFn: ({ userId, perfil, empresaId }) =>
-      base44.entities.User.update(userId, { perfil_interno: perfil, empresa_id: empresaId }),
+    mutationFn: async ({ userId, perfil }) => {
+      const res = await base44.functions.invoke('atualizarPerfilEquipe', { usuario_id: userId, perfil_interno: perfil });
+      if (res.data?.error) throw new Error(res.data.error);
+      return res.data;
+    },
     onSuccess: () => {
       qc.invalidateQueries(['equipe_usuarios']);
       toast.success('Perfil atualizado!');
     },
-    onError: () => toast.error('Erro ao atualizar perfil.'),
+    onError: (err) => toast.error(err?.response?.data?.error || 'Erro ao atualizar perfil.'),
   });
 
   const cancelarConviteMutation = useMutation({
@@ -220,7 +223,7 @@ export default function Equipe() {
                   ) : (
                     <Select
                       value={perfil}
-                      onValueChange={(v) => updatePerfilMutation.mutate({ userId: u.id, perfil: v, empresaId: resolveEmpresaId(user) })}
+                      onValueChange={(v) => updatePerfilMutation.mutate({ userId: u.id, perfil: v })}
                     >
                       <SelectTrigger className="w-40 h-8 text-xs">
                         <SelectValue />

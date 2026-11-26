@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { erroInterno } from '../../shared/seguranca.ts';
 import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 const STATUS_LABELS = {
@@ -214,6 +215,6 @@ export default async function(req) {
       mensagem: mensagemWhatsApp || mensagemPadrao,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return erroInterno('notificarStatusProcesso', error);
   }
 }
