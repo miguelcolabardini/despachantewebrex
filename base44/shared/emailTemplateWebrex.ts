@@ -70,7 +70,7 @@ export function emailConviteBeta({ nome, conviteLink }) {
   const conteudo = `
 <p style="margin:0 0 18px 0;font-size:20px;font-weight:500;color:#ffffff;">Seu acesso Premium de 7 dias grátis está liberado</p>
 <p style="margin:0 0 14px 0;">Olá${nome ? ', ' + escapeHtml(nome) : ''}!</p>
-<p style="margin:0 0 24px 0;">Sua inscrição no programa Beta foi aprovada! Você tem <strong style="color:#ffffff;">7 dias grátis</strong> para usar o DespachanteWebrex com todos os recursos do plano Premium — sem custo e sem compromisso. Crie sua conta pelo botão abaixo e comece agora.</p>
+<p style="margin:0 0 24px 0;">Sua inscrição no acesso antecipado foi aprovada. Você tem <strong style="color:#ffffff;">7 dias grátis</strong> para usar o DespachanteWebrex com todos os recursos do plano Premium — sem custo e sem compromisso. Crie sua conta pelo botão abaixo e comece agora.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#161616;border:1px solid #2a2a2a;border-radius:10px;">
 <tr>
 <td style="padding:20px 24px;">

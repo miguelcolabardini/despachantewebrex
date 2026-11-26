@@ -110,7 +110,7 @@ export default function PlatformOverview() {
       events.push({ date: c.created_date || c.criado_em, icon: UserPlus, color: 'text-cyan-400', title: 'Convite de equipe enviado', desc: c.email });
     });
     convitesBeta.forEach(c => {
-      if (c.status === 'aceito') events.push({ date: c.aceito_em || c.created_date, icon: CheckCircle2, color: 'text-emerald-400', title: 'Convite Beta aceito', desc: c.email });
+      if (c.status === 'aceito') events.push({ date: c.aceito_em || c.created_date, icon: CheckCircle2, color: 'text-emerald-400', title: 'Convite aceito', desc: c.email });
     });
     return events.filter(e => e.date).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 15);
   }, [planos, usuarios, usoIA, convites, convitesBeta]);
@@ -133,7 +133,7 @@ export default function PlatformOverview() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <PlatformKpiCard icon={Building2} label="Participantes Beta" value={convitesBeta.filter(c => c.status === 'aceito').length} sub={`${convitesBeta.filter(c => c.status === 'pendente').length} pendentes`} color="bg-emerald-500/10 text-emerald-400" />
+        <PlatformKpiCard icon={Building2} label="Participantes" value={convitesBeta.filter(c => c.status === 'aceito').length} sub={`${convitesBeta.filter(c => c.status === 'pendente').length} pendentes`} color="bg-emerald-500/10 text-emerald-400" />
         <PlatformKpiCard icon={FileText} label="Processos totais" value={processos.length} sub={`${processos.filter(p => p.status !== 'cancelado' && p.status !== 'finalizado').length} ativos`} color="bg-blue-500/10 text-blue-400" />
         <PlatformKpiCard icon={Brain} label="Chamadas de IA" value={usoIA.length} sub={`${totalCacheHits} cache hits`} color="bg-purple-500/10 text-purple-400" />
         <PlatformKpiCard icon={Zap} label="Créditos consumidos" value={totalCreditos} sub={`-${economiaCreditos} poupados`} color="bg-orange-500/10 text-orange-400" />

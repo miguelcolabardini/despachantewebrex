@@ -90,7 +90,7 @@ export default function PlatformInscricoesBeta() {
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold text-white">Inscrições Beta</h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-white">Inscrições de Acesso Antecipado</h1>
         <p className="text-sm text-slate-400 mt-0.5">Aprove ou rejeite as inscrições vindas da landing page e envie convites Premium de 7 dias</p>
       </div>
 

@@ -7,9 +7,9 @@ const Q = 'text-lg font-bold text-white pt-6';
 export default function CentralAjuda() {
   return (
     <InfoPageLayout title="Central de" highlight="Ajuda">
-      <p>Perguntas frequentes sobre o programa Beta do DespachanteWebrex.</p>
+      <p>Perguntas frequentes sobre o acesso antecipado ao DespachanteWebrex.</p>
 
-      <h2 className={Q}>Como funciona a inscrição no programa Beta?</h2>
+      <h2 className={Q}>Como funciona a inscrição no acesso antecipado?</h2>
       <p>
         Preencha o formulário de inscrição na página inicial. Nossa equipe analisa a inscrição e, se aprovada,
         enviamos um convite por e-mail com um link exclusivo para você criar sua conta e começar o teste.

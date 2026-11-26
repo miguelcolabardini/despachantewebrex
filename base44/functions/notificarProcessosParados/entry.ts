@@ -70,7 +70,7 @@ export default async function(req: Request): Promise<Response> {
 
       let body = `Olá,\n\n`;
       body += `Você possui ${procsEmpresa.length} processo(s) sem movimentação há mais de ${DIAS_PARADO} dia(s) no sistema DespachanteWebrex.\n\n`;
-      body += `📋 DETALHES:\n\n`;
+      body += `DETALHES:\n\n`;
 
       procsEmpresa.slice(0, 30).forEach(p => {
         const dias = Math.floor((agora - new Date(p.updated_date).getTime()) / (24 * 60 * 60 * 1000));
@@ -84,9 +84,9 @@ export default async function(req: Request): Promise<Response> {
 
       body += `Acesse o sistema para dar andamento:\n`;
       body += `https://despachantewebrex.app/app/processos\n\n`;
-      body += `— DespachanteWebrex 🚗`;
+      body += `— DespachanteWebrex`;
 
-      const subject = `⏰ ${procsEmpresa.length} Processo(s) Parado(s) há mais de ${DIAS_PARADO} dia(s)`;
+      const subject = `${procsEmpresa.length} Processo(s) Parado(s) há mais de ${DIAS_PARADO} dia(s)`;
 
       try {
         await sdk.integrations.Core.SendEmail({

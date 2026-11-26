@@ -4,27 +4,23 @@ import { ChevronDown, Plus, Minus } from 'lucide-react';
 const faqs = [
   {
     q: 'Preciso de cartão de crédito para testar?',
-    a: 'Não! Você pode testar o DespachanteWebrex por 14 dias completamente grátis, sem precisar cadastrar nenhum método de pagamento.',
+    a: 'Não. O acesso antecipado inclui 7 dias de teste grátis, sem precisar cadastrar nenhuma forma de pagamento.',
   },
   {
     q: 'Posso importar meus dados de planilhas?',
-    a: 'Sim, oferecemos suporte para importação de clientes e processos via CSV. Nossa equipe também pode te ajudar na migração inicial.',
+    a: 'Sim. É possível importar clientes e processos por arquivo CSV.',
   },
   {
     q: 'O sistema funciona em dispositivos móveis?',
     a: 'Sim! O DespachanteWebrex é totalmente responsivo e funciona perfeitamente em celulares e tablets, sem precisar instalar nada.',
   },
   {
-    q: 'Como funciona o agente de IA para clientes?',
-    a: 'Você pode disponibilizar um link de chat para seus clientes. O agente responde automaticamente sobre status de processos e documentos pendentes, sem precisar da sua intervenção.',
-  },
-  {
     q: 'Posso cancelar a qualquer momento?',
-    a: 'Sim, sem fidelidade ou multas. Você pode cancelar quando quiser pelo próprio painel. Seus dados ficam disponíveis por 30 dias após o cancelamento.',
+    a: 'Sim, sem fidelidade ou multa. Para cancelar, fale com a nossa equipe pela página de Contato.',
   },
   {
     q: 'Os dados são seguros?',
-    a: 'Absolutamente. Utilizamos criptografia de ponta a ponta, backups automáticos diários e servidores certificados. Seus dados nunca são compartilhados com terceiros.',
+    a: 'Cada escritório acessa somente os próprios dados, com regras de acesso aplicadas no servidor. Não vendemos seus dados a terceiros.',
   },
 ];
 

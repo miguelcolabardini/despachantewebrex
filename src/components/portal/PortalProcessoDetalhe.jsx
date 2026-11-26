@@ -230,7 +230,7 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload,
               </div>
               <div className={`pb-4 ${step.concluido || step.atual ? '' : 'opacity-50'}`}>
                 <p className={`text-sm font-semibold ${step.concluido || step.atual ? 'text-white' : 'text-slate-400'}`}>{step.label}</p>
-                {step.atual && <p className="text-xs text-blue-400 font-bold mt-0.5">⚡ Etapa atual</p>}
+                {step.atual && <p className="text-xs text-blue-400 font-bold mt-0.5">Etapa atual</p>}
               </div>
             </div>
           ))}
@@ -391,7 +391,7 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload,
                       onChange={e => setFormAssinatura(prev => ({ ...prev, cpf: e.target.value }))} />
                     <p className="text-xs text-slate-400 italic">Declaro que estou de acordo com este documento.</p>
                     <div className="flex gap-2 mt-2">
-                      <button onClick={() => handleAssinar(a.id)} className="flex-1 px-3 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold transition-colors">✍ Assinar Documento</button>
+                      <button onClick={() => handleAssinar(a.id)} className="flex-1 px-3 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold transition-colors">Assinar Documento</button>
                       <button onClick={() => { setAssinandoId(null); setFormAssinatura({ nome: '', cpf: '' }); }} className="px-3 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 text-sm font-medium transition-colors">Cancelar</button>
                     </div>
                   </div>

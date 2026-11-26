@@ -73,7 +73,7 @@ export default function Sobre() {
             {
               icon: Shield,
               title: 'Segurança',
-              desc: 'Seus dados protegidos com criptografia de ponta a ponta. Conformidade total com a LGPD.',
+              desc: 'Cada escritório acessa somente os próprios dados, com regras de acesso aplicadas no servidor.',
             },
             {
               icon: Users,
@@ -88,7 +88,7 @@ export default function Sobre() {
             {
               icon: Zap,
               title: 'Velocidade',
-              desc: 'Interface rápida e responsiva. Faça em minutos o que antes levava horas.',
+              desc: 'Interface responsiva, que funciona no computador, no tablet e no celular.',
             },
           ].map((item, i) => (
             <div key={i} className="bg-white/5 border border-white/10 rounded-xl p-6">

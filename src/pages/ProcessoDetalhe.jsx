@@ -363,7 +363,7 @@ export default function ProcessoDetalhe() {
             </div>
           )}
 
-          {/* 📁 Documentos do Processo */}
+          {/* Documentos do Processo */}
           <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -656,7 +656,7 @@ export default function ProcessoDetalhe() {
             )}
           </div>
 
-          {/* ✍ Assinaturas */}
+          {/* Assinaturas */}
           <div className="bg-card rounded-xl border border-border p-4 shadow-sm">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
               <PenLine className="w-3.5 h-3.5 text-purple-500" /> Assinaturas

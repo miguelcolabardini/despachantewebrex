@@ -109,7 +109,7 @@ export default function Veiculos() {
               <p className="text-xs text-muted-foreground">{v.ano} • {v.cor}</p>
               {v.renavam && <p className="text-xs text-muted-foreground mt-1">RENAVAM: {v.renavam}</p>}
               {clienteMap[v.cliente_id] && (
-                <p className="mt-3 text-xs font-medium text-primary">👤 {clienteMap[v.cliente_id]}</p>
+                <p className="mt-3 text-xs font-medium text-primary">{clienteMap[v.cliente_id]}</p>
               )}
             </div>
           ))}

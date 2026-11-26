@@ -114,7 +114,7 @@ export default function BetaSignupSection() {
 
       <div className="relative max-w-7xl mx-auto px-6">
         <div className="text-center mb-16">
-          <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Programa Beta</span>
+          <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Acesso Antecipado</span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight uppercase">
             Participe do Beta
           </h2>

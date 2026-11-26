@@ -5,11 +5,11 @@ const H2 = 'text-lg font-bold text-white pt-6';
 export default function PoliticaPrivacidade() {
   return (
     <InfoPageLayout title="Política de" highlight="Privacidade">
-      <p className="text-slate-500 text-sm">Documento em vigor durante a fase Beta da plataforma.</p>
+      <p className="text-slate-500 text-sm">Documento em vigor durante a fase de acesso antecipado da plataforma.</p>
 
       <h2 className={H2}>Dados que coletamos</h2>
       <p>
-        Na inscrição do programa Beta: nome, e-mail, telefone e CPF/CNPJ. No uso da plataforma: os dados que você
+        Na inscrição do acesso antecipado: nome, e-mail, telefone e CPF/CNPJ. No uso da plataforma: os dados que você
         cadastra como despachante — dados dos seus clientes (nome, contatos, documentos, veículos e processos),
         cobranças e documentos vinculados aos processos — além de informações técnicas básicas de acesso
         (autenticação e uso do sistema).
@@ -19,8 +19,8 @@ export default function PoliticaPrivacidade() {
       <p>
         Os dados são usados exclusivamente para: fornecer o serviço contratado (gestão de processos, clientes,
         financeiro, documentos e portal do cliente); autenticar o acesso à sua conta; enviar avisos do próprio
-        sistema (como notificações de processos e cobranças que você configura) e comunicações sobre o programa
-        Beta. Não vendemos dados a terceiros.
+        sistema (como notificações de processos e cobranças que você configura) e comunicações sobre o acesso
+        antecipado. Não vendemos dados a terceiros.
       </p>
 
       <h2 className={H2}>Armazenamento e segurança</h2>

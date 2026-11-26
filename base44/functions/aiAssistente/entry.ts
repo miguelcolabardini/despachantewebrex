@@ -65,13 +65,13 @@ Deno.serve(async (req) => {
       // ATRASADOS
       if (/(atras|vencid|prazo).*processo|(processo).*(atras|vencid)|prazo.*vencid/.test(q) || /\batrasad/.test(q)) {
         const atrasados = procs.filter(p => p.prazo_estimado && !['finalizado', 'cancelado'].includes(p.status) && p.prazo_estimado < hojeStr);
-        if (atrasados.length === 0) return { resposta: '✅ Nenhum processo está com prazo vencido. Tudo em dia!', acoes: [{ texto: 'Ver processos', icone: '📋', link: '/app/processos' }] };
-        let txt = `⚠️ **${atrasados.length} processo(s) com prazo vencido:**\n\n`;
+        if (atrasados.length === 0) return { resposta: 'Nenhum processo está com prazo vencido. Tudo em dia!', acoes: [{ texto: 'Ver processos', link: '/app/processos' }] };
+        let txt = `**${atrasados.length} processo(s) com prazo vencido:**\n\n`;
         atrasados.slice(0, 10).forEach(p => {
           txt += `- ${procLabel(p)} | Serviço: ${servicoMap[p.tipo_servico_id] || '—'} | Prazo: ${p.prazo_estimado}\n`;
         });
         if (atrasados.length > 10) txt += `\n_...e mais ${atrasados.length - 10} processo(s)._`;
-        return { resposta: txt, acoes: [{ texto: 'Abrir processos', icone: '📋', link: '/app/processos' }] };
+        return { resposta: txt, acoes: [{ texto: 'Abrir processos', link: '/app/processos' }] };
       }
 
       // RECEITA / RECEBIDO
@@ -79,38 +79,38 @@ Deno.serve(async (req) => {
         const recebidoMes = cobs.filter(c => c.status === 'pago' && (c.data_pagamento || '') >= inicioMes).reduce((acc, c) => acc + (c.valor || 0), 0);
         const pendente = cobs.filter(c => c.status === 'pendente').reduce((acc, c) => acc + (c.valor || 0), 0);
         const vencido = cobs.filter(c => c.status === 'vencido' || (c.status === 'pendente' && (c.vencimento || '') < hojeStr)).reduce((acc, c) => acc + (c.valor || 0), 0);
-        let txt = `💰 **Resumo financeiro deste mês:**\n\n- Recebido: **${fmtMoeda(recebidoMes)}**\n- A receber (pendente): ${fmtMoeda(pendente)}\n- Vencido: ${fmtMoeda(vencido)}\n\nTotal cobranças: ${cobs.length}`;
-        return { resposta: txt, acoes: [{ texto: 'Abrir financeiro', icone: '💰', link: '/app/financeiro' }] };
+        let txt = `**Resumo financeiro deste mês:**\n\n- Recebido: **${fmtMoeda(recebidoMes)}**\n- A receber (pendente): ${fmtMoeda(pendente)}\n- Vencido: ${fmtMoeda(vencido)}\n\nTotal cobranças: ${cobs.length}`;
+        return { resposta: txt, acoes: [{ texto: 'Abrir financeiro', link: '/app/financeiro' }] };
       }
 
       // DOCUMENTOS APROVAÇÃO
       if (/documento.*aprova|aprova.*documento|aprovar.*doc|aguard.*aprova/.test(q)) {
         const pendentes = docs.filter(d => d.status === 'enviado');
-        if (pendentes.length === 0) return { resposta: '✅ Nenhum documento aguardando aprovação.', acoes: [{ texto: 'Ver documentos', icone: '📁', link: '/app/documentos' }] };
-        let txt = `📁 **${pendentes.length} documento(s) aguardando aprovação:**\n\n`;
+        if (pendentes.length === 0) return { resposta: 'Nenhum documento aguardando aprovação.', acoes: [{ texto: 'Ver documentos', link: '/app/documentos' }] };
+        let txt = `**${pendentes.length} documento(s) aguardando aprovação:**\n\n`;
         pendentes.slice(0, 10).forEach(d => {
           txt += `- ${d.nome} | Cliente: ${clienteMap[d.cliente_id] || '—'} | Processo: #${(d.processo_id || '').slice(-6).toUpperCase()}\n`;
         });
-        return { resposta: txt, acoes: [{ texto: 'Abrir documentos', icone: '📁', link: '/app/documentos' }] };
+        return { resposta: txt, acoes: [{ texto: 'Abrir documentos', link: '/app/documentos' }] };
       }
 
       // ASSINATURAS PENDENTES
       if (/assinatura.*pendente|pendente.*assinatura|assin.*pend/.test(q)) {
         const pendentes = ass.filter(a => a.status === 'pendente' || a.status === 'visualizado');
-        if (pendentes.length === 0) return { resposta: '✅ Nenhuma assinatura pendente.', acoes: [{ texto: 'Ver assinaturas', icone: '✍️', link: '/app/documentos' }] };
-        let txt = `✍️ **${pendentes.length} assinatura(s) pendente(s):**\n\n`;
+        if (pendentes.length === 0) return { resposta: 'Nenhuma assinatura pendente.', acoes: [{ texto: 'Ver assinaturas', link: '/app/documentos' }] };
+        let txt = `**${pendentes.length} assinatura(s) pendente(s):**\n\n`;
         pendentes.slice(0, 10).forEach(a => {
           const doc = docs.find(d => d.id === a.documento_id);
           txt += `- ${doc?.nome || 'Documento'} | Cliente: ${clienteMap[a.cliente_id] || '—'} | Status: ${a.status}\n`;
         });
-        return { resposta: txt, acoes: [{ texto: 'Abrir assinaturas', icone: '✍️', link: '/app/documentos' }] };
+        return { resposta: txt, acoes: [{ texto: 'Abrir assinaturas', link: '/app/documentos' }] };
       }
 
       // PORTAL / ACESSOS HOJE
       if (/portal|acess.*hoje|quem.*acess/.test(q)) {
         const hojeAcessos = acs.filter(a => (a.data_acesso || '').startsWith(hojeStr));
         const clientesUnicos = new Set(hojeAcessos.filter(a => a.cliente_id).map(a => a.cliente_id));
-        let txt = `🌐 **Portal do Cliente — hoje:**\n\n- Acessos hoje: **${hojeAcessos.length}**\n- Clientes distintos: ${clientesUnicos.size}\n- Total acumulado: ${acs.length}\n`;
+        let txt = `**Portal do Cliente — hoje:**\n\n- Acessos hoje: **${hojeAcessos.length}**\n- Clientes distintos: ${clientesUnicos.size}\n- Total acumulado: ${acs.length}\n`;
         const uploads = acs.filter(a => a.acao === 'upload_documento' && (a.data_acesso || '').startsWith(hojeStr));
         if (uploads.length > 0) {
           txt += `\n**Uploads hoje (${uploads.length}):**\n`;
@@ -122,18 +122,18 @@ Deno.serve(async (req) => {
           assinaturasHoje.slice(0, 5).forEach(a => { txt += `- ${clienteMap[a.cliente_id] || '—'}\n`; });
         }
         if (hojeAcessos.length === 0) txt += `\n_Nenhum acesso ao portal ainda hoje._`;
-        return { resposta: txt, acoes: [{ texto: 'Abrir portal', icone: '🌐', link: '/app/portal' }] };
+        return { resposta: txt, acoes: [{ texto: 'Abrir portal', link: '/app/portal' }] };
       }
 
       // COBRANÇAS VENCIDAS
       if (/cobran.*vencid|vencid.*cobran|contas.*vencid|boleto.*vencid/.test(q)) {
         const vencidas = cobs.filter(c => c.status === 'vencido' || (c.status === 'pendente' && (c.vencimento || '') < hojeStr));
-        if (vencidas.length === 0) return { resposta: '✅ Nenhuma cobrança vencida.', acoes: [{ texto: 'Abrir financeiro', icone: '💰', link: '/app/financeiro' }] };
-        let txt = `⚠️ **${vencidas.length} cobrança(s) vencida(s):**\n\n`;
+        if (vencidas.length === 0) return { resposta: 'Nenhuma cobrança vencida.', acoes: [{ texto: 'Abrir financeiro', link: '/app/financeiro' }] };
+        let txt = `**${vencidas.length} cobrança(s) vencida(s):**\n\n`;
         vencidas.slice(0, 10).forEach(c => {
           txt += `- ${clienteMap[c.cliente_id] || '—'} | ${fmtMoeda(c.valor)} | Venc.: ${c.vencimento || '—'}\n`;
         });
-        return { resposta: txt, acoes: [{ texto: 'Abrir financeiro', icone: '💰', link: '/app/financeiro' }] };
+        return { resposta: txt, acoes: [{ texto: 'Abrir financeiro', link: '/app/financeiro' }] };
       }
 
       // CLIENTES
@@ -142,12 +142,12 @@ Deno.serve(async (req) => {
         const procCount = {};
         procs.forEach(p => { if (p.cliente_id) procCount[p.cliente_id] = (procCount[p.cliente_id] || 0) + 1; });
         const top = Object.entries(procCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
-        let txt = `👥 **Clientes:** ${cli.length} cadastrados, ${ativos} ativos.\n\n`;
+        let txt = `**Clientes:** ${cli.length} cadastrados, ${ativos} ativos.\n\n`;
         if (top.length > 0) {
           txt += `**Top clientes por processos:**\n`;
           top.forEach(([cid, count]) => { txt += `- ${clienteMap[cid] || '—'}: ${count} processos\n`; });
         }
-        return { resposta: txt, acoes: [{ texto: 'Abrir clientes', icone: '👥', link: '/app/clientes' }] };
+        return { resposta: txt, acoes: [{ texto: 'Abrir clientes', link: '/app/clientes' }] };
       }
 
       // RESUMO GERAL / DEFAULT
@@ -157,12 +157,12 @@ Deno.serve(async (req) => {
         const docsAprovar = docs.filter(d => d.status === 'enviado').length;
         const assinaturasPend = ass.filter(a => a.status === 'pendente' || a.status === 'visualizado').length;
         const cobrancasVenc = cobs.filter(c => c.status === 'vencido' || (c.status === 'pendente' && (c.vencimento || '') < hojeStr)).length;
-        let txt = `📊 **Resumo do escritório:**\n\n- Processos ativos: **${ativos}**\n- Clientes: ${cli.length}\n- Recebido no mês: ${fmtMoeda(recebidoMes)}\n- Docs aguardando aprovação: ${docsAprovar}\n- Assinaturas pendentes: ${assinaturasPend}\n- Cobranças vencidas: ${cobrancasVenc}\n\n_Pergunte sobre processos atrasados, receita, documentos, assinaturas ou acesso ao portal._`;
+        let txt = `**Resumo do escritório:**\n\n- Processos ativos: **${ativos}**\n- Clientes: ${cli.length}\n- Recebido no mês: ${fmtMoeda(recebidoMes)}\n- Docs aguardando aprovação: ${docsAprovar}\n- Assinaturas pendentes: ${assinaturasPend}\n- Cobranças vencidas: ${cobrancasVenc}\n\n_Pergunte sobre processos atrasados, receita, documentos, assinaturas ou acesso ao portal._`;
         const acoesLista = [];
-        if (docsAprovar > 0) acoesLista.push({ texto: 'Aprovar documentos', icone: '📁', link: '/app/documentos' });
-        if (cobrancasVenc > 0) acoesLista.push({ texto: 'Ver cobranças', icone: '💰', link: '/app/financeiro' });
-        if (assinaturasPend > 0) acoesLista.push({ texto: 'Assinaturas pendentes', icone: '✍️', link: '/app/documentos' });
-        acoesLista.push({ texto: 'Ver processos', icone: '📋', link: '/app/processos' });
+        if (docsAprovar > 0) acoesLista.push({ texto: 'Aprovar documentos', link: '/app/documentos' });
+        if (cobrancasVenc > 0) acoesLista.push({ texto: 'Ver cobranças', link: '/app/financeiro' });
+        if (assinaturasPend > 0) acoesLista.push({ texto: 'Assinaturas pendentes', link: '/app/documentos' });
+        acoesLista.push({ texto: 'Ver processos', link: '/app/processos' });
         return { resposta: txt, acoes: acoesLista };
       }
     }

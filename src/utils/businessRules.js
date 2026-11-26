@@ -133,7 +133,7 @@ export function calcularInsightsFinanceiros({ cobrancas, clientes }) {
   }
 
   if (insights.length === 0) {
-    insights.push({ insight: 'Tudo em dia! Nenhuma cobrança pendente ou vencida no momento. ✅' });
+    insights.push({ insight: 'Tudo em dia! Nenhuma cobrança pendente ou vencida no momento.' });
   }
 
   return insights;
@@ -170,7 +170,7 @@ export function calcularInsightsExecutivos({ processos, cobrancas, notificacoes,
   if (vencidos > 0) insights.push(`${vencidos} cobrança(s) vencida(s).`);
 
   const finalizadosMes = processos.filter(p => p.status === 'finalizado' && (p.updated_date || p.created_date) >= inicioMes).length;
-  if (finalizadosMes > 0) insights.push(`${finalizadosMes} processo(s) finalizado(s) este mês. ✅`);
+  if (finalizadosMes > 0) insights.push(`${finalizadosMes} processo(s) finalizado(s) este mês.`);
 
   const docsPendentes = documentos.filter(d => d.status === 'pendente' || !d.status).length;
   if (docsPendentes > 0) insights.push(`${docsPendentes} documento(s) pendente(s).`);
@@ -181,7 +181,7 @@ export function calcularInsightsExecutivos({ processos, cobrancas, notificacoes,
   const notifPendentes = notificacoes.filter(n => n.status_envio === 'pendente').length;
   if (notifPendentes > 0) insights.push(`${notifPendentes} notificação(ões) WhatsApp pendente(s).`);
 
-  if (insights.length === 0) insights.push('Tudo em ordem! Nenhum alerta pendente no momento. 🎉');
+  if (insights.length === 0) insights.push('Tudo em ordem! Nenhum alerta pendente no momento.');
 
   return insights.map(texto => ({ insight: texto }));
 }

@@ -72,7 +72,7 @@ export default function AssistenteIA() {
           <Bot className="w-6 h-6" />
           <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border-2 border-white" />
           <span className="absolute right-full mr-3 px-3 py-1.5 bg-popover text-popover-foreground text-xs font-medium rounded-lg shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-            🤖 Assistente IA
+            Assistente IA
           </span>
         </button>
       )}
@@ -151,7 +151,6 @@ export default function AssistenteIA() {
                                 onClick={() => handleAcao(acao.link)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-xs font-medium transition-colors border border-primary/20"
                               >
-                                <span>{acao.icone}</span>
                                 {acao.texto}
                               </button>
                             ))}

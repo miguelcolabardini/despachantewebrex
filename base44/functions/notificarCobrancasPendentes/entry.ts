@@ -63,15 +63,15 @@ export default async function(req) {
 
       let body = `Olá,\n\n`;
       body += `Você possui ${cobsEmpresa.length} cobrança(s) pendente(s) no sistema DespachanteWebrex.\n\n`;
-      body += `📊 RESUMO:\n`;
+      body += `RESUMO:\n`;
       body += `• Total pendente: R$ ${totalPendente.toFixed(2)}\n`;
       if (vencidas.length > 0) {
         body += `• Vencidas: ${vencidas.length} cobrança(s) — R$ ${totalVencido.toFixed(2)}\n`;
       }
-      body += `\n📋 DETALHES:\n\n`;
+      body += `\nDETALHES:\n\n`;
 
       cobsEmpresa.slice(0, 30).forEach(c => {
-        const vencido = (c.vencimento || '') < hoje ? ' ⚠️ VENCIDA' : '';
+        const vencido = (c.vencimento || '') < hoje ? ' (VENCIDA)' : '';
         body += `• Cliente: ${clienteMap[c.cliente_id] || '—'}\n`;
         body += `  Valor: R$ ${(c.valor || 0).toFixed(2)} | Vencimento: ${c.vencimento || '—'} | Status: ${c.status}${vencido}\n\n`;
       });
@@ -82,9 +82,9 @@ export default async function(req) {
 
       body += `Acesse o sistema para gerenciar as cobranças:\n`;
       body += `https://despachantewebrex.app/app/financeiro\n\n`;
-      body += `— DespachanteWebrex 🚗`;
+      body += `— DespachanteWebrex`;
 
-      const subject = `⚠️ ${cobsEmpresa.length} Cobrança(s) Pendente(s) — R$ ${totalPendente.toFixed(2)}`;
+      const subject = `${cobsEmpresa.length} Cobrança(s) Pendente(s) — R$ ${totalPendente.toFixed(2)}`;
 
       try {
         await sdk.integrations.Core.SendEmail({

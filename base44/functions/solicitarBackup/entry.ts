@@ -109,7 +109,7 @@ export default async function(req) {
       body += `${i + 1}. ${l.nome || '—'} | Tel: ${l.telefone || '—'} | Status: ${l.status || '—'} | Origem: ${l.origem || '—'}\n`;
     });
 
-    const subject = `📦 Backup de Dados — ${user.full_name || user.email}`;
+    const subject = `Backup de Dados — ${user.full_name || user.email}`;
 
     await sdk.integrations.Core.SendEmail({
       to: ownerEmail,

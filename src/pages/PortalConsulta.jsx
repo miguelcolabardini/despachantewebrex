@@ -53,7 +53,7 @@ export default function PortalConsulta() {
   const showStatusNotification = useCallback((proc, oldStatus) => {
     const statusLabel = STATUS_LABELS_PORTAL[proc.status] || proc.status;
     const numProc = proc.numero || proc.id.slice(-6).toUpperCase();
-    const title = '📊 Atualização no seu processo';
+    const title = 'Atualização no seu processo';
     const body = `Processo #${numProc}: ${oldStatus ? STATUS_LABELS_PORTAL[oldStatus] + ' → ' : ''}${statusLabel}`;
 
     toast.success(title, { description: body, duration: 8000, icon: <BellRing className="w-4 h-4" /> });
@@ -91,7 +91,7 @@ export default function PortalConsulta() {
     if (perm === 'granted') {
       toast.success('Notificações ativadas!', { description: 'Você será avisado sempre que o status mudar.', duration: 5000, icon: <BellRing className="w-4 h-4" /> });
       if (swRef.current) {
-        swRef.current.showNotification('✅ Notificações ativadas', {
+        swRef.current.showNotification('Notificações ativadas', {
           body: 'Você receberá alertas sobre atualizações dos seus processos.',
           icon: '/favicon.ico',
           tag: 'notif_ativada',

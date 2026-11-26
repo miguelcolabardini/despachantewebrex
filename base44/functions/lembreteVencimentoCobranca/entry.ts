@@ -173,7 +173,7 @@ Deno.serve(async (req) => {
         try {
           await sdk.integrations.Core.SendEmail({
             to: ownerEmail,
-            subject: `⚠️ ${falhas.length} falha(s) de entrega em lembretes de vencimento`,
+            subject: `${falhas.length} falha(s) de entrega em lembretes de vencimento`,
             html: templateEmailWebrex(textoParaHtml(resumo)),
             from_name: 'DespachanteWebrex',
           });

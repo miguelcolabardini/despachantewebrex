@@ -14,12 +14,12 @@ export default function CtaSection() {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-px h-full bg-gradient-to-b from-transparent via-red-600/20 to-transparent" />
 
       <div className="relative max-w-4xl mx-auto px-6 text-center">
-        <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Fase Beta</span>
+        <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Acesso Antecipado</span>
         <h2 className="text-3xl sm:text-4xl md:text-6xl font-black text-white mt-4 mb-6 leading-tight uppercase">
           Pronto para modernizar seu despachante?
         </h2>
         <p className="text-base sm:text-lg text-slate-400 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Estamos com vagas limitadas na fase Beta. Acesse a plataforma ou entre na lista de espera.
+          As vagas do acesso antecipado são limitadas. Acesse a plataforma ou entre na lista de espera.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button
@@ -37,7 +37,7 @@ export default function CtaSection() {
             Participar da Lista de Espera
           </Button>
         </div>
-        <p className="text-xs text-slate-600 mt-8 tracking-widest uppercase">Acesso por convite — fase Beta</p>
+        <p className="text-xs text-slate-600 mt-8 tracking-widest uppercase">Acesso antecipado mediante aprovação</p>
       </div>
     </section>
   );

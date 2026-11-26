@@ -128,7 +128,7 @@ export const AuthProvider = ({ children }) => {
             await base44.auth.logout();
             setAuthError({
               type: 'beta_not_authorized',
-              message: 'Sua conta ainda não foi autorizada para participar da fase Beta.'
+              message: 'Sua conta ainda não foi autorizada para o acesso antecipado.'
             });
             setIsLoadingAuth(false);
             setIsAuthenticated(false);

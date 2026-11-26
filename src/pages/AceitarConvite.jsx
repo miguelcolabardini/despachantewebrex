@@ -181,7 +181,7 @@ export default function AceitarConvite() {
         icon={CheckCircle}
         title="Aceitar convite"
         subtitle={`Bem-vindo ao Despacha Flow Pro${conviteInfo.nome_empresa ? ` — ${conviteInfo.nome_empresa}` : ''}`}
-        footer={<p className="text-xs text-muted-foreground text-center">Fase Beta — acesso por convite</p>}
+        footer={<p className="text-xs text-muted-foreground text-center">Acesso antecipado mediante aprovação</p>}
       >
         {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
         <div className="mb-4 p-3 rounded-lg bg-muted/50 text-sm text-muted-foreground">
@@ -220,7 +220,7 @@ export default function AceitarConvite() {
         icon={Lock}
         title="Fazer login"
         subtitle="Você já tem uma conta com este e-mail — faça login para aceitar o convite."
-        footer={<p className="text-xs text-muted-foreground text-center">Fase Beta — acesso por convite</p>}
+        footer={<p className="text-xs text-muted-foreground text-center">Acesso antecipado mediante aprovação</p>}
       >
         {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
         <form onSubmit={handleLogin} className="space-y-4">
@@ -258,7 +258,7 @@ export default function AceitarConvite() {
       icon={CheckCircle}
       title="Criar sua conta"
       subtitle={`Bem-vindo ao Despacha Flow Pro${conviteInfo.nome_empresa ? ` — ${conviteInfo.nome_empresa}` : ''}`}
-      footer={<p className="text-xs text-muted-foreground text-center">Fase Beta — acesso por convite</p>}
+      footer={<p className="text-xs text-muted-foreground text-center">Acesso antecipado mediante aprovação</p>}
     >
       {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
       <form onSubmit={handleSubmit} className="space-y-4">

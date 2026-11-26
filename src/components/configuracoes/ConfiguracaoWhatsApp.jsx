@@ -145,7 +145,6 @@ export default function ConfiguracaoWhatsApp() {
                       <Switch checked={isActive} onCheckedChange={(v) => toggleGatilho(g.value, v)} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-base">{g.icon}</span>
                           <p className="text-sm font-medium">{g.label}</p>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">{g.desc}</p>
@@ -171,7 +170,7 @@ export default function ConfiguracaoWhatsApp() {
                 })}
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                💡 Crie e edite os templates na seção "Modelos de Mensagem" abaixo. Cada gatilho usa o template marcado como ativo.
+                Crie e edite os templates na seção "Modelos de Mensagem" abaixo. Cada gatilho usa o template marcado como ativo.
               </p>
             </div>
           </>

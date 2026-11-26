@@ -39,7 +39,7 @@ export default function Register() {
     <AuthLayout
       icon={UserPlus}
       title="Criar sua conta"
-      subtitle="Use seu código de acesso Beta para se cadastrar"
+      subtitle="Use seu código de acesso antecipado para se cadastrar"
       footer={
         <p className="text-xs text-muted-foreground text-center">
           Já possui uma conta?{' '}

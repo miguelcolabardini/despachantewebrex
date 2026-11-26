@@ -22,8 +22,8 @@ export default function HeroSection() {
       {/* Left - Car image (half coverage) */}
       <div className="absolute left-0 top-0 bottom-0 w-[42%] overflow-hidden hidden md:block">
         <img
-          src="https://images.unsplash.com/photo-1555215695-3004980ad54e?w=900&q=90&auto=format&fit=crop"
-          alt="Carro premium"
+          src="https://base44.app/api/apps/6a2037effb4227d62f342e6a/files/mp/public/6a2037effb4227d62f342e6a/f83e4c98b1fe5327c36758b0347c9d41_landing-hero.jpg"
+          alt="Frente de um carro esportivo prata estacionado em uma rua com palmeiras"
           className="w-full h-full object-cover object-center"
           style={{ filter: 'brightness(0.65) saturate(1.1)' }}
         />
@@ -39,7 +39,7 @@ export default function HeroSection() {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-red-600/15 border border-red-500/25 rounded-full px-4 py-1.5 mb-8">
             <span className="w-1.5 h-1.5 bg-red-400 rounded-full animate-pulse" />
-            <span className="text-red-300 text-xs font-semibold tracking-wider uppercase">Sistema nº 1 para despachantes</span>
+            <span className="text-red-300 text-xs font-semibold tracking-wider uppercase">Feito para despachantes</span>
           </div>
 
           {/* Headline */}
@@ -83,7 +83,7 @@ export default function HeroSection() {
             </Button>
           </div>
 
-          <p className="text-xs text-slate-500 mt-6 tracking-wide">Acesso por convite — fase Beta</p>
+          <p className="text-xs text-slate-500 mt-6 tracking-wide">Acesso antecipado mediante aprovação</p>
         </div>
       </div>
 

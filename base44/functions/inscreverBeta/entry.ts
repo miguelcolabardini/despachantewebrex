@@ -96,10 +96,10 @@ export default async function(req) {
       try {
         await sdk.integrations.Core.SendEmail({
           to: ownerEmail,
-          subject: `Nova inscrição Beta — ${empresa}`,
+          subject: `Nova inscrição de acesso antecipado — ${empresa}`,
           html: emailNotificacaoAdmin({
-            titulo: 'Nova inscrição Beta recebida',
-            intro: 'Uma nova inscrição no programa Beta chegou pela landing page. Analise e aprove na Plataforma.',
+            titulo: 'Nova inscrição de acesso antecipado recebida',
+            intro: 'Uma nova inscrição de acesso antecipado chegou pela landing page. Analise e aprove na Plataforma.',
             campos: [
               ['Nome', nome],
               ['Empresa', empresa],

@@ -96,31 +96,31 @@ export { STATUS_LABELS };
 export const whatsappMessages = {
   cobrarDocumentos: ({ nomeCliente, tipoServico, placa }) => {
     const placaInfo = placa ? `\nPlaca: *${placa}*` : '';
-    return `Olá *${nomeCliente}*! 📄\n\nPassamos para informar que faltam documentos necessários para o andamento do seu serviço:\n*${tipoServico}*${placaInfo}\n\nPor favor, entre em contato conosco para mais informações.\n\n*DespachanteWebrex* 🚗`;
+    return `Olá *${nomeCliente}*!\n\nPassamos para informar que faltam documentos necessários para o andamento do seu serviço:\n*${tipoServico}*${placaInfo}\n\nPor favor, entre em contato conosco para mais informações.\n\n*DespachanteWebrex*`;
   },
 
   informarAndamento: ({ nomeCliente, tipoServico, placa }) => {
     const placaInfo = placa ? `\nPlaca: *${placa}*` : '';
-    return `Olá *${nomeCliente}*! 🔄\n\nSeu serviço *${tipoServico}*${placaInfo} está em andamento!\n\nAssim que houver novidades, entraremos em contato.\n\n*DespachanteWebrex* 🚗`;
+    return `Olá *${nomeCliente}*!\n\nSeu serviço *${tipoServico}*${placaInfo} está em andamento!\n\nAssim que houver novidades, entraremos em contato.\n\n*DespachanteWebrex*`;
   },
 
   servicoConcluido: ({ nomeCliente, tipoServico, placa }) => {
     const placaInfo = placa ? `\nPlaca: *${placa}*` : '';
-    return `Excelente notícia *${nomeCliente}*! ✅\n\nSeu serviço *${tipoServico}*${placaInfo} foi concluído com sucesso!\n\nPasse em nosso escritório para retirar seus documentos.\n\n*DespachanteWebrex* 🚗`;
+    return `Excelente notícia *${nomeCliente}*!\n\nSeu serviço *${tipoServico}*${placaInfo} foi concluído com sucesso!\n\nPasse em nosso escritório para retirar seus documentos.\n\n*DespachanteWebrex*`;
   },
 
   avisoDebito: ({ nomeCliente, tipoServico, valor }) => {
     const valorFmt = valor
       ? `R$ ${Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
       : 'a combinar';
-    return `⚠️ Atenção *${nomeCliente}*!\n\nVocê possui um débito pendente:\nServiço: *${tipoServico}*\nValor: *${valorFmt}*\n\nPor favor, entre em contato conosco para regularizar sua situação.\n\n*DespachanteWebrex* 🚗`;
+    return `Atenção *${nomeCliente}*!\n\nVocê possui um débito pendente:\nServiço: *${tipoServico}*\nValor: *${valorFmt}*\n\nPor favor, entre em contato conosco para regularizar sua situação.\n\n*DespachanteWebrex*`;
   },
 
   solicitarRetorno: ({ nomeCliente }) => {
-    return `Olá *${nomeCliente}*! 📞\n\nTentamos entrar em contato mas não conseguimos falar com você.\n\nPor favor, retorne nossa ligação assim que possível.\n\n*DespachanteWebrex* 🚗`;
+    return `Olá *${nomeCliente}*!\n\nTentamos entrar em contato mas não conseguimos falar com você.\n\nPor favor, retorne nossa ligação assim que possível.\n\n*DespachanteWebrex*`;
   },
 
   solicitarAssinatura: ({ nomeCliente, tipoDocumento, link }) => {
-    return `Olá *${nomeCliente}*! ✍️\n\nSegue o link para assinatura digital do *${tipoDocumento}*:\n\n${link}\n\n⏰ O link expira em 7 dias. Você pode assinar direto no celular.\n\n*DespachanteWebrex* 🚗`;
+    return `Olá *${nomeCliente}*!\n\nSegue o link para assinatura digital do *${tipoDocumento}*:\n\n${link}\n\nO link expira em 7 dias. Você pode assinar direto no celular.\n\n*DespachanteWebrex*`;
   },
 };

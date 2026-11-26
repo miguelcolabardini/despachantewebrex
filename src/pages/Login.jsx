@@ -59,14 +59,14 @@ export default function Login() {
             Não tem uma conta?{' '}
             <Link to="/register" className="text-primary font-medium hover:underline">Cadastre-se</Link>
           </p>
-          <p className="text-xs text-muted-foreground">Acesso restrito — fase Beta com convite</p>
+          <p className="text-xs text-muted-foreground">Acesso antecipado mediante aprovação</p>
         </div>
       }
     >
       {betaError && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm flex items-start gap-2">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-          <span>Sua conta ainda não foi autorizada para participar da fase Beta.</span>
+          <span>Sua conta ainda não foi autorizada para o acesso antecipado.</span>
         </div>
       )}
 

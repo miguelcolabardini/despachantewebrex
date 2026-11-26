@@ -5,7 +5,7 @@ const H2 = 'text-lg font-bold text-white pt-6';
 export default function TermosDeUso() {
   return (
     <InfoPageLayout title="Termos de" highlight="Uso">
-      <p className="text-slate-500 text-sm">Documento em vigor durante a fase Beta da plataforma.</p>
+      <p className="text-slate-500 text-sm">Documento em vigor durante a fase de acesso antecipado da plataforma.</p>
 
       <h2 className={H2}>1. Sobre o serviço</h2>
       <p>
@@ -14,10 +14,10 @@ export default function TermosDeUso() {
         você concorda com estes termos.
       </p>
 
-      <h2 className={H2}>2. Programa Beta e período de teste</h2>
+      <h2 className={H2}>2. Acesso antecipado e período de teste</h2>
       <p>
-        O acesso hoje acontece exclusivamente pelo programa Beta, mediante convite. Cada empresa convidada recebe
-        um período de teste (trial) de 7 dias com os recursos do plano Premium. Durante a fase Beta, o serviço é
+        O acesso hoje acontece exclusivamente pelo acesso antecipado, mediante aprovação e convite. Cada empresa convidada recebe
+        um período de teste (trial) de 7 dias com os recursos do plano Premium. Durante o acesso antecipado, o serviço é
         oferecido sem garantias de disponibilidade contínua: podem ocorrer instabilidades, ajustes e alterações
         de funcionalidades sem aviso prévio. Ao final do trial, o acesso é encerrado caso não haja conversão para
         um plano.
@@ -33,9 +33,9 @@ export default function TermosDeUso() {
 
       <h2 className={H2}>4. Planos e preços</h2>
       <p>
-        Durante a fase Beta o acesso é gratuito (trial). Após o lançamento oficial, os planos e preços poderão
+        Durante o acesso antecipado o uso é gratuito (trial). Após o lançamento oficial, os planos e preços poderão
         ser criados, alterados ou descontinuados, e serão comunicados com antecedência. Os valores praticados
-        durante o Beta não constituem compromisso de preço para o lançamento.
+        durante o acesso antecipado não constituem compromisso de preço para o lançamento.
       </p>
 
       <h2 className={H2}>5. Limitação de responsabilidade</h2>

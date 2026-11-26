@@ -5,14 +5,6 @@ import { Bell, FileText, DollarSign, ClipboardCheck, AlertTriangle } from 'lucid
 
 const seenIds = new Set();
 
-const ICONS = {
-  bell: '🔔',
-  doc: '📄',
-  money: '💰',
-  check: '✅',
-  alert: '⚠️',
-};
-
 export default function PushNotifications() {
   const initialized = useRef(false);
   const permissionRef = useRef('default');

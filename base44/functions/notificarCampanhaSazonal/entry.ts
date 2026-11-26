@@ -75,14 +75,14 @@ export default async function(req: Request): Promise<Response> {
 
       let body = `Olá,\n\n`;
       body += `A campanha "${campanha.nome}" está ativa e você tem ${elegiveis.length} cliente(s) elegível(eis) para disparo.\n\n`;
-      body += `📅 Período: ${campanha.data_inicio} a ${campanha.data_fim}\n`;
-      body += `🎯 Critério: ${campanha.criterio_filtro === 'veiculo_com_ipva_no_mes' ? 'Veículos com IPVA no mês' : 'Todos os clientes'}\n\n`;
+      body += `Período: ${campanha.data_inicio} a ${campanha.data_fim}\n`;
+      body += `Critério: ${campanha.criterio_filtro === 'veiculo_com_ipva_no_mes' ? 'Veículos com IPVA no mês' : 'Todos os clientes'}\n\n`;
       body += `Acesse a Transmissão no WhatsApp para disparar as mensagens manualmente:\n`;
       body += `https://despachantewebrex.app/app/transmissao-whatsapp\n\n`;
       body += `Modelo sugerido:\n"${campanha.mensagem_template.slice(0, 200)}${campanha.mensagem_template.length > 200 ? '...' : ''}"\n\n`;
-      body += `— DespachanteWebrex 🚗`;
+      body += `— DespachanteWebrex`;
 
-      const subject = `📣 Campanha "${campanha.nome}": ${elegiveis.length} cliente(s) elegível(eis)`;
+      const subject = `Campanha "${campanha.nome}": ${elegiveis.length} cliente(s) elegível(eis)`;
 
       try {
         await sdk.integrations.Core.SendEmail({

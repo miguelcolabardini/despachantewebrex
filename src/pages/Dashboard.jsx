@@ -105,7 +105,7 @@ export default function Dashboard() {
             <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
               {format(hoje, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })}
             </p>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{saudacao}, {nomeUsuario} 👋</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{saudacao}, {nomeUsuario}</h1>
             <p className="text-sm text-muted-foreground mt-1">Bem-vindo ao DespachaFlow Pro!</p>
           </div>
         </div>
@@ -144,7 +144,7 @@ export default function Dashboard() {
           <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
             {format(hoje, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })}
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{saudacao}, {nomeUsuario} 👋</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{saudacao}, {nomeUsuario}</h1>
           <p className="text-sm text-muted-foreground mt-1">Resumo operacional do escritório</p>
         </div>
         <div className="flex gap-2">

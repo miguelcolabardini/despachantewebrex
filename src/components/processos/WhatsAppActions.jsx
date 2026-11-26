@@ -21,24 +21,24 @@ export default function WhatsAppActions({ cliente, tipoServico, placa, valor }) 
 
   const acoes = [
     {
-      label: '📄 Cobrar documentos',
+      label: 'Cobrar documentos',
       fn: () => openWhatsApp(cliente.telefone, whatsappMessages.cobrarDocumentos(ctx)),
     },
     {
-      label: '🔄 Informar andamento',
+      label: 'Informar andamento',
       fn: () => openWhatsApp(cliente.telefone, whatsappMessages.informarAndamento(ctx)),
     },
     {
-      label: '✅ Serviço concluído',
+      label: 'Serviço concluído',
       fn: () => openWhatsApp(cliente.telefone, whatsappMessages.servicoConcluido(ctx)),
     },
     null, // separador
     {
-      label: '⚠️ Aviso de débito',
+      label: 'Aviso de débito',
       fn: () => openWhatsApp(cliente.telefone, whatsappMessages.avisoDebito(ctx)),
     },
     {
-      label: '📞 Solicitar retorno',
+      label: 'Solicitar retorno',
       fn: () => openWhatsApp(cliente.telefone, whatsappMessages.solicitarRetorno(ctx)),
     },
   ];
