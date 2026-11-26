@@ -100,11 +100,7 @@ export default function Equipe() {
 
       // Enviar e-mail com instruções claras
       try {
-        await base44.integrations.Core.SendEmail({
-          to: email,
-          subject: 'Convite para entrar na equipe',
-          body: `Olá!\n\nVocê foi convidado para fazer parte da equipe no Despacha Flow Pro.\n\nPara entrar:\n1. Acesse: ${window.location.origin}/login\n2. Faça login com Google OU crie uma conta usando exatamente este e-mail (${email})\n3. Pronto! Você será vinculado automaticamente à empresa.\n\nImportante: use exatamente este e-mail (${email}) para fazer login, pois o vínculo é automático.\n\nSe já tem uma conta com este e-mail, basta fazer login normalmente.`,
-        });
+        await base44.functions.invoke('enviarConviteEquipe', { email });
       } catch (_e) {
         // E-mail de instruções é complementar — o convite da plataforma já foi enviado
       }

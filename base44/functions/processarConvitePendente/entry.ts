@@ -1,14 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { erroInterno } from '../../shared/seguranca.ts';
+import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa } from '../../shared/seguranca.ts';
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Skip if user is already linked to a company (not self-linked)
-    if (user.empresa_id && user.empresa_id !== user.id) {
+    // Nunca revincula contas que já pertencem a uma empresa (inclusive donos da própria empresa).
+    // O vínculo automático vale só para contas novas, ainda sem empresa.
+    if (user.empresa_id) {
       return Response.json({ processado: false, motivo: 'ja_vinculado' });
     }
 
@@ -23,6 +24,14 @@ Deno.serve(async (req) => {
     }
 
     const convite = convites[0];
+
+    // O convite só vale se quem o criou é administrador da empresa indicada
+    const criador = convite.created_by_id
+      ? (await base44.asServiceRole.entities.User.filter({ id: convite.created_by_id }))[0]
+      : null;
+    if (!criador || empresaDoUsuario(criador) !== convite.empresa_id || !ehAdministradorDaEmpresa(criador)) {
+      return Response.json({ processado: false, motivo: 'convite_invalido' });
+    }
 
     // Update user with empresa_id and perfil_interno from the convite
     await base44.asServiceRole.entities.User.update(user.id, {

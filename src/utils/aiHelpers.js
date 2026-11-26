@@ -42,6 +42,12 @@ async function salvarCache(tipo, referenciaId, conteudo, hashContexto = null, ho
   } catch { /* silencioso */ }
 }
 
+// A chamada à IA roda no servidor; as instruções de cada tipo ficam lá.
+async function gerarNoServidor(tipo, contexto) {
+  const res = await base44.functions.invoke('gerarConteudoIA', { tipo, contexto });
+  return res.data.resultado;
+}
+
 async function registrarUso(tipo, processoId = null, usouCache = false, creditos = 1) {
   try {
     const user = await base44.auth.me();
@@ -86,19 +92,7 @@ export async function gerarMensagemProcesso({ processo, cliente, veiculo, tipoSe
     data_atual: new Date().toLocaleDateString('pt-BR'),
   };
 
-  const prompt = `Você é um assistente de um despachante veicular. Gere uma mensagem de WhatsApp profissional e cordial para um cliente.
-
-DADOS:
-${JSON.stringify(contexto, null, 2)}
-
-INSTRUÇÕES:
-- Português do Brasil, 2 a 5 linhas.
-- Personalize com o nome do cliente.
-- Inclua número do processo, serviço e status.
-- Finalize com "Despacha Flow Pro 🚗".
-- NÃO invente dados. NÃO mencione valores financeiros.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({ prompt });
+  const res = await gerarNoServidor('mensagem_processo', contexto);
   const mensagem = res.trim();
   await salvarCache('mensagem', referenciaId, mensagem, null, 24);
   await registrarUso('mensagem', referenciaId, false, creditos);
@@ -124,19 +118,7 @@ export async function gerarMensagemCobranca({ cliente, cobranca }) {
     data_atual: new Date().toLocaleDateString('pt-BR'),
   };
 
-  const prompt = `Você é um assistente de um despachante veicular. Gere uma mensagem de WhatsApp profissional e respeitosa para cobrar um cliente.
-
-DADOS:
-${JSON.stringify(contexto, null, 2)}
-
-INSTRUÇÕES:
-- Português do Brasil, 2 a 4 linhas.
-- Educado, não agressivo. Mencione valor e vencimento.
-- Ofereça canais para regularização.
-- Finalize com "Despacha Flow Pro 🚗".
-- NÃO invente dados.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({ prompt });
+  const res = await gerarNoServidor('mensagem_cobranca', contexto);
   const mensagem = res.trim();
   await salvarCache('mensagem', `cobranca_${referenciaId}`, mensagem, null, 24);
   await registrarUso('mensagem', `cobranca_${referenciaId}`, false, creditos);
@@ -163,18 +145,7 @@ export async function gerarFollowup({ processo, cliente, cobrancas }) {
     data_atual: new Date().toLocaleDateString('pt-BR'),
   };
 
-  const prompt = `Você é um assistente de um despachante veicular. Gere uma mensagem de follow-up profissional para um cliente.
-
-DADOS:
-${JSON.stringify(contexto, null, 2)}
-
-INSTRUÇÕES:
-- Português do Brasil, 2 a 4 linhas.
-- Cordial, lembre o cliente do andamento e próximos passos.
-- Finalize com "Despacha Flow Pro 🚗".
-- NÃO invente dados.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({ prompt });
+  const res = await gerarNoServidor('followup', contexto);
   const mensagem = res.trim();
   await salvarCache('followup', referenciaId, mensagem, null, 24);
   await registrarUso('followup', referenciaId, false, creditos);
@@ -207,18 +178,7 @@ export async function gerarResumoProcesso({ processo, cliente, veiculo, tipoServ
   await validarAntesExecutar('resumo');
   const creditos = CREDITOS_POR_TIPO.resumo;
 
-  const prompt = `Você é um assistente de um despachante veicular. Gere um resumo executivo conciso de um processo.
-
-DADOS:
-${JSON.stringify(contexto, null, 2)}
-
-INSTRUÇÕES:
-- Português do Brasil, 4 a 8 linhas.
-- Inclua: início, principais marcos, situação atual.
-- Mencione cobranças pendentes/pagas se houver.
-- Use datas dd/mm/aaaa. NÃO invente dados.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({ prompt });
+  const res = await gerarNoServidor('resumo', contexto);
   const resumo = res.trim();
   await salvarCache('resumo', referenciaId, resumo, hash, 720); // 30 dias — só expira se o processo mudar
   await registrarUso('resumo', referenciaId, false, creditos);
@@ -244,36 +204,7 @@ export async function gerarPriorizacao({ processos, clientes, cobrancas }) {
     tem_cobranca_pendente: cobrancas.some(c => c.processo_id === p.id && c.status !== 'pago'),
   }));
 
-  const prompt = `Você é um assistente de um despachante veicular. Analise os processos e gere uma lista de prioridades ordenadas por urgência.
-
-DADOS:
-${JSON.stringify(contexto, null, 2)}
-
-INSTRUÇÕES:
-- Retorne um JSON array com no máximo 6 itens.
-- Cada item: { "prioridade": string, "motivo": string, "urgencia": "alta"|"media"|"baixa" }
-- Priorize: prazos vencidos, cobranças pendentes, processos parados.
-- NÃO invente dados.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({
-    prompt,
-    response_json_schema: {
-      type: "object",
-      properties: {
-        prioridades: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              prioridade: { type: "string" },
-              motivo: { type: "string" },
-              urgencia: { type: "string" },
-            },
-          },
-        },
-      },
-    },
-  });
+  const res = await gerarNoServidor('priorizacao', contexto);
 
   const resultado = res.prioridades || res;
   await salvarCache('priorizacao', referenciaId, JSON.stringify(resultado), null, 24);
@@ -303,32 +234,7 @@ export async function gerarInsightsFinanceiros({ cobrancas, clientes }) {
     total_clientes: clientes.length,
   };
 
-  const prompt = `Você é um analista financeiro de um despachante veicular. Gere insights financeiros acionáveis.
-
-DADOS:
-${JSON.stringify(contexto, null, 2)}
-
-INSTRUÇÕES:
-- Retorne um JSON com array de insights (3 a 6 itens).
-- Cada insight: { "insight": string }
-- Foque em: inadimplência, fluxo de caixa, ticket médio, previsão.
-- NÃO invente dados.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({
-    prompt,
-    response_json_schema: {
-      type: "object",
-      properties: {
-        insights: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: { insight: { type: "string" } },
-          },
-        },
-      },
-    },
-  });
+  const res = await gerarNoServidor('insight_financeiro', contexto);
 
   const resultado = res.insights || res;
   await salvarCache('insight_financeiro', referenciaId, JSON.stringify(resultado), null, 24);
@@ -355,32 +261,7 @@ export async function gerarInsightsExecutivos({ processos, cobrancas, documentos
     cobrancas_vencidas: cobrancas.filter(c => c.status === 'vencido').length,
   };
 
-  const prompt = `Você é um assistente executivo de um despachante veicular. Gere insights operacionais acionáveis.
-
-DADOS:
-${JSON.stringify(contexto, null, 2)}
-
-INSTRUÇÕES:
-- Retorne um JSON com array de insights (3 a 6 itens).
-- Cada insight: { "insight": string }
-- Foque em: gargalos operacionais, riscos, oportunidades.
-- NÃO invente dados.`;
-
-  const res = await base44.integrations.Core.InvokeLLM({
-    prompt,
-    response_json_schema: {
-      type: "object",
-      properties: {
-        insights: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: { insight: { type: "string" } },
-          },
-        },
-      },
-    },
-  });
+  const res = await gerarNoServidor('insight_executivo', contexto);
 
   const resultado = res.insights || res;
   await salvarCache('insight_executivo', referenciaId, JSON.stringify(resultado), null, 24);

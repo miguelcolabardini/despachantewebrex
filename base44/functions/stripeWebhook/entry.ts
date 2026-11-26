@@ -13,6 +13,9 @@ async function assinaturaValida(payload, sigHeader, secret) {
   const timestamp = parts.t;
   const assinaturas = (parts.v1 || '').split(',').filter(Boolean);
   if (!timestamp || assinaturas.length === 0) return false;
+  // Tolerância de 5 minutos: eventos assinados há mais tempo são recusados (anti-replay)
+  const idadeSeg = Math.abs(Date.now() / 1000 - Number(timestamp));
+  if (!Number.isFinite(idadeSeg) || idadeSeg > 300) return false;
 
   const signedPayload = `${timestamp}.${payload}`;
   const key = await crypto.subtle.importKey(

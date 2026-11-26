@@ -3,6 +3,15 @@ import { erroInterno, ipDaRequisicao } from '../../shared/seguranca.ts';
 import { verificarBloqueio, registrarTentativa } from '../../shared/limiteTentativas.ts';
 
 const QUINZE_MIN_MS = 15 * 60 * 1000;
+
+// Código de convite com gerador criptográfico: DF- + 12 caracteres (~60 bits).
+function gerarTokenConvite() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const aleatorios = crypto.getRandomValues(new Uint8Array(12));
+  let codigo = '';
+  for (let i = 0; i < 12; i++) codigo += chars[aleatorios[i] % chars.length];
+  return 'DF-' + codigo;
+}
 import { emailConviteBeta, emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 
 Deno.serve(async (req) => {
@@ -58,8 +67,15 @@ Deno.serve(async (req) => {
       const { token } = body;
       if (!token) return Response.json({ error: 'Token obrigatório' }, { status: 400 });
 
+      // Mesmo limite de tentativas da validação pública (por IP)
+      const ctxIp = await verificarBloqueio(base44.asServiceRole, 'convite_ip', ipDaRequisicao(req));
+      if (ctxIp.bloqueado) {
+        return Response.json({ error: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' }, { status: 429 });
+      }
+
       const convites = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
       if (!convites || convites.length === 0) {
+        await registrarTentativa(base44.asServiceRole, ctxIp, 10, QUINZE_MIN_MS, QUINZE_MIN_MS);
         return Response.json({ error: 'Convite não encontrado' }, { status: 404 });
       }
 
@@ -82,7 +98,7 @@ Deno.serve(async (req) => {
       }
       if (String(user.email || '').toLowerCase().trim() !== String(convite.email).toLowerCase().trim()) {
         return Response.json({
-          error: `Este convite foi enviado para outro e-mail. Faça login com o e-mail ${convite.email} para aceitá-lo.`
+          error: 'Este convite foi enviado para outro e-mail. Entre com o e-mail que recebeu o convite para aceitá-lo.'
         }, { status: 403 });
       }
 
@@ -258,14 +274,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Gerar código de acesso único com gerador criptográfico (ex: DF-A3X7K2M9QW4P, ~60 bits)
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const aleatorios = crypto.getRandomValues(new Uint8Array(12));
-      let codigoCurto = '';
-      for (let i = 0; i < 12; i++) {
-        codigoCurto += chars[aleatorios[i] % chars.length];
-      }
-      const token = 'DF-' + codigoCurto;
+      const token = gerarTokenConvite();
 
       // Garantir unicidade
       const existente = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
@@ -343,12 +352,7 @@ Deno.serve(async (req) => {
       }
 
       // Gerar token de convite (mesmo padrão da action "criar")
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let codigoCurto = '';
-      for (let i = 0; i < 6; i++) {
-        codigoCurto += chars[Math.floor(Math.random() * chars.length)];
-      }
-      const token = 'DF-' + codigoCurto;
+      const token = gerarTokenConvite();
 
       const existente = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
       if (existente && existente.length > 0) {

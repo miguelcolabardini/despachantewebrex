@@ -9,14 +9,16 @@
         "inscricao_ip",
         "inscricao_email",
         "contato_ip",
-        "convite_ip"
+        "convite_ip",
+        "convite_equipe"
       ],
       "enumColors": [
         "blue",
         "purple",
         "pink",
         "gray",
-        "yellow"
+        "yellow",
+        "green"
       ],
       "description": "Tipo de controle"
     },
