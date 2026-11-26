@@ -1,11 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { erroInterno } from '../../shared/seguranca.ts';
+import { erroInterno, ehAdministradorDaEmpresa } from '../../shared/seguranca.ts';
 
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // O feedback concede desconto no plano: só o administrador da empresa pode enviar.
+    if (!ehAdministradorDaEmpresa(user)) {
+      return Response.json({ error: 'Apenas o administrador da empresa pode enviar o feedback.' }, { status: 403 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const { mensagem, nota } = body;

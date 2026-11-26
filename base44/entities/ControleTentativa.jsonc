@@ -8,13 +8,15 @@
         "portal",
         "inscricao_ip",
         "inscricao_email",
-        "contato_ip"
+        "contato_ip",
+        "convite_ip"
       ],
       "enumColors": [
         "blue",
         "purple",
         "pink",
-        "gray"
+        "gray",
+        "yellow"
       ],
       "description": "Tipo de controle"
     },

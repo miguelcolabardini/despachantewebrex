@@ -108,7 +108,7 @@ export default async function(req) {
               [`Documento (${tipo_documento.toUpperCase()})`, docLimpo],
             ],
             linkTexto: 'Acessar a Plataforma',
-            linkUrl: `${req.headers.get('x-base44-app-url') || 'https://despacha-flow-pro.base44.app'}/platform/inscricoes`,
+            linkUrl: 'https://despachantewebrex.com/platform/inscricoes',
           }),
         });
       } catch (e) {

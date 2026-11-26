@@ -1,5 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { erroInterno } from '../../shared/seguranca.ts';
+import { erroInterno, ipDaRequisicao } from '../../shared/seguranca.ts';
+import { verificarBloqueio, registrarTentativa } from '../../shared/limiteTentativas.ts';
+
+const QUINZE_MIN_MS = 15 * 60 * 1000;
 import { emailConviteBeta, emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 
 Deno.serve(async (req) => {
@@ -13,8 +16,15 @@ Deno.serve(async (req) => {
       const { token } = body;
       if (!token) return Response.json({ error: 'Token obrigatório' }, { status: 400 });
 
+      // Limite de tentativas por IP: 10 códigos inválidos em 15 min bloqueiam por 15 min
+      const ctxIp = await verificarBloqueio(base44.asServiceRole, 'convite_ip', ipDaRequisicao(req));
+      if (ctxIp.bloqueado) {
+        return Response.json({ error: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' }, { status: 429 });
+      }
+
       const convites = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
       if (!convites || convites.length === 0) {
+        await registrarTentativa(base44.asServiceRole, ctxIp, 10, QUINZE_MIN_MS, QUINZE_MIN_MS);
         return Response.json({ valido: false, motivo: 'token_invalido' });
       }
 
@@ -66,9 +76,11 @@ Deno.serve(async (req) => {
         return Response.json({ error: 'Convite expirado' }, { status: 400 });
       }
 
-      // O convite só pode ser aceito pelo e-mail para o qual foi enviado
-      if (convite.email &&
-          String(user.email || '').toLowerCase().trim() !== String(convite.email).toLowerCase().trim()) {
+      // O convite só pode ser aceito pelo e-mail para o qual foi enviado (convite sem e-mail é recusado)
+      if (!convite.email) {
+        return Response.json({ error: 'Convite sem e-mail vinculado. Solicite um novo convite.' }, { status: 403 });
+      }
+      if (String(user.email || '').toLowerCase().trim() !== String(convite.email).toLowerCase().trim()) {
         return Response.json({
           error: `Este convite foi enviado para outro e-mail. Faça login com o e-mail ${convite.email} para aceitá-lo.`
         }, { status: 403 });
@@ -230,6 +242,9 @@ Deno.serve(async (req) => {
 
     if (action === 'criar') {
       const { email, nome_empresa, plano, perfil, validade_dias } = body;
+      if (!email || !String(email).trim()) {
+        return Response.json({ error: 'Informe o e-mail do convidado.' }, { status: 400 });
+      }
 
       // Cancelar convites pendentes existentes para o mesmo email (apenas se email foi informado)
       if (email) {
@@ -243,11 +258,12 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Gerar código de acesso curto e único (ex: DF-A3X7K2)
+      // Gerar código de acesso único com gerador criptográfico (ex: DF-A3X7K2M9QW4P, ~60 bits)
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const aleatorios = crypto.getRandomValues(new Uint8Array(12));
       let codigoCurto = '';
-      for (let i = 0; i < 6; i++) {
-        codigoCurto += chars[Math.floor(Math.random() * chars.length)];
+      for (let i = 0; i < 12; i++) {
+        codigoCurto += chars[aleatorios[i] % chars.length];
       }
       const token = 'DF-' + codigoCurto;
 

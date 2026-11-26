@@ -52,9 +52,14 @@ export async function resolverDonos(sdk, empresaIds) {
   return mapa;
 }
 
+// IP do cliente definido pela borda (CF-Connecting-IP). O primeiro valor do
+// X-Forwarded-For é enviado pelo próprio cliente e nunca é usado; como reserva,
+// usa-se o último valor, que é o adicionado pela borda.
 export function ipDaRequisicao(req) {
-  const xff = req.headers.get('x-forwarded-for') || '';
-  return (xff.split(',')[0] || '').trim() || req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || 'desconhecido';
+  const cf = (req.headers.get('cf-connecting-ip') || '').trim();
+  if (cf) return cf;
+  const partes = (req.headers.get('x-forwarded-for') || '').split(',').map((p) => p.trim()).filter(Boolean);
+  return partes[partes.length - 1] || 'desconhecido';
 }
 
 export async function sha256(texto) {
