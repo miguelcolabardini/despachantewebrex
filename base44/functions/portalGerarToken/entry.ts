@@ -19,7 +19,8 @@ export default async function(req) {
     if (!cliente_id) return Response.json({ error: 'Cliente não informado.' }, { status: 400 });
 
     const sdk = base44.asServiceRole;
-    const clientes = await sdk.entities.Cliente.filter({ id: cliente_id });
+    const clientes = await sdk.entities.Cliente.filter({ id: String(cliente_id) })
+      .catch((e) => (e.status === 400 ? [] : Promise.reject(e)));
     const cliente = clientes && clientes[0];
 
     // Somente a própria empresa (ou o dono da plataforma). Cliente de outra empresa = "não encontrado".

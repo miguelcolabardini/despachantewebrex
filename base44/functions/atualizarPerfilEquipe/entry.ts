@@ -23,7 +23,8 @@ export default async function(req) {
     }
 
     const sdk = base44.asServiceRole;
-    const alvos = await sdk.entities.User.filter({ id: usuario_id });
+    const alvos = await sdk.entities.User.filter({ id: String(usuario_id) })
+      .catch((e) => (e.status === 400 ? [] : Promise.reject(e)));
     const alvo = alvos && alvos[0];
     if (!alvo || (user.role !== 'super_admin' && alvo.empresa_id !== user.id)) {
       return Response.json({ error: 'Funcionário não encontrado na sua empresa.' }, { status: 404 });

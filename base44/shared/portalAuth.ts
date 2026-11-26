@@ -58,7 +58,8 @@ export async function resolverClientePortal(sdk, portalToken, cpf) {
 // Processo pertencente ao cliente autenticado (ou null).
 export async function processoDoCliente(sdk, cliente, processoId) {
   if (!processoId) return null;
-  const procs = await sdk.entities.Processo.filter({ id: processoId, cliente_id: cliente.id });
+  const procs = await sdk.entities.Processo.filter({ id: String(processoId), cliente_id: cliente.id })
+    .catch((e) => (e.status === 400 ? [] : Promise.reject(e)));
   return (procs && procs[0]) || null;
 }
 
