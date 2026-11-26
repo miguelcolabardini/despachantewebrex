@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { erroInterno } from '../../shared/seguranca.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -29,7 +30,7 @@ Deno.serve(async (req) => {
       sdk.entities.Documento.filter(tenantFilter, '-created_date', 500).catch(() => []),
       sdk.entities.HistoricoNotificacao.filter(tenantFilter, '-created_date', 500).catch(() => []),
       sdk.entities.AssinaturaDocumento.filter(tenantFilter, '-created_date', 500).catch(() => []),
-      sdk.entities.TipoServico.list().catch(() => []),
+      sdk.entities.TipoServico.filter(tenantFilter).catch(() => []),
     ]);
 
     const processoIds = new Set((processos || []).map(p => p.id));
@@ -176,6 +177,6 @@ Deno.serve(async (req) => {
       sem_credito: true,
     });
   } catch (error) {
-    return Response.json({ error: 'Erro no assistente: ' + error.message }, { status: 500 });
+    return erroInterno('aiAssistente', error);
   }
 });

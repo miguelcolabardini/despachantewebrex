@@ -1,48 +1,18 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { resolverClientePortal, registrarAcessoPortal } from '../../shared/portalAuth.ts';
+import { erroInterno } from '../../shared/seguranca.ts';
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { portal_token, cpf } = body || {};
-
-    if (!portal_token) {
-      return Response.json({ error: 'Código de acesso é obrigatório.' }, { status: 400 });
-    }
-    if (!cpf) {
-      return Response.json({ error: 'CPF é obrigatório para validar o acesso.' }, { status: 400 });
-    }
 
     const sdk = base44.asServiceRole;
 
-    // Resolver token: Cliente primeiro (novo fluxo), depois Processo (backward compat)
-    let cliente = null;
-
-    const clientes = await sdk.entities.Cliente.filter({ portal_token: portal_token.trim() });
-    if (clientes && clientes.length > 0) {
-      cliente = clientes[0];
-    }
-
-    if (!cliente) {
-      const processos = await sdk.entities.Processo.filter({ portal_token: portal_token.trim() });
-      if (processos && processos.length > 0) {
-        const proc = processos[0];
-        if (proc.cliente_id) {
-          cliente = await sdk.entities.Cliente.get(proc.cliente_id).catch(() => null);
-        }
-      }
-    }
-
-    if (!cliente) {
-      return Response.json({ error: 'Código de acesso não encontrado. Verifique o código informado.' }, { status: 404 });
-    }
-
-    // Validar CPF
-    const cpfLimpo = cpf.replace(/\D/g, '');
-    const clienteCpfLimpo = (cliente.cpf_cnpj || '').replace(/\D/g, '');
-    if (!clienteCpfLimpo || cpfLimpo !== clienteCpfLimpo) {
-      return Response.json({ error: 'CPF não confere com o titular do cadastro.' }, { status: 403 });
-    }
+    const auth = await resolverClientePortal(sdk, portal_token, cpf);
+    if (auth.error) return Response.json({ error: auth.error }, { status: auth.status });
+    const cliente = auth.cliente;
 
     // Buscar todos os processos do cliente
     const todosProcessos = await sdk.entities.Processo.filter({ cliente_id: cliente.id }, '-created_date', 100).catch(() => []);
@@ -138,19 +108,7 @@ Deno.serve(async (req) => {
       : [];
     const empresaData = empresa?.length > 0 ? empresa[0] : null;
 
-    // Registrar acesso
-    const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'desconhecido';
-    const userAgent = req.headers.get('user-agent') || 'desconhecido';
-    try {
-      await sdk.entities.PortalAcesso.create({
-        cliente_id: cliente.id,
-        processo_id: '',
-        portal_token: portal_token,
-        ip, navegador: userAgent,
-        acao: 'visualizacao_portal',
-        data_acesso: new Date().toISOString(),
-      });
-    } catch (_) { /* log não é crítico */ }
+    await registrarAcessoPortal(sdk, req, { cliente, token: auth.token, acao: 'visualizacao_portal' });
 
     return Response.json({
       sucesso: true,
@@ -173,6 +131,6 @@ Deno.serve(async (req) => {
       } : null,
     });
   } catch (error) {
-    return Response.json({ error: 'Erro interno: ' + (error.message || 'erro desconhecido') }, { status: 500 });
+    return erroInterno('portalConsulta', error);
   }
-});
+}

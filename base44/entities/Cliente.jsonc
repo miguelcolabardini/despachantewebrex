@@ -34,6 +34,11 @@
     "portal_token": {
       "type": "string",
       "description": "Token \u00fanico de acesso ao Portal do Cliente (vinculado ao CPF)"
+    },
+    "portal_token_expira_em": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Validade do c\u00f3digo do portal (90 dias, renov\u00e1vel pelo despachante)"
     }
   },
   "required": [

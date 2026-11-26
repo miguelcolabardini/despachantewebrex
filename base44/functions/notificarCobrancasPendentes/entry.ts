@@ -1,32 +1,26 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, resolverDonos } from '../../shared/seguranca.ts';
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
-    if (user.role !== 'admin' && user.role !== 'super_admin') {
-      return Response.json({ error: 'Acesso restrito a administradores.' }, { status: 403 });
+    if (!ehAdministradorDaEmpresa(user)) {
+      return Response.json({ error: 'Acesso restrito ao administrador da empresa.' }, { status: 403 });
     }
     const sdk = base44.asServiceRole;
 
-    // Restringir processamento ao empresa_id do administrador que chamou
-    const empresaId = user.empresa_id || user.id;
-    const tenantFilter = {
+    // super_admin (rotina agendada) percorre todas as empresas; os demais, só a própria.
+    const global = user.role === 'super_admin';
+    const empresaId = empresaDoUsuario(user);
+    const tenantFilter = global ? {} : {
       $or: [
         { empresa_id: empresaId },
         { created_by_id: empresaId },
       ],
     };
-
-    // Buscar administradores
-    const users = await sdk.entities.User.list();
-    const admins = users.filter(u => (u.role === 'admin' || u.role === 'super_admin') && u.email);
-
-    if (admins.length === 0) {
-      return Response.json({ message: 'Nenhum administrador com e-mail encontrado.' });
-    }
 
     // Buscar cobranças e clientes — filtrado pelo tenant do chamador
     const [cobrancas, clientes] = await Promise.all([
@@ -56,14 +50,12 @@ Deno.serve(async (req) => {
     });
 
     const resultados = [];
+    // Destinatário: somente o dono de cada empresa (sobe do funcionário para o dono em registros antigos)
+    const donos = await resolverDonos(sdk, Object.keys(porEmpresa));
 
     for (const [empresaId, cobsEmpresa] of Object.entries(porEmpresa)) {
-      // Encontrar o admin desta empresa:
-      // - empresa_id na cobrança pode ser o id do admin (padrão novo) 
-      // - ou o id do funcionário (fallback created_by_id em registros antigos),
-      //   cujo empresa_id aponta para o admin
-      const admin = admins.find(a => a.id === empresaId || a.empresa_id === empresaId);
-      if (!admin || !admin.email) continue;
+      const admin = donos.get(empresaId);
+      if (!admin) continue;
 
       const totalPendente = cobsEmpresa.reduce((acc, c) => acc + (c.valor || 0), 0);
       const vencidas = cobsEmpresa.filter(c => (c.vencimento || '') < hoje);
@@ -114,6 +106,6 @@ Deno.serve(async (req) => {
       notificacoesEnviadas: resultados,
     });
   } catch (error) {
-    return Response.json({ error: 'Erro: ' + error.message }, { status: 500 });
+    return erroInterno('notificarCobrancasPendentes', error);
   }
-});
+}

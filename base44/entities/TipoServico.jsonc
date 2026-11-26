@@ -2,6 +2,10 @@
   "name": "TipoServico",
   "type": "object",
   "properties": {
+    "empresa_id": {
+      "type": "string",
+      "description": "ID da empresa (multi-tenant)"
+    },
     "nome": {
       "type": "string"
     },
@@ -60,11 +64,28 @@
           }
         },
         {
-          "created_by_id": "{{user.id}}"
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
         }
       ]
     },
-    "read": null,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        {
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
+        }
+      ]
+    },
     "update": {
       "$or": [
         {
@@ -73,7 +94,10 @@
           }
         },
         {
-          "created_by_id": "{{user.id}}"
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
         }
       ]
     },
@@ -85,7 +109,10 @@
           }
         },
         {
-          "created_by_id": "{{user.id}}"
+          "data.empresa_id": "{{user.id}}"
+        },
+        {
+          "data.empresa_id": "{{user.data.empresa_id}}"
         }
       ]
     }

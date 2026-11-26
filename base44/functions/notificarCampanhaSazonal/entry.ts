@@ -1,30 +1,26 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, resolverDonos } from '../../shared/seguranca.ts';
 
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
-    if (user.role !== 'admin' && user.role !== 'super_admin') {
-      return Response.json({ error: 'Acesso restrito a administradores.' }, { status: 403 });
+    if (!ehAdministradorDaEmpresa(user)) {
+      return Response.json({ error: 'Acesso restrito ao administrador da empresa.' }, { status: 403 });
     }
     const sdk = base44.asServiceRole;
 
-    const empresaId = user.empresa_id || user.id;
-    const tenantFilter = {
+    // super_admin (rotina agendada) percorre todas as empresas; os demais, só a própria.
+    const global = user.role === 'super_admin';
+    const empresaId = empresaDoUsuario(user);
+    const tenantFilter = global ? {} : {
       $or: [
         { empresa_id: empresaId },
         { created_by_id: empresaId },
       ],
     };
-
-    const users = await sdk.entities.User.list();
-    const admins = users.filter(u => (u.role === 'admin' || u.role === 'super_admin') && u.email);
-
-    if (admins.length === 0) {
-      return Response.json({ message: 'Nenhum administrador com e-mail encontrado.' });
-    }
 
     const hoje = new Date().toISOString().slice(0, 10);
 
@@ -46,14 +42,16 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const resultados = [];
+    // Destinatário de cada campanha: somente o dono da empresa da campanha
+    const donos = await resolverDonos(sdk, campanhasAtivas.map(c => c.empresa_id || c.created_by_id));
 
     for (const campanha of campanhasAtivas) {
       // Determinar clientes elegíveis
       let elegiveis = [];
+      const clientesComVeiculoNoMes = new Set();
       if (campanha.criterio_filtro === 'veiculo_com_ipva_no_mes' && campanha.mes_referencia) {
         const mes = Number(campanha.mes_referencia);
         // Veículos cujo fim da placa (dígito) corresponda ao mês do IPVA (regra Detran)
-        const clientesComVeiculoNoMes = new Set();
         (veiculos || []).forEach(v => {
           if (!v.placa) return;
           const ultimo = v.placa.replace(/\D/g, '').slice(-1);
@@ -61,15 +59,19 @@ export default async function(req: Request): Promise<Response> {
             clientesComVeiculoNoMes.add(v.cliente_id);
           }
         });
-        elegiveis = (clientes || []).filter(c => clientesComVeiculoNoMes.has(c.id));
+      }
+      // Somente clientes/veículos da mesma empresa da campanha
+      const eid = campanha.empresa_id || campanha.created_by_id;
+      const daEmpresa = (r) => (r.empresa_id || r.created_by_id) === eid;
+      const clientesEmpresa = (clientes || []).filter(daEmpresa);
+      if (campanha.criterio_filtro === 'veiculo_com_ipva_no_mes' && campanha.mes_referencia) {
+        elegiveis = clientesEmpresa.filter(c => clientesComVeiculoNoMes.has(c.id));
       } else {
-        elegiveis = clientes || [];
+        elegiveis = clientesEmpresa;
       }
 
-      // Agrupar por despachante (empresa_id da campanha)
-      const eid = campanha.empresa_id || campanha.created_by_id || empresaId;
-      const admin = admins.find(a => a.id === eid || a.empresa_id === eid);
-      if (!admin || !admin.email) continue;
+      const admin = donos.get(eid);
+      if (!admin) continue;
 
       let body = `Olá,\n\n`;
       body += `A campanha "${campanha.nome}" está ativa e você tem ${elegiveis.length} cliente(s) elegível(eis) para disparo.\n\n`;
@@ -107,6 +109,6 @@ export default async function(req: Request): Promise<Response> {
       notificacoesEnviadas: resultados,
     });
   } catch (error) {
-    return Response.json({ error: 'Erro: ' + error.message }, { status: 500 });
+    return erroInterno('notificarCampanhaSazonal', error);
   }
 }

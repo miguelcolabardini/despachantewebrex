@@ -1,133 +1,89 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { resolverClientePortal, processoDoCliente, registrarAcessoPortal } from '../../shared/portalAuth.ts';
+import { erroInterno, tipoArquivoPorBytes } from '../../shared/seguranca.ts';
 
-// Base64 decode inline (Deno compat)
-function base64ToBytes(b64) {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const bytes = [];
-  let i = 0;
-  const len = b64.length;
-  while (i < len) {
-    const idx1 = chars.indexOf(b64[i++] || '=');
-    const idx2 = chars.indexOf(b64[i++] || '=');
-    const idx3 = chars.indexOf(b64[i++] || '=');
-    const idx4 = chars.indexOf(b64[i++] || '=');
-    bytes.push((idx1 << 2) | (idx2 >> 4));
-    if (idx3 !== 64) bytes.push(((idx2 & 15) << 4) | (idx3 >> 2));
-    if (idx4 !== 64) bytes.push(((idx3 & 3) << 6) | idx4);
-  }
-  return new Uint8Array(bytes);
+const LIMITE_BYTES = 10 * 1024 * 1024;
+const TIPOS_ACEITOS = ['pdf', 'png', 'jpg'];
+
+function base64ParaBytes(b64) {
+  const limpo = String(b64).replace(/^data:[^;]+;base64,/, '').replace(/\s/g, '');
+  const bin = atob(limpo);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
 }
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const sdk = base44.asServiceRole;
 
-    const body = await req.json();
-    const { documento_id, processo_id, file_data, file_name, file_type, portal_token, cpf } = body || {};
+    const body = await req.json().catch(() => ({}));
+    const { documento_id, processo_id, file_data, file_name, portal_token, cpf } = body || {};
 
     if (!documento_id || !processo_id || !file_data) {
-      return Response.json({ error: 'documento_id, processo_id e file_data são obrigatórios.' }, { status: 400 });
+      return Response.json({ error: 'Selecione o arquivo do documento.' }, { status: 400 });
     }
-    if (!portal_token) {
-      return Response.json({ error: 'portal_token é obrigatório para validar o acesso.' }, { status: 400 });
-    }
-    if (!cpf) {
-      return Response.json({ error: 'CPF é obrigatório para validar o acesso.' }, { status: 400 });
-    }
-
-    // Validar tipo de arquivo
-    const tiposPermitidos = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
-    if (!tiposPermitidos.includes(file_type)) {
-      return Response.json({ error: 'Tipo de arquivo não permitido. Use PDF, JPG ou PNG.' }, { status: 400 });
-    }
-
-    // Verificar tamanho (10MB)
-    const sizeBytes = Math.ceil((file_data.length * 3) / 4);
-    if (sizeBytes > 10 * 1024 * 1024) {
+    if (Math.ceil((String(file_data).length * 3) / 4) > LIMITE_BYTES + 1024) {
       return Response.json({ error: 'Arquivo excede o limite de 10MB.' }, { status: 400 });
     }
 
-    // Buscar o processo
-    const processos = await sdk.entities.Processo.filter({ id: processo_id });
-    if (!processos || processos.length === 0) {
-      return Response.json({ error: 'Processo não encontrado.' }, { status: 404 });
-    }
-    const processo = processos[0];
+    const auth = await resolverClientePortal(sdk, portal_token, cpf);
+    if (auth.error) return Response.json({ error: auth.error }, { status: auth.status });
+    const cliente = auth.cliente;
 
-    // Validar token: cliente.portal_token (novo) OU processo.portal_token (backward compat)
-    let tokenValid = false;
-    if (processo.portal_token && processo.portal_token.trim() === portal_token.trim()) {
-      tokenValid = true;
+    let bytes;
+    try {
+      bytes = base64ParaBytes(file_data);
+    } catch {
+      return Response.json({ error: 'Arquivo inválido. Use PDF, JPG ou PNG.' }, { status: 400 });
     }
-    const cliente = processo.cliente_id ? await sdk.entities.Cliente.get(processo.cliente_id).catch(() => null) : null;
-    if (!tokenValid && cliente && cliente.portal_token && cliente.portal_token.trim() === portal_token.trim()) {
-      tokenValid = true;
+    if (bytes.length > LIMITE_BYTES) {
+      return Response.json({ error: 'Arquivo excede o limite de 10MB.' }, { status: 400 });
     }
-    if (!tokenValid) {
-      return Response.json({ error: 'Token de acesso inválido.' }, { status: 403 });
-    }
-
-    // Verificação de CPF do titular (segundo fator) — mesmo padrão das demais funções do portal
-    const cpfLimpo = String(cpf || '').replace(/\D/g, '');
-    const clienteCpfLimpo = (cliente?.cpf_cnpj || '').replace(/\D/g, '');
-    if (!cliente || !clienteCpfLimpo || cpfLimpo !== clienteCpfLimpo) {
-      return Response.json({ error: 'CPF não confere com o titular do cadastro.' }, { status: 403 });
+    // Tipo real pelo conteúdo do arquivo, não pelo que o navegador informou
+    const tipo = tipoArquivoPorBytes(bytes);
+    if (!tipo || !TIPOS_ACEITOS.includes(tipo.ext)) {
+      return Response.json({ error: 'Tipo de arquivo não permitido. Use PDF, JPG ou PNG.' }, { status: 400 });
     }
 
-    // Verificar se o documento existe e pertence ao processo
-    const docs = await sdk.entities.Documento.filter({ id: documento_id, processo_id });
-    if (!docs || docs.length === 0) {
+    const processo = await processoDoCliente(sdk, cliente, processo_id);
+    const docs = processo ? await sdk.entities.Documento.filter({ id: documento_id, processo_id }) : [];
+    const doc = docs && docs[0];
+    if (!processo || !doc) {
       return Response.json({ error: 'Documento não encontrado.' }, { status: 404 });
     }
-
-    const doc = docs[0];
     if (!['pendente', 'rejeitado'].includes(doc.status)) {
       return Response.json({ error: 'Documento não está pendente ou rejeitado.' }, { status: 400 });
     }
 
-    // Decodificar e preparar o arquivo
-    const bytes = base64ToBytes(file_data);
-    const ext = file_type === 'application/pdf' ? 'pdf' : file_type === 'image/png' ? 'png' : 'jpg';
-    const uploadName = file_name || `documento_${documento_id}.${ext}`;
-    const blob = new Blob([bytes], { type: file_type });
-    const file = new File([blob], uploadName, { type: file_type });
+    const baseNome = String(file_name || `documento_${documento_id}`)
+      .replace(/\.[^.]*$/, '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 80) || 'documento';
+    const file = new File([new Blob([bytes], { type: tipo.mime })], `${baseNome}.${tipo.ext}`, { type: tipo.mime });
 
-    // Upload do arquivo
     const uploadResult = await sdk.integrations.Core.UploadFile({ file });
-    const file_url = uploadResult.file_url;
-
+    const file_url = uploadResult && uploadResult.file_url;
     if (!file_url) {
-      return Response.json({ error: 'Falha ao fazer upload do arquivo.' }, { status: 500 });
+      console.error('[portalUploadDocumento] upload sem file_url');
+      return Response.json({ error: 'Não foi possível enviar o arquivo. Tente novamente.' }, { status: 500 });
     }
 
-    // Atualizar documento
     await sdk.entities.Documento.update(documento_id, {
       status: 'enviado',
       file_url,
       enviado_em: new Date().toISOString(),
-      tamanho_kb: Math.round(sizeBytes / 1024),
+      tamanho_kb: Math.round(bytes.length / 1024),
     });
 
-    // Registrar log de acesso
-    try {
-      const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'desconhecido';
-      const userAgent = req.headers.get('user-agent') || 'desconhecido';
-      await sdk.entities.PortalAcesso.create({
-        cliente_id: doc.cliente_id || processo.cliente_id || '',
-        processo_id,
-        portal_token: portal_token,
-        ip, navegador: userAgent,
-        acao: 'upload_documento',
-        data_acesso: new Date().toISOString(),
-      });
-    } catch (_) { /* log não é crítico */ }
+    await registrarAcessoPortal(sdk, req, { cliente, processoId: processo_id, token: auth.token, acao: 'upload_documento' });
 
-    // Criar notificação para o despachante
     try {
       await sdk.entities.HistoricoNotificacao.create({
         processo_id,
-        cliente_id: doc.cliente_id || processo.cliente_id || '',
+        cliente_id: cliente.id,
         empresa_id: processo.empresa_id || '',
         status_processo: 'documento_enviado',
         mensagem_enviada: `Documento "${doc.nome}" enviado pelo cliente via portal.`,
@@ -136,14 +92,12 @@ Deno.serve(async (req) => {
         data_envio: new Date().toISOString(),
         enviado_por: 'Cliente (Portal)',
       });
-    } catch (_) { /* notificação não é crítica */ }
+    } catch (e) {
+      console.error('[portalUploadDocumento] notificação', e);
+    }
 
-    return Response.json({
-      sucesso: true,
-      file_url,
-      mensagem: 'Documento enviado com sucesso!',
-    });
+    return Response.json({ sucesso: true, file_url, mensagem: 'Documento enviado com sucesso!' });
   } catch (error) {
-    return Response.json({ error: 'Erro interno ao processar upload: ' + error.message }, { status: 500 });
+    return erroInterno('portalUploadDocumento', error);
   }
-});
+}

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { resolverClientePortal } from '../../shared/portalAuth.ts';
+import { erroInterno } from '../../shared/seguranca.ts';
 
 const TIPOS_VALIDOS = ['reuniao', 'entrega', 'vistoria', 'prazo', 'outro'];
 
@@ -83,6 +84,6 @@ export default async function(req: Request): Promise<Response> {
 
     return Response.json({ error: 'Ação inválida.' }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: 'Erro interno: ' + (error.message || 'erro desconhecido') }, { status: 500 });
+    return erroInterno('portalAgendamentos', error);
   }
 }

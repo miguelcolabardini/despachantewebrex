@@ -1,15 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { erroInterno, ehAdministradorDaEmpresa } from '../../shared/seguranca.ts';
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'admin' && user.role !== 'super_admin') {
-      return Response.json({ error: 'Acesso restrito a administradores.' }, { status: 403 });
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
+    if (!ehAdministradorDaEmpresa(user)) {
+      return Response.json({ error: 'Acesso restrito ao administrador da empresa.' }, { status: 403 });
     }
 
-    const empresaId = user.empresa_id || user.id;
     const sdk = base44.asServiceRole;
     const integrationTypes = ['googledocs', 'googlesheets', 'airtable', 'one_drive'];
     const status = {};
@@ -48,6 +48,6 @@ Deno.serve(async (req) => {
       },
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return erroInterno('verificarIntegracoes', error);
   }
-});
+}

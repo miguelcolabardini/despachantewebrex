@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, resolverDonos } from '../../shared/seguranca.ts';
 
 // Dias sem atualização para considerar um processo "parado". Ajuste fácil.
 const DIAS_PARADO = 7;
@@ -15,27 +16,22 @@ const STATUS_LABELS = {
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
-    if (user.role !== 'admin' && user.role !== 'super_admin') {
-      return Response.json({ error: 'Acesso restrito a administradores.' }, { status: 403 });
+    if (!ehAdministradorDaEmpresa(user)) {
+      return Response.json({ error: 'Acesso restrito ao administrador da empresa.' }, { status: 403 });
     }
     const sdk = base44.asServiceRole;
 
-    const empresaId = user.empresa_id || user.id;
-    const tenantFilter = {
+    // super_admin (rotina agendada) percorre todas as empresas; os demais, só a própria.
+    const global = user.role === 'super_admin';
+    const empresaId = empresaDoUsuario(user);
+    const tenantFilter = global ? {} : {
       $or: [
         { empresa_id: empresaId },
         { created_by_id: empresaId },
       ],
     };
-
-    const users = await sdk.entities.User.list();
-    const admins = users.filter(u => (u.role === 'admin' || u.role === 'super_admin') && u.email);
-
-    if (admins.length === 0) {
-      return Response.json({ message: 'Nenhum administrador com e-mail encontrado.' });
-    }
 
     const [processos, clientes] = await Promise.all([
       sdk.entities.Processo.filter(tenantFilter, '-updated_date', 1000).catch(() => []),
@@ -65,10 +61,12 @@ export default async function(req: Request): Promise<Response> {
     });
 
     const resultados = [];
+    // Destinatário: somente o dono de cada empresa
+    const donos = await resolverDonos(sdk, Object.keys(porEmpresa));
 
     for (const [empresaIdKey, procsEmpresa] of Object.entries(porEmpresa)) {
-      const admin = admins.find(a => a.id === empresaIdKey || a.empresa_id === empresaIdKey);
-      if (!admin || !admin.email) continue;
+      const admin = donos.get(empresaIdKey);
+      if (!admin) continue;
 
       let body = `Olá,\n\n`;
       body += `Você possui ${procsEmpresa.length} processo(s) sem movimentação há mais de ${DIAS_PARADO} dia(s) no sistema DespachanteWebrex.\n\n`;
@@ -110,6 +108,6 @@ export default async function(req: Request): Promise<Response> {
       notificacoesEnviadas: resultados,
     });
   } catch (error) {
-    return Response.json({ error: 'Erro: ' + error.message }, { status: 500 });
+    return erroInterno('notificarProcessosParados', error);
   }
 }

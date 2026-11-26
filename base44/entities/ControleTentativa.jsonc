@@ -1,0 +1,63 @@
+{
+  "name": "ControleTentativa",
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "portal",
+        "inscricao_ip",
+        "inscricao_email",
+        "contato_ip"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "pink",
+        "gray"
+      ],
+      "description": "Tipo de controle"
+    },
+    "chave": {
+      "type": "string",
+      "description": "Hash SHA-256 da chave controlada (c\u00f3digo do portal, IP ou e-mail). Nunca o valor original."
+    },
+    "tentativas": {
+      "type": "number",
+      "default": 0
+    },
+    "janela_inicio": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "bloqueado_ate": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "chave"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    }
+  }
+}

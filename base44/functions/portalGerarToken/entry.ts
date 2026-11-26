@@ -1,42 +1,50 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { erroInterno, empresaDoUsuario } from '../../shared/seguranca.ts';
+import { VALIDADE_CODIGO_DIAS } from '../../shared/portalAuth.ts';
 
-Deno.serve(async (req) => {
+function novaValidade() {
+  return new Date(Date.now() + VALIDADE_CODIGO_DIAS * 24 * 60 * 60 * 1000).toISOString();
+}
+
+// Gera o código do portal do cliente, ou renova a validade (90 dias) mantendo o mesmo link.
+// Payload: { cliente_id, renovar?: boolean }
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
 
-    const body = await req.json();
-    const { cliente_id } = body || {};
-
-    if (!cliente_id) return Response.json({ error: 'cliente_id é obrigatório.' }, { status: 400 });
+    const body = await req.json().catch(() => ({}));
+    const { cliente_id, renovar } = body || {};
+    if (!cliente_id) return Response.json({ error: 'Cliente não informado.' }, { status: 400 });
 
     const sdk = base44.asServiceRole;
     const clientes = await sdk.entities.Cliente.filter({ id: cliente_id });
-    if (!clientes || clientes.length === 0) {
+    const cliente = clientes && clientes[0];
+
+    // Somente a própria empresa (ou o dono da plataforma). Cliente de outra empresa = "não encontrado".
+    const empresaId = empresaDoUsuario(user);
+    const mesmaEmpresa = cliente && (
+      cliente.empresa_id ? cliente.empresa_id === empresaId : cliente.created_by_id === user.id || cliente.created_by_id === empresaId
+    );
+    if (!cliente || (user.role !== 'super_admin' && !mesmaEmpresa)) {
       return Response.json({ error: 'Cliente não encontrado.' }, { status: 404 });
     }
 
-    const cliente = clientes[0];
+    const expirado = !cliente.portal_token_expira_em || new Date(cliente.portal_token_expira_em).getTime() < Date.now();
 
-    // Validar propriedade: criador, admin da plataforma, ou mesma empresa
-    const userEmpresaId = user.empresa_id || user.id;
-    if (cliente.created_by_id !== user.id && user.role !== 'admin' && cliente.empresa_id !== userEmpresaId) {
-      return Response.json({ error: 'Você não tem permissão sobre este cliente.' }, { status: 403 });
+    if (cliente.portal_token && !renovar && !expirado) {
+      return Response.json({ sucesso: true, portal_token: cliente.portal_token, portal_token_expira_em: cliente.portal_token_expira_em });
     }
 
-    // Se já tem token, retorna
-    if (cliente.portal_token) {
-      return Response.json({ sucesso: true, portal_token: cliente.portal_token });
-    }
+    const token = cliente.portal_token
+      || (crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '').slice(0, 8));
+    const expiraEm = novaValidade();
 
-    // Gera token único
-    const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '').slice(0, 8);
+    await sdk.entities.Cliente.update(cliente_id, { portal_token: token, portal_token_expira_em: expiraEm });
 
-    await sdk.entities.Cliente.update(cliente_id, { portal_token: token });
-
-    return Response.json({ sucesso: true, portal_token: token });
+    return Response.json({ sucesso: true, portal_token: token, portal_token_expira_em: expiraEm, renovado: !!cliente.portal_token });
   } catch (error) {
-    return Response.json({ error: 'Erro ao gerar token: ' + error.message }, { status: 500 });
+    return erroInterno('portalGerarToken', error);
   }
-});
+}

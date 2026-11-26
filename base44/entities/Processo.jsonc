@@ -88,7 +88,12 @@
     },
     "portal_token": {
       "type": "string",
-      "description": "Token \u00fanico e seguro para acesso ao Portal do Cliente"
+      "description": "Token \u00fanico e seguro para acesso ao Portal do Cliente (legado)"
+    },
+    "portal_token_expira_em": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Validade do c\u00f3digo legado do portal"
     },
     "historico": {
       "type": "array",
