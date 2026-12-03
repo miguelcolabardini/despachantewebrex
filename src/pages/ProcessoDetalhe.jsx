@@ -213,6 +213,10 @@ export default function ProcessoDetalhe() {
   const cliente = clientes.find(c => c.id === processo.cliente_id);
   const veiculo = veiculos.find(v => v.id === processo.veiculo_id);
   const tipoServico = tiposServico.find(t => t.id === processo.tipo_servico_id);
+  const idsServicos = processo.tipo_servico_ids?.length
+    ? processo.tipo_servico_ids
+    : (processo.tipo_servico_id ? [processo.tipo_servico_id] : []);
+  const servicosNomes = idsServicos.map(sid => tiposServico.find(t => t.id === sid)?.nome).filter(Boolean);
   const cobrancasProcesso = cobrancas.filter(c => c.processo_id === id);
 
   function atualizarStatus() {
@@ -268,7 +272,7 @@ export default function ProcessoDetalhe() {
             <h1 className="text-2xl font-bold text-foreground">#{processo.numero || id.slice(-6).toUpperCase()}</h1>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
               <StatusBadge status={processo.status} />
-              {tipoServico && <span className="text-sm text-muted-foreground">• {tipoServico.nome}</span>}
+              {servicosNomes.length > 0 && <span className="text-sm text-muted-foreground">• {servicosNomes.join(' + ')}</span>}
               <NotificarCliente
                 processo={processo}
                 cliente={cliente}

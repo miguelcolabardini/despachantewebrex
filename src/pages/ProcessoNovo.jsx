@@ -40,7 +40,6 @@ export default function ProcessoNovo() {
   }
 
   function handleTipoServico(id) {
-    if (servicosSelecionados.includes(id)) return;
     const novos = [...servicosSelecionados, id];
     setServicosSelecionados(novos);
     const ts = tiposServico.find(t => t.id === id);
@@ -53,8 +52,9 @@ export default function ProcessoNovo() {
     recalcValor(novos);
   }
 
-  function removerServico(id) {
-    const novos = servicosSelecionados.filter(s => s !== id);
+  function removerServico(index) {
+    const id = servicosSelecionados[index];
+    const novos = servicosSelecionados.filter((_, i) => i !== index);
     setServicosSelecionados(novos);
     setForm(f => ({ ...f, tipo_servico_id: novos[0] || '' }));
     if (novos.length === 0) {
@@ -139,12 +139,12 @@ export default function ProcessoNovo() {
           <Label>Tipo de Serviço *</Label>
           {servicosSelecionados.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-2">
-              {servicosSelecionados.map(id => {
+              {servicosSelecionados.map((id, idx) => {
                 const ts = tiposServico.find(t => t.id === id);
                 return (
-                  <span key={id} className="inline-flex items-center gap-1.5 bg-primary/10 text-primary text-xs font-medium px-2.5 py-1 rounded-md">
+                  <span key={`${id}-${idx}`} className="inline-flex items-center gap-1.5 bg-primary/10 text-primary text-xs font-medium px-2.5 py-1 rounded-md">
                     {ts?.nome || id}
-                    <button onClick={() => removerServico(id)} className="hover:text-destructive"><X className="w-3 h-3" /></button>
+                    <button onClick={() => removerServico(idx)} className="hover:text-destructive"><X className="w-3 h-3" /></button>
                   </span>
                 );
               })}
@@ -153,10 +153,10 @@ export default function ProcessoNovo() {
           <Select value="" onValueChange={handleTipoServico}>
             <SelectTrigger className="mt-1"><SelectValue placeholder={servicosSelecionados.length > 0 ? 'Adicionar mais serviço...' : 'Selecione o serviço'} /></SelectTrigger>
             <SelectContent>
-              {tiposServico.filter(t => !servicosSelecionados.includes(t.id)).map(t => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}
+              {tiposServico.map(t => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground mt-1">Você pode adicionar múltiplos serviços ao mesmo processo.</p>
+          <p className="text-xs text-muted-foreground mt-1">Você pode adicionar múltiplos serviços ao mesmo processo, inclusive o mesmo serviço mais de uma vez.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
