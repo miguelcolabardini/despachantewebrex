@@ -12,34 +12,9 @@ import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { BarChart3, FileText, CreditCard, Download, Sheet } from 'lucide-react';
 
-import { exportarRelatorio } from '@/utils/exportacoes';
+import { exportarRelatorio, pdfRelatorioProcessos } from '@/utils/exportacoes';
 
-function exportarRelatorioPDF(processosFiltrados, clienteMap, servicoMap) {
-  import('jspdf').then(({ default: jsPDF }) => {
-    const doc = new jsPDF();
-    doc.setFontSize(16); doc.text('Relatório de Processos', 14, 18);
-    doc.setFontSize(9);
-    const headers = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor'];
-    let y = 30;
-    doc.setFont(undefined, 'bold');
-    headers.forEach((h, i) => doc.text(h, 14 + i * 38, y));
-    doc.setFont(undefined, 'normal');
-    y += 6;
-    processosFiltrados.forEach(p => {
-      if (y > 280) { doc.addPage(); y = 18; }
-      const row = [
-        `#${p.numero || p.id.slice(-6).toUpperCase()}`,
-        (clienteMap[p.cliente_id] || '—').slice(0, 18),
-        (servicoMap[p.tipo_servico_id] || '—').slice(0, 18),
-        p.status,
-        p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
-      ];
-      row.forEach((v, i) => doc.text(v, 14 + i * 38, y));
-      y += 7;
-    });
-    doc.save('relatorio.pdf');
-  });
-}
+
 
 const COLORS = ['#2563EB', '#16a34a', '#f59e0b', '#ef4444', '#8b5cf6'];
 
@@ -185,7 +160,7 @@ export default function Relatorios() {
             <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarRelatorio(processosFiltrados, clienteMap, servicoMap)}>
               <Sheet className="w-3.5 h-3.5" /> Exportar Excel
             </Button>
-            <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarRelatorioPDF(processosFiltrados, clienteMap, servicoMap)}>
+            <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => pdfRelatorioProcessos(processosFiltrados, clienteMap, servicoMap)}>
               <Download className="w-3.5 h-3.5" /> Exportar PDF
             </Button>
           </div>

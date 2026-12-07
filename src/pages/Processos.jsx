@@ -31,32 +31,9 @@ const BULK_STATUSES = [
   { value: 'cancelado', label: 'Cancelar', color: 'hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30' },
 ];
 
-import { exportarProcessos } from '@/utils/exportacoes';
+import { exportarProcessos, pdfListaProcessos } from '@/utils/exportacoes';
 
-function exportarProcessosPDF(filtered, clienteMap, servicoMap) {
-  import('jspdf').then(({ default: jsPDF }) => {
-    const doc = new jsPDF();
-    doc.setFontSize(16); doc.text('Lista de Processos', 14, 18);
-    doc.setFontSize(9);
-    let y = 30;
-    doc.setFont(undefined, 'bold');
-    ['Número', 'Cliente', 'Serviço', 'Status', 'Valor'].forEach((h, i) => doc.text(h, 14 + i * 38, y));
-    doc.setFont(undefined, 'normal'); y += 6;
-    filtered.forEach(p => {
-      if (y > 280) { doc.addPage(); y = 18; }
-      const row = [
-        `#${p.numero || p.id.slice(-6).toUpperCase()}`,
-        (clienteMap[p.cliente_id] || '—').slice(0, 18),
-        (servicoMap[p.tipo_servico_id] || '—').slice(0, 18),
-        p.status,
-        p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
-      ];
-      row.forEach((v, i) => doc.text(v, 14 + i * 38, y));
-      y += 7;
-    });
-    doc.save('processos.pdf');
-  });
-}
+
 
 export default function Processos() {
   const queryClient = useQueryClient();
@@ -218,7 +195,7 @@ export default function Processos() {
           <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => exportarProcessos(filtered, clienteMap, servicoMap)}>
             <Sheet className="w-4 h-4" /> <span className="hidden sm:inline">Excel</span>
           </Button>
-          <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => exportarProcessosPDF(filtered, clienteMap, servicoMap)}>
+          <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => pdfListaProcessos(filtered, clienteMap, servicoMap)}>
             <Download className="w-4 h-4" /> <span className="hidden sm:inline">PDF</span>
           </Button>
           <ClearAllButton entityName="Processo" onCleared={() => queryClient.invalidateQueries(['processos'])} />

@@ -5,7 +5,7 @@ import { PDF, fonte, carregarLogo, desenharCabecalho, desenharBlocos, desenharTe
 import { desenharTabela, desenharTotais, desenharAssinatura } from '@/utils/pdfOrcamentoTabela';
 import { totalOrcamento } from '@/utils/orcamentoCalculo';
 
-async function carregarEmpresa(empresaId) {
+export async function carregarEmpresa(empresaId) {
   const lista = empresaId
     ? await base44.entities.ConfiguracaoEmpresa.filter({ empresa_id: empresaId })
     : await base44.entities.ConfiguracaoEmpresa.list();

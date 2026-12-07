@@ -17,30 +17,9 @@ import EmptyState from '@/components/shared/EmptyState';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 import { toast } from 'sonner';
 
-import { exportarClientes } from '@/utils/exportacoes';
+import { exportarClientes, pdfListaClientes } from '@/utils/exportacoes';
 
-function exportarClientesPDF(clientes) {
-  import('jspdf').then(({ default: jsPDF }) => {
-    const doc = new jsPDF();
-    doc.setFontSize(16); doc.text('Lista de Clientes', 14, 18);
-    doc.setFontSize(9);
-    let y = 30;
-    doc.setFont(undefined, 'bold');
-    ['Nome', 'Telefone', 'E-mail'].forEach((h, i) => doc.text(h, 14 + i * 60, y));
-    doc.setFont(undefined, 'normal'); y += 6;
-    clientes.forEach(c => {
-      if (y > 280) { doc.addPage(); y = 18; }
-      const row = [
-        (c.nome || '—').slice(0, 28),
-        (c.telefone || '—').slice(0, 16),
-        (c.email || '—').slice(0, 32),
-      ];
-      row.forEach((v, i) => doc.text(v, 14 + i * 60, y));
-      y += 7;
-    });
-    doc.save('clientes.pdf');
-  });
-}
+
 
 const emptyForm = { nome: '', cpf_cnpj: '', email: '', telefone: '', endereco: '', observacoes: '' };
 
@@ -134,7 +113,7 @@ export default function Clientes() {
           <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarClientes(filtered)}>
             <Sheet className="w-3.5 h-3.5" /> Exportar Excel
           </Button>
-          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarClientesPDF(filtered)}>
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => pdfListaClientes(filtered)}>
             <Download className="w-3.5 h-3.5" /> Exportar PDF
           </Button>
           <ClearAllButton entityName="Cliente" onCleared={() => qc.invalidateQueries(['clientes'])} />

@@ -12,35 +12,9 @@ import EmptyState from '@/components/shared/EmptyState';
 import ImportDialog from '@/components/shared/ImportDialog';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 
-import { exportarFinanceiro } from '@/utils/exportacoes';
+import { exportarFinanceiro, pdfFinanceiro } from '@/utils/exportacoes';
 
-function exportarFinanceiroPDF(filtered, clienteMap, processoMap, taxaMap) {
-  import('jspdf').then(({ default: jsPDF }) => {
-    const doc = new jsPDF();
-    doc.setFontSize(16); doc.text('Relatório Financeiro', 14, 18);
-    doc.setFontSize(9);
-    let y = 30;
-    doc.setFont(undefined, 'bold');
-    ['Cliente', 'Descrição', 'Valor', 'Lucro Líq.', 'Status'].forEach((h, i) => doc.text(h, 14 + i * 34, y));
-    doc.setFont(undefined, 'normal'); y += 6;
-    filtered.forEach(c => {
-      if (y > 280) { doc.addPage(); y = 18; }
-      const proc = processoMap[c.processo_id];
-      const taxa = proc ? (taxaMap[proc.tipo_servico_id] || 0) : 0;
-      const lucro = (c.valor || 0) - taxa;
-      const row = [
-        (clienteMap[c.cliente_id] || '—').slice(0, 16),
-        (c.descricao || '—').slice(0, 16),
-        c.valor ? `R$ ${c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
-        `R$ ${lucro.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-        c.status,
-      ];
-      row.forEach((v, i) => doc.text(v, 14 + i * 34, y));
-      y += 7;
-    });
-    doc.save('financeiro.pdf');
-  });
-}
+
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -138,7 +112,7 @@ export default function Financeiro() {
           <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiro(filtered, clienteMap, processoMap, taxaMap)}>
             <Sheet className="w-3.5 h-3.5" /> Exportar Excel
           </Button>
-          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroPDF(filtered, clienteMap, processoMap, taxaMap)}>
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => pdfFinanceiro(filtered, clienteMap, processoMap, taxaMap)}>
             <Download className="w-3.5 h-3.5" /> Exportar PDF
           </Button>
           <ClearAllButton entityName="Cobranca" onCleared={() => qc.invalidateQueries(['cobrancas'])} />
