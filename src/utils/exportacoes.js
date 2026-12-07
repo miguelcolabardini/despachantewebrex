@@ -77,17 +77,18 @@ function pdfProcessos(titulo, arquivo, processos, clienteMap, servicoMap) {
   return gerarPdfLista({
     titulo, arquivo, linhas: processos,
     resumo: [
-      { rotulo: 'Processos', valor: processos.length },
+      { rotulo: 'Total de processos', valor: processos.length },
       { rotulo: 'Em aberto', valor: ativos },
-      { rotulo: 'Valor total', valor: formatarBRL(total), cor: [30, 58, 138] },
+      { rotulo: 'Finalizados', valor: processos.filter((p) => p.status === 'finalizado').length },
+      { rotulo: 'Valor total', valor: formatarBRL(total) },
     ],
     colunas: [
-      { titulo: 'Número', peso: 0.9, valor: (p) => `#${numeroProcesso(p)}` },
-      { titulo: 'Cliente', peso: 1.4, valor: (p) => clienteMap[p.cliente_id] || p.nome_cliente },
-      { titulo: 'Serviço', peso: 1.8, valor: (p) => servicosDoProcesso(p, servicoMap) },
-      { titulo: 'Status', peso: 1.2, status: true, valor: (p) => status(p.status) },
+      { titulo: 'Número', peso: 0.85, destaque: true, valor: (p) => `#${numeroProcesso(p)}` },
+      { titulo: 'Cliente', peso: 1.5, valor: (p) => clienteMap[p.cliente_id] || p.nome_cliente },
+      { titulo: 'Serviço', peso: 2, valor: (p) => servicosDoProcesso(p, servicoMap) },
+      { titulo: 'Status', peso: 1.25, status: true, valor: (p) => status(p.status) },
       { titulo: 'Prazo', peso: 0.8, valor: (p) => data(p.prazo_estimado) },
-      { titulo: 'Valor', peso: 0.9, alinhar: 'right', valor: (p) => brl(p.valor_cobrado) },
+      { titulo: 'Valor', peso: 1, alinhar: 'right', valor: (p) => brl(p.valor_cobrado), somar: (p) => p.valor_cobrado, formatar: formatarBRL },
     ],
   });
 }
@@ -102,7 +103,7 @@ export const pdfListaClientes = (clientes) => gerarPdfLista({
   titulo: 'Lista de Clientes', arquivo: 'clientes.pdf', linhas: clientes,
   resumo: [{ rotulo: 'Clientes', valor: clientes.length }],
   colunas: [
-    { titulo: 'Nome', peso: 1.6, valor: (c) => c.nome },
+    { titulo: 'Nome', peso: 1.6, destaque: true, valor: (c) => c.nome },
     { titulo: 'Telefone', peso: 1, valor: (c) => c.telefone },
     { titulo: 'E-mail', peso: 1.6, valor: (c) => c.email },
     { titulo: 'Endereço', peso: 1.6, valor: (c) => c.endereco },
@@ -115,18 +116,18 @@ export const pdfFinanceiro = (cobrancas, clienteMap, processoMap, taxaMap) => {
   return gerarPdfLista({
     titulo: 'Relatório Financeiro', arquivo: 'financeiro.pdf', linhas: cobrancas,
     resumo: [
-      { rotulo: 'Total cobrado', valor: formatarBRL(soma((c) => c.valor || 0)), cor: [30, 58, 138] },
-      { rotulo: 'Recebido', valor: formatarBRL(soma((c) => (c.status === 'pago' ? c.valor || 0 : 0))), cor: [21, 128, 61] },
-      { rotulo: 'A receber', valor: formatarBRL(soma((c) => (['pendente', 'vencido'].includes(c.status) ? c.valor || 0 : 0))), cor: [194, 65, 12] },
+      { rotulo: 'Total cobrado', valor: formatarBRL(soma((c) => c.valor || 0)) },
+      { rotulo: 'Recebido', valor: formatarBRL(soma((c) => (c.status === 'pago' ? c.valor || 0 : 0))) },
+      { rotulo: 'A receber', valor: formatarBRL(soma((c) => (['pendente', 'vencido'].includes(c.status) ? c.valor || 0 : 0))) },
       { rotulo: 'Lucro líquido', valor: formatarBRL(soma((c) => (c.valor || 0) - taxa(c))) },
     ],
     colunas: [
-      { titulo: 'Cliente', peso: 1.3, valor: (c) => clienteMap[c.cliente_id] },
+      { titulo: 'Cliente', peso: 1.3, destaque: true, valor: (c) => clienteMap[c.cliente_id] },
       { titulo: 'Descrição', peso: 1.6, valor: (c) => c.descricao },
       { titulo: 'Vencimento', peso: 0.9, valor: (c) => data(c.vencimento) },
-      { titulo: 'Status', peso: 0.9, status: true, valor: (c) => status(c.status) },
-      { titulo: 'Valor', peso: 0.9, alinhar: 'right', valor: (c) => brl(c.valor) },
-      { titulo: 'Lucro', peso: 0.9, alinhar: 'right', valor: (c) => formatarBRL((c.valor || 0) - taxa(c)) },
+      { titulo: 'Status', peso: 1, status: true, valor: (c) => status(c.status) },
+      { titulo: 'Valor', peso: 0.95, alinhar: 'right', valor: (c) => brl(c.valor), somar: (c) => c.valor, formatar: formatarBRL },
+      { titulo: 'Lucro', peso: 0.95, alinhar: 'right', valor: (c) => formatarBRL((c.valor || 0) - taxa(c)), somar: (c) => (c.valor || 0) - taxa(c), formatar: formatarBRL },
     ],
   });
 };
