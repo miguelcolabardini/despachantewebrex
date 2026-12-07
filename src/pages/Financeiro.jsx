@@ -12,29 +12,7 @@ import EmptyState from '@/components/shared/EmptyState';
 import ImportDialog from '@/components/shared/ImportDialog';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 
-function exportarFinanceiroCSV(filtered, clienteMap, processoMap, taxaMap) {
-  const header = ['Cliente', 'Descrição', 'Valor', 'Taxa Operacional', 'Lucro Líquido', 'Status', 'Vencimento', 'Pago em'];
-  const rows = filtered.map(c => {
-    const proc = processoMap[c.processo_id];
-    const taxa = proc ? (taxaMap[proc.tipo_servico_id] || 0) : 0;
-    const lucro = (c.valor || 0) - taxa;
-    return [
-      clienteMap[c.cliente_id] || '—',
-      c.descricao || '—',
-      c.valor ? `R$ ${c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
-      taxa ? `R$ ${taxa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'R$ 0,00',
-      `R$ ${lucro.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-      c.status,
-      c.vencimento || '—',
-      c.data_pagamento || '—',
-    ];
-  });
-  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'financeiro.csv'; a.click();
-  URL.revokeObjectURL(url);
-}
+import { exportarFinanceiro } from '@/utils/exportacoes';
 
 function exportarFinanceiroPDF(filtered, clienteMap, processoMap, taxaMap) {
   import('jspdf').then(({ default: jsPDF }) => {
@@ -157,7 +135,7 @@ export default function Financeiro() {
           <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => setImportOpen(true)}>
             <Upload className="w-3.5 h-3.5" /> Importar
           </Button>
-          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroCSV(filtered, clienteMap, processoMap, taxaMap)}>
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiro(filtered, clienteMap, processoMap, taxaMap)}>
             <Sheet className="w-3.5 h-3.5" /> Exportar Excel
           </Button>
           <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarFinanceiroPDF(filtered, clienteMap, processoMap, taxaMap)}>

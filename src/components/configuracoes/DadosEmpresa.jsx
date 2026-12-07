@@ -10,6 +10,8 @@ import { resolveEmpresaId } from '@/utils/tenantHelper';
 
 const emptyForm = {
   nome_empresa: '',
+  razao_social: '',
+  cnpj: '',
   endereco: '',
   telefone: '',
   email: '',
@@ -39,6 +41,8 @@ export default function DadosEmpresa() {
       setConfigId(c.id);
       setForm({
         nome_empresa: c.nome_empresa || '',
+        razao_social: c.razao_social || '',
+        cnpj: c.cnpj || '',
         endereco: c.endereco || '',
         telefone: c.telefone || '',
         email: c.email || '',
@@ -90,6 +94,17 @@ export default function DadosEmpresa() {
             placeholder="Ex: GF Despachante"
             className="mt-1"
           />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label>Razão social</Label>
+            <Input value={form.razao_social} onChange={set('razao_social')} placeholder="GF Despachante Ltda" className="mt-1" />
+          </div>
+          <div>
+            <Label>CNPJ</Label>
+            <Input value={form.cnpj} onChange={set('cnpj')} placeholder="00.000.000/0001-00" className="mt-1" />
+          </div>
         </div>
 
         <div>

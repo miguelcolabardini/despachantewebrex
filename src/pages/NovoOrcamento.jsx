@@ -12,6 +12,7 @@ import { resolveEmpresaId } from '@/utils/tenantHelper';
 import { format } from 'date-fns';
 import ItensServico from '@/components/orcamento/ItensServico';
 import { gerarOrcamentoPDF } from '@/utils/gerarOrcamentoPDF';
+import { totalOrcamento } from '@/utils/orcamentoCalculo';
 
 const defaultForm = () => ({
   numero_orcamento: null,
@@ -29,6 +30,8 @@ const defaultForm = () => ({
   fone: '',
   contato: '',
   desconto: 0,
+  validade_dias: 15,
+  condicoes_pagamento: '',
   observacoes: '',
 });
 
@@ -78,6 +81,8 @@ export default function NovoOrcamento() {
         fone: orcamento.fone || '',
         contato: orcamento.contato || '',
         desconto: orcamento.desconto || 0,
+        validade_dias: orcamento.validade_dias || 15,
+        condicoes_pagamento: orcamento.condicoes_pagamento || '',
         observacoes: orcamento.observacoes || '',
       });
       setItens(orcamento.itens || []);
@@ -100,14 +105,20 @@ export default function NovoOrcamento() {
     }
   }, [allOrc, id]);
 
-  const calcTotal = () => {
-    const sub = itens.reduce((a, it) => a + (Number(it.valor) || 0), 0);
-    return Math.max(0, sub - (Number(form.desconto) || 0));
-  };
+  const calcTotal = () => totalOrcamento(itens, form.desconto);
+
+  const montarPayload = (data) => ({
+    ...data,
+    desconto: Number(data.desconto) || 0,
+    validade_dias: Number(data.validade_dias) > 0 ? Number(data.validade_dias) : 15,
+    itens,
+    total: calcTotal(),
+    empresa_id: form.empresa_id,
+  });
 
   const saveMutation = useMutation({
     mutationFn: (data) => {
-      const payload = { ...data, itens, total: calcTotal(), empresa_id: form.empresa_id };
+      const payload = montarPayload(data);
       return id
         ? base44.entities.Orcamento.update(id, payload)
         : base44.entities.Orcamento.create(payload);
@@ -119,32 +130,17 @@ export default function NovoOrcamento() {
     },
   });
 
-  const { data: configEmpresa } = useQuery({
-    queryKey: ['config_empresa'],
-    queryFn: () => base44.entities.ConfiguracaoEmpresa.list(),
-    select: (d) => d[0] || {},
-  });
-
   const saveAndPrintMutation = useMutation({
     mutationFn: async (data) => {
-      const payload = { ...data, itens, total: calcTotal(), empresa_id: form.empresa_id };
+      const payload = montarPayload(data);
       const saved = id
         ? await base44.entities.Orcamento.update(id, payload)
         : await base44.entities.Orcamento.create(payload);
-      // buscar config da empresa para garantir o nome no cabeçalho do PDF
-      let cfg = {};
-      try {
-        const configs = await base44.entities.ConfiguracaoEmpresa.list();
-        cfg = configs.find(c => c.empresa_id === form.empresa_id) || configs[0] || {};
-      } catch (_) {}
-      // fallback: se não houver nome da empresa cadastrado, usa o nome do operador (despachante)
-      if (!cfg.nome_empresa && form.operador) cfg = { ...cfg, nome_empresa: form.operador };
-      return { orc: { ...payload, id: saved.id }, cfg };
+      await gerarOrcamentoPDF({ ...payload, id: saved.id }, form.operador);
     },
-    onSuccess: ({ orc, cfg }) => {
+    onSuccess: () => {
       qc.invalidateQueries(['orcamentos']);
       toast.success('Orçamento salvo!');
-      gerarOrcamentoPDF(orc, cfg);
       navigate('/app/orcamentos');
     },
   });
@@ -314,9 +310,17 @@ export default function NovoOrcamento() {
                 </p>
               </div>
             </div>
+            <div>
+              <Label>Validade da proposta (dias)</Label>
+              <Input type="number" min="1" value={form.validade_dias} onChange={set('validade_dias')} className="mt-1" />
+            </div>
+            <div className="col-span-2">
+              <Label>Condições de pagamento</Label>
+              <Textarea value={form.condicoes_pagamento} onChange={set('condicoes_pagamento')} className="mt-1 h-20 resize-none text-sm" placeholder="Ex: 50% na assinatura e 50% na entrega, via Pix ou cartão" />
+            </div>
             <div className="col-span-2">
               <Label>Observações</Label>
-              <Textarea value={form.observacoes} onChange={set('observacoes')} className="mt-1 h-24 resize-none text-sm" placeholder="Condições de pagamento, prazo, etc." />
+              <Textarea value={form.observacoes} onChange={set('observacoes')} className="mt-1 h-24 resize-none text-sm" placeholder="Prazo, documentos necessários, etc." />
             </div>
           </div>
 

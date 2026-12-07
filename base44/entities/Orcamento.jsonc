@@ -14,6 +14,11 @@
       "type": "string",
       "format": "date"
     },
+    "validade_dias": {
+      "type": "number",
+      "default": 15,
+      "description": "Dias de validade da proposta a partir da data de emiss\u00e3o"
+    },
     "ficha": {
       "type": "string"
     },
@@ -58,8 +63,13 @@
           "descricao": {
             "type": "string"
           },
+          "quantidade": {
+            "type": "number",
+            "default": 1
+          },
           "valor": {
-            "type": "number"
+            "type": "number",
+            "description": "Valor unit\u00e1rio"
           }
         }
       }
@@ -70,6 +80,10 @@
     },
     "total": {
       "type": "number"
+    },
+    "condicoes_pagamento": {
+      "type": "string",
+      "description": "Condi\u00e7\u00f5es de pagamento exibidas no PDF"
     },
     "observacoes": {
       "type": "string"

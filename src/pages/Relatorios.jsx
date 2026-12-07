@@ -12,22 +12,7 @@ import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { BarChart3, FileText, CreditCard, Download, Sheet } from 'lucide-react';
 
-function exportarRelatorioCSV(processosFiltrados, clienteMap, servicoMap) {
-  const header = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor', 'Prazo'];
-  const rows = processosFiltrados.map(p => [
-    `#${p.numero || p.id.slice(-6).toUpperCase()}`,
-    clienteMap[p.cliente_id] || '—',
-    servicoMap[p.tipo_servico_id] || '—',
-    p.status,
-    p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
-    p.prazo_estimado || '—',
-  ]);
-  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'relatorio.csv'; a.click();
-  URL.revokeObjectURL(url);
-}
+import { exportarRelatorio } from '@/utils/exportacoes';
 
 function exportarRelatorioPDF(processosFiltrados, clienteMap, servicoMap) {
   import('jspdf').then(({ default: jsPDF }) => {
@@ -197,7 +182,7 @@ export default function Relatorios() {
         <div className="px-5 py-4 border-b border-border flex items-center justify-between flex-wrap gap-3">
           <h2 className="text-sm font-semibold">Processos no Período ({processosFiltrados.length})</h2>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarRelatorioCSV(processosFiltrados, clienteMap, servicoMap)}>
+            <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarRelatorio(processosFiltrados, clienteMap, servicoMap)}>
               <Sheet className="w-3.5 h-3.5" /> Exportar Excel
             </Button>
             <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarRelatorioPDF(processosFiltrados, clienteMap, servicoMap)}>

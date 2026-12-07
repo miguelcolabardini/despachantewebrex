@@ -17,22 +17,7 @@ import EmptyState from '@/components/shared/EmptyState';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 import { toast } from 'sonner';
 
-function exportarClientesCSV(clientes) {
-  const header = ['Nome', 'CPF/CNPJ', 'Telefone', 'E-mail', 'Endereço', 'Observações'];
-  const rows = clientes.map(c => [
-    c.nome || '—',
-    c.cpf_cnpj || '—',
-    c.telefone || '—',
-    c.email || '—',
-    c.endereco || '—',
-    c.observacoes || '—',
-  ]);
-  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'clientes.csv'; a.click();
-  URL.revokeObjectURL(url);
-}
+import { exportarClientes } from '@/utils/exportacoes';
 
 function exportarClientesPDF(clientes) {
   import('jspdf').then(({ default: jsPDF }) => {
@@ -146,7 +131,7 @@ export default function Clientes() {
           />
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarClientesCSV(filtered)}>
+          <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarClientes(filtered)}>
             <Sheet className="w-3.5 h-3.5" /> Exportar Excel
           </Button>
           <Button size="sm" variant="outline" className="gap-2 h-8 text-xs" onClick={() => exportarClientesPDF(filtered)}>

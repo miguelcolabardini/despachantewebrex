@@ -6,7 +6,7 @@ function parseBrazilianNumber(val) {
   if (val === '' || val == null) return null;
   let s = String(val).trim().replace(/[R$\s]/gi, '');
   if (s === '') return null;
-  if (s.includes(',')) {
+  if (s.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(s)) {
     s = s.replace(/\./g, '').replace(',', '.');
   }
   const num = Number(s);

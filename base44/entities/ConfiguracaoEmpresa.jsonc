@@ -9,6 +9,12 @@
     "nome_empresa": {
       "type": "string"
     },
+    "razao_social": {
+      "type": "string"
+    },
+    "cnpj": {
+      "type": "string"
+    },
     "logo_url": {
       "type": "string"
     },

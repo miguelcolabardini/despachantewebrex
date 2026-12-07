@@ -1,191 +1,58 @@
 import { jsPDF } from 'jspdf';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, addDays } from 'date-fns';
+import { base44 } from '@/api/base44Client';
+import { PDF, fonte, carregarLogo, desenharCabecalho, desenharBlocos, desenharTextoLongo, desenharRodapes } from '@/utils/pdfOrcamentoPartes';
+import { desenharTabela, desenharTotais, desenharAssinatura } from '@/utils/pdfOrcamentoTabela';
+import { totalOrcamento } from '@/utils/orcamentoCalculo';
 
-export function gerarOrcamentoPDF(orc, empresa = {}) {
+async function carregarEmpresa(empresaId) {
+  const lista = empresaId
+    ? await base44.entities.ConfiguracaoEmpresa.filter({ empresa_id: empresaId })
+    : await base44.entities.ConfiguracaoEmpresa.list();
+  return lista[0] || {};
+}
+
+const preenchidos = (pares) => pares.filter(([, v]) => v);
+
+// nomeAlternativo: usado no cabeçalho quando a empresa ainda não cadastrou seus dados
+export async function gerarOrcamentoPDF(orc, nomeAlternativo) {
+  const empresa = await carregarEmpresa(orc.empresa_id);
+  if (!empresa.nome_empresa && !empresa.razao_social && nomeAlternativo) empresa.nome_empresa = nomeAlternativo;
+  const logo = await carregarLogo(empresa.logo_url);
+
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const W = 210;
-  const margin = 10;
-  const innerW = W - margin * 2;
-  let y = 10;
-
-  const nomeEmpresa = empresa.nome_empresa || empresa.nome || 'Despachante';
-  const enderecoEmpresa = empresa.endereco || '';
-  const telEmpresa = empresa.telefone ? `Tel: ${empresa.telefone}` : '';
-
-  const linha = (yPos) => {
-    doc.setDrawColor(180);
-    doc.line(margin, yPos, W - margin, yPos);
-  };
-
-  const caixa = (x, yPos, w, h) => {
-    doc.setDrawColor(180);
-    doc.rect(x, yPos, w, h);
-  };
-
-  // ── CABEÇALHO ──
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text(nomeEmpresa, W / 2, y + 6, { align: 'center' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  if (enderecoEmpresa) {
-    doc.text(enderecoEmpresa, W / 2, y + 11, { align: 'center' });
-  }
-  if (telEmpresa) {
-    doc.text(telEmpresa, W / 2, y + 15, { align: 'center' });
-  }
-
-  y += 20;
-  linha(y);
-  y += 4;
-
-  // ── TÍTULO ──
-  const dataFmt = orc.data
-    ? format(parseISO(orc.data), 'dd/MM/yyyy')
-    : format(new Date(), 'dd/MM/yyyy');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text(
-    `ORÇAMENTO DE SERVIÇO - Nº ${orc.numero_orcamento || '—'} - ${dataFmt}`,
-    W / 2,
-    y + 4,
-    { align: 'center' }
-  );
-
-  y += 9;
-  linha(y);
-  y += 4;
-
-  // ── GRID DE DADOS (2 colunas) ──
-  const col1x = margin;
-  const col2x = margin + innerW / 2 + 2;
-  const colW = innerW / 2 - 2;
-
-  const campo = (label, valor, x, yPos) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.text(`${label}:`, x, yPos);
-    doc.setFont('helvetica', 'normal');
-    doc.text(valor || '—', x + doc.getTextWidth(`${label}: `), yPos);
-  };
-
-  const rows = [
-    [['Placa', orc.placa], ['Ficha', orc.ficha]],
-    [['Marca/Modelo', orc.marca_modelo], ['Renavam', orc.renavam]],
-    [['PGU/Reg', orc.pgu_registro], ['Chassis', orc.chassis]],
-    [['Nome', orc.nome_cliente], ['Contato', orc.contato]],
-    [['Endereço', orc.endereco], [`Fone/Cidade`, `${orc.fone || '—'} / ${orc.cidade || '—'}`]],
-    [['Operador', orc.operador], ['', '']],
-  ];
-
-  caixa(margin, y, innerW, rows.length * 6 + 2);
-  rows.forEach(([c1, c2], i) => {
-    const rowY = y + 5 + i * 6;
-    campo(c1[0], c1[1], col1x + 2, rowY);
-    if (c2[0]) campo(c2[0], c2[1], col2x, rowY);
-    if (i < rows.length - 1) {
-      doc.setDrawColor(220);
-      doc.line(margin, rowY + 2, W - margin, rowY + 2);
-    }
-  });
-
-  // linha vertical central
-  const midX = margin + innerW / 2;
-  doc.setDrawColor(180);
-  doc.line(midX, y, midX, y + rows.length * 6 + 2);
-
-  y += rows.length * 6 + 6;
-
-  // ── TABELA DE ITENS ──
-  const thY = y;
-  caixa(margin, thY, innerW - 40, 6);
-  caixa(W - margin - 40, thY, 40, 6);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.text('Descrição do Serviço', margin + 2, thY + 4);
-  doc.text('Vl. Cobrado', W - margin - 38, thY + 4);
-  y += 7;
-
+  const { M, W } = PDF;
   const itens = orc.itens || [];
-  const minLinhas = 5;
-  const totalLinhas = Math.max(itens.length, minLinhas);
+  const emissao = orc.data ? parseISO(orc.data) : new Date();
+  const validade = addDays(emissao, Number(orc.validade_dias) > 0 ? Number(orc.validade_dias) : 15);
+  const numero = orc.numero_orcamento || '';
 
-  for (let i = 0; i < totalLinhas; i++) {
-    const it = itens[i];
-    caixa(margin, y, innerW - 40, 6);
-    caixa(W - margin - 40, y, 40, 6);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    if (it) {
-      doc.text(String(it.descricao || '').substring(0, 55), margin + 2, y + 4);
-      const vlStr = `R$ ${Number(it.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
-      doc.text(vlStr, W - margin - 38, y + 4);
-    }
-    y += 6;
+  let y = desenharCabecalho(doc, empresa, logo) + 10;
+  fonte(doc, 17, 'bold');
+  doc.text(`Orçamento nº ${numero}`, M, y);
+  fonte(doc, 9, 'normal', PDF.CINZA);
+  doc.text(`Emissão: ${format(emissao, 'dd/MM/yyyy')}`, W - M, y - 4, { align: 'right' });
+  fonte(doc, 9, 'bold', PDF.AZUL);
+  doc.text(`Válido até: ${format(validade, 'dd/MM/yyyy')}`, W - M, y + 1, { align: 'right' });
+  const extras = [orc.ficha && `Ficha ${orc.ficha}`, orc.operador && `Atendido por ${orc.operador}`].filter(Boolean).join('   |   ');
+  if (extras) {
+    fonte(doc, 8.5, 'normal', PDF.CINZA);
+    doc.text(extras, M, y + 6);
+    y += 4;
   }
 
-  // ── RODAPÉ DA TABELA: Desconto / Obs / Total ──
-  const rodapeH = 20;
-  caixa(margin, y, 60, rodapeH);
-  caixa(margin + 60, y, innerW - 100, rodapeH);
-  caixa(W - margin - 40, y, 40, rodapeH);
+  y = desenharBlocos(doc, y + 8,
+    preenchidos([['Nome', orc.nome_cliente], ['Contato', orc.contato], ['Telefone', orc.fone], ['Endereço', orc.endereco], ['Cidade', orc.cidade]]),
+    preenchidos([['Placa', orc.placa], ['Marca/Modelo', orc.marca_modelo], ['RENAVAM', orc.renavam], ['Chassi', orc.chassis], ['PGU/Registro', orc.pgu_registro]]));
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.text('Desconto:', margin + 2, y + 5);
-  doc.setFont('helvetica', 'normal');
-  doc.text(
-    `R$ ${Number(orc.desconto || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-    margin + 2, y + 10
-  );
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.text('TOTAL:', margin + 2, y + 17);
-  doc.text(
-    `R$ ${Number(orc.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-    margin + 20, y + 17
-  );
+  y = desenharTabela(doc, y + 8, itens);
+  y = desenharTotais(doc, y, itens, orc.desconto, totalOrcamento(itens, orc.desconto));
+  y = desenharTextoLongo(doc, y + 4, 'Condições de pagamento', orc.condicoes_pagamento);
+  y = desenharTextoLongo(doc, y + 2, 'Observações', orc.observacoes);
+  desenharAssinatura(doc, y, orc.assinatura_cliente);
+  desenharRodapes(doc, `Orçamento nº ${numero}   |   ${empresa.razao_social || empresa.nome_empresa || ''}`);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.text('Observações:', margin + 62, y + 5);
-  doc.setFont('helvetica', 'normal');
-  const obsLines = doc.splitTextToSize(orc.observacoes || '', innerW - 104);
-  doc.text(obsLines, margin + 62, y + 10);
-
-  y += rodapeH + 4;
-
-  // ── AUTORIZAÇÃO / ASSINATURA ──
-  const authH = 20;
-  caixa(margin, y, innerW, authH);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.text(
-    'Autorizo a execução dos serviços acima descritos e concordo com os valores apresentados.',
-    margin + 2, y + 5
-  );
-  doc.text('Assinatura: ____________________________________', margin + 2, y + 12);
-  doc.text(`Data: ____/____/________`, margin + innerW - 50, y + 12);
-
-  // Assinatura digital (base64) se existir
-  if (orc.assinatura_cliente) {
-    try {
-      doc.addImage(orc.assinatura_cliente, 'PNG', margin + 80, y + 2, 50, 15);
-    } catch (_) {}
-  }
-
-  y += authH + 4;
-
-  // ── RODAPÉ DA PÁGINA ──
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(150);
-  doc.text('Página 1 de 1', margin, y + 4);
-  doc.text(`${nomeEmpresa}`, W - margin, y + 4, { align: 'right' });
-
-  // Abrir
-  doc.autoPrint();
-  const blob = doc.output('blob');
-  const url = URL.createObjectURL(blob);
-  window.open(url, '_blank');
+  const nomeArquivo = `orcamento-${numero}.pdf`;
+  const aba = window.open(URL.createObjectURL(doc.output('blob')), '_blank');
+  if (!aba) doc.save(nomeArquivo);
 }

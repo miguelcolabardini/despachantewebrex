@@ -137,7 +137,7 @@ export default function Orcamentos() {
                   <Button size="icon" variant="ghost" className="h-8 w-8" title="Editar" onClick={() => navigate(`/app/orcamentos/${o.id}`)}>
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-8 w-8" title="Imprimir PDF" onClick={() => gerarOrcamentoPDF(o)}>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" title="Imprimir PDF" onClick={() => gerarOrcamentoPDF(o, o.operador)}>
                     <Printer className="w-3.5 h-3.5" />
                   </Button>
                   <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50" title="Enviar via WhatsApp" onClick={() => enviarWhatsApp(o)}>

@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Search, Car, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Search, Car, Pencil, Trash2, Sheet } from 'lucide-react';
+import { exportarVeiculos } from '@/utils/exportacoes';
 import { toast } from 'sonner';
 
 const emptyForm = { cliente_id: '', placa: '', renavam: '', chassi: '', ano: '', modelo: '', marca: '', cor: '' };
@@ -69,9 +70,14 @@ export default function Veiculos() {
         title="Veículos"
         subtitle={`${veiculos.length} veículos cadastrados`}
         action={
-          <Button onClick={() => { setEditing(null); setForm(emptyForm); setOpen(true); }} className="gap-2">
-            <Plus className="w-4 h-4" /> Novo Veículo
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => exportarVeiculos(filtered, clienteMap)} className="gap-2">
+              <Sheet className="w-4 h-4" /> Exportar Excel
+            </Button>
+            <Button onClick={() => { setEditing(null); setForm(emptyForm); setOpen(true); }} className="gap-2">
+              <Plus className="w-4 h-4" /> Novo Veículo
+            </Button>
+          </div>
         }
       />
 

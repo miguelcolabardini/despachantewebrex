@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, X } from 'lucide-react';
+import { subtotalItem, subtotalItens, formatarBRL } from '@/utils/orcamentoCalculo';
 
 export default function ItensServico({ itens, onChange }) {
   function update(i, field, value) {
@@ -10,7 +11,7 @@ export default function ItensServico({ itens, onChange }) {
   }
 
   function add() {
-    onChange([...itens, { descricao: '', valor: 0 }]);
+    onChange([...itens, { descricao: '', quantidade: 1, valor: 0 }]);
   }
 
   function remove(i) {
@@ -30,14 +31,30 @@ export default function ItensServico({ itens, onChange }) {
         <p className="text-xs text-muted-foreground py-2">Nenhum item. Clique em "Adicionar item".</p>
       )}
 
+      {itens.length > 0 && (
+        <div className="hidden sm:flex gap-2 text-[11px] text-muted-foreground mb-1 pr-6">
+          <span className="flex-1">Descrição</span>
+          <span className="w-16">Qtd</span>
+          <span className="w-28">Valor unitário</span>
+          <span className="w-24 text-right">Subtotal</span>
+        </div>
+      )}
+
       <div className="space-y-2">
         {itens.map((it, i) => (
-          <div key={i} className="flex gap-2 items-center">
+          <div key={i} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
             <Input
               value={it.descricao}
               onChange={e => update(i, 'descricao', e.target.value)}
               placeholder="Descrição do serviço"
-              className="flex-1 h-8 text-sm"
+              className="w-full sm:flex-1 h-8 text-sm"
+            />
+            <Input
+              type="number"
+              min="1"
+              value={it.quantidade ?? 1}
+              onChange={e => update(i, 'quantidade', parseInt(e.target.value, 10) || 1)}
+              className="w-16 h-8 text-sm"
             />
             <Input
               type="number"
@@ -46,6 +63,7 @@ export default function ItensServico({ itens, onChange }) {
               placeholder="R$"
               className="w-28 h-8 text-sm"
             />
+            <span className="w-24 text-right text-xs font-medium">{formatarBRL(subtotalItem(it))}</span>
             <button
               type="button"
               onClick={() => remove(i)}
@@ -59,9 +77,7 @@ export default function ItensServico({ itens, onChange }) {
 
       {itens.length > 0 && (
         <div className="flex justify-end mt-2">
-          <span className="text-xs text-muted-foreground">
-            Subtotal: R$ {itens.reduce((a, it) => a + (Number(it.valor) || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-          </span>
+          <span className="text-xs text-muted-foreground">Subtotal: {formatarBRL(subtotalItens(itens))}</span>
         </div>
       )}
     </div>

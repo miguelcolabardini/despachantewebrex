@@ -264,7 +264,7 @@ export default function Documentos() {
         action={
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-2">
-              <Folder className="w-4 h-4" /> Importar CSV
+              <Folder className="w-4 h-4" /> Importar planilha
             </Button>
             <Button onClick={() => setOpen(true)} className="gap-2">
               <Link2 className="w-4 h-4" /> Cadastrar Documento

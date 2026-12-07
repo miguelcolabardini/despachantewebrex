@@ -31,22 +31,7 @@ const BULK_STATUSES = [
   { value: 'cancelado', label: 'Cancelar', color: 'hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30' },
 ];
 
-function exportarProcessosCSV(filtered, clienteMap, servicoMap) {
-  const header = ['Número', 'Cliente', 'Serviço', 'Status', 'Valor', 'Prazo'];
-  const rows = filtered.map(p => [
-    `#${p.numero || p.id.slice(-6).toUpperCase()}`,
-    clienteMap[p.cliente_id] || p.nome_cliente || '—',
-    servicoMap[p.tipo_servico_id] || p.servico_descricao || '—',
-    p.status,
-    p.valor_cobrado ? `R$ ${p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—',
-    p.prazo_estimado || '—',
-  ]);
-  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'processos.csv'; a.click();
-  URL.revokeObjectURL(url);
-}
+import { exportarProcessos } from '@/utils/exportacoes';
 
 function exportarProcessosPDF(filtered, clienteMap, servicoMap) {
   import('jspdf').then(({ default: jsPDF }) => {
@@ -230,7 +215,7 @@ export default function Processos() {
           <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => setImportOpen(true)}>
             <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Importar</span>
           </Button>
-          <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => exportarProcessosCSV(filtered, clienteMap, servicoMap)}>
+          <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => exportarProcessos(filtered, clienteMap, servicoMap)}>
             <Sheet className="w-4 h-4" /> <span className="hidden sm:inline">Excel</span>
           </Button>
           <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => exportarProcessosPDF(filtered, clienteMap, servicoMap)}>

@@ -1,0 +1,60 @@
+// Metadados de cada campo importável: título da coluna na planilha modelo,
+// tipo de validação, descrição do formato e valor de exemplo.
+export const CAMPOS = {
+  nome: { titulo: 'Nome', formato: 'Texto livre', exemplo: 'EXEMPLO João da Silva' },
+  cpf_cnpj: { titulo: 'CPF/CNPJ', tipo: 'documento', formato: 'CPF (11 dígitos) ou CNPJ (14 dígitos), com ou sem pontuação', exemplo: '529.982.247-25' },
+  email: { titulo: 'E-mail', tipo: 'email', formato: 'nome@dominio.com', exemplo: 'joao@email.com' },
+  telefone: { titulo: 'Telefone', tipo: 'telefone', formato: 'DDD + número, com ou sem pontuação', exemplo: '(61) 99999-9999' },
+  endereco: { titulo: 'Endereço', formato: 'Texto livre', exemplo: 'Rua das Flores, 100, Centro' },
+  observacoes: { titulo: 'Observações', formato: 'Texto livre', exemplo: 'Cliente indicado' },
+  cliente_id: { titulo: 'Cliente (ID)', formato: 'ID do cliente no sistema', exemplo: '' },
+  nome_cliente: { titulo: 'Nome do cliente', formato: 'Nome exatamente como está cadastrado', exemplo: 'João da Silva' },
+  placa: { titulo: 'Placa', tipo: 'placa', formato: 'Padrão antigo ABC-1234 ou Mercosul ABC1D23', exemplo: 'ABC1D23' },
+  modelo: { titulo: 'Modelo', formato: 'Texto livre', exemplo: 'Civic' },
+  marca: { titulo: 'Marca', formato: 'Texto livre', exemplo: 'Honda' },
+  ano: { titulo: 'Ano', tipo: 'numero', formato: 'Número com 4 dígitos', exemplo: 2020 },
+  renavam: { titulo: 'RENAVAM', tipo: 'renavam', formato: '9 a 11 dígitos', exemplo: '00123456789' },
+  chassi: { titulo: 'Chassi', tipo: 'chassi', formato: '17 letras e números', exemplo: '9BWZZZ377VT004251' },
+  cor: { titulo: 'Cor', formato: 'Texto livre', exemplo: 'Prata' },
+  origem: { titulo: 'Origem', formato: 'Texto livre', exemplo: 'Indicação' },
+  servico_interesse: { titulo: 'Serviço de interesse', formato: 'Texto livre', exemplo: 'Transferência' },
+  processo_id: { titulo: 'Processo (ID)', formato: 'ID do processo no sistema', exemplo: '' },
+  descricao: { titulo: 'Descrição', formato: 'Texto livre', exemplo: 'Taxa de transferência' },
+  valor: { titulo: 'Valor', tipo: 'moeda', formato: 'Número em reais, ex: 150,00', exemplo: 150 },
+  valor_pago: { titulo: 'Valor pago', tipo: 'moeda', formato: 'Número em reais', exemplo: 0 },
+  vencimento: { titulo: 'Vencimento', tipo: 'data', formato: 'Data dd/mm/aaaa', exemplo: '2026-12-31' },
+  data_pagamento: { titulo: 'Data de pagamento', tipo: 'data', formato: 'Data dd/mm/aaaa', exemplo: '' },
+  status: { titulo: 'Status', formato: 'Status conforme o sistema', exemplo: 'pendente' },
+  numero: { titulo: 'Número do processo', formato: 'Texto ou número', exemplo: '1001' },
+  veiculo_id: { titulo: 'Veículo (ID)', formato: 'ID do veículo no sistema', exemplo: '' },
+  servico_id: { titulo: 'ID antigo', formato: 'ID do sistema anterior (opcional)', exemplo: '' },
+  tipo_servico_id: { titulo: 'Tipo de serviço (ID)', formato: 'ID do tipo de serviço', exemplo: '' },
+  tipo_servico_ids: { titulo: 'Tipos de serviço (IDs)', formato: 'IDs separados por vírgula', exemplo: '' },
+  servico_descricao: { titulo: 'Serviço', formato: 'Texto livre', exemplo: 'Transferência' },
+  responsavel_id: { titulo: 'Responsável (ID)', formato: 'ID do usuário responsável', exemplo: '' },
+  prazo_estimado: { titulo: 'Prazo', tipo: 'data', formato: 'Data dd/mm/aaaa', exemplo: '2026-12-31' },
+  valor_cobrado: { titulo: 'Valor cobrado', tipo: 'moeda', formato: 'Número em reais', exemplo: 350 },
+  valor_total: { titulo: 'Valor total', tipo: 'moeda', formato: 'Número em reais', exemplo: 350 },
+  data_servico: { titulo: 'Data do serviço', tipo: 'data', formato: 'Data dd/mm/aaaa', exemplo: '2026-12-01' },
+  placa_veiculo: { titulo: 'Placa do veículo', tipo: 'placa', formato: 'ABC-1234 ou ABC1D23', exemplo: 'ABC1D23' },
+  nome_veiculo: { titulo: 'Veículo', formato: 'Texto livre', exemplo: 'Honda Civic' },
+  tipo: { titulo: 'Tipo', formato: 'cnh, crlv, crv, comprovante_residencia, nota_fiscal, contrato, procuracao ou outro', exemplo: 'cnh' },
+  file_url: { titulo: 'Link do arquivo', formato: 'Endereço https do arquivo', exemplo: '' },
+  obrigatorio: { titulo: 'Obrigatório', formato: 'true ou false', exemplo: 'true' },
+  solicitado_em: { titulo: 'Solicitado em', tipo: 'data', formato: 'Data dd/mm/aaaa', exemplo: '' },
+  enviado_em: { titulo: 'Enviado em', tipo: 'data', formato: 'Data dd/mm/aaaa', exemplo: '' },
+};
+
+// chaveDuplicado: campo usado para detectar registros repetidos
+export const ENTIDADES_IMPORTACAO = {
+  Cliente: { label: 'Clientes', requiredFields: ['nome'], chaveDuplicado: 'cpf_cnpj', fields: ['nome', 'cpf_cnpj', 'email', 'telefone', 'endereco', 'observacoes'] },
+  Veiculo: { label: 'Veículos', requiredFields: ['cliente_id', 'placa', 'modelo'], chaveDuplicado: 'placa', fields: ['cliente_id', 'placa', 'modelo', 'marca', 'ano', 'renavam', 'chassi', 'cor'] },
+  Lead: { label: 'Leads', requiredFields: ['nome'], fields: ['nome', 'telefone', 'email', 'origem', 'servico_interesse', 'observacoes'] },
+  Cobranca: { label: 'Cobranças', requiredFields: [], fields: ['processo_id', 'cliente_id', 'descricao', 'valor', 'valor_pago', 'vencimento', 'data_pagamento', 'status', 'observacoes'] },
+  Processo: { label: 'Processos', requiredFields: [], fields: ['numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'servico_id', 'tipo_servico_id', 'tipo_servico_ids', 'servico_descricao', 'responsavel_id', 'status', 'prazo_estimado', 'valor_cobrado', 'valor_pago', 'valor_total', 'data_servico', 'placa_veiculo', 'nome_veiculo', 'observacoes'] },
+  Documento: { label: 'Documentos', requiredFields: ['nome'], fields: ['nome', 'tipo', 'cliente_id', 'nome_cliente', 'processo_id', 'servico_id', 'file_url', 'status', 'observacoes', 'obrigatorio', 'solicitado_em', 'enviado_em'] },
+};
+
+export const LIMITE_LINHAS_IMPORTACAO = 2000;
+
+export const tituloCampo = (campo) => CAMPOS[campo]?.titulo || campo;
