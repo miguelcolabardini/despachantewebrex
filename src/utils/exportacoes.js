@@ -1,4 +1,4 @@
-import { exportarPlanilha } from '@/utils/planilhaExcel';
+import { exportarPlanilha, mascararCpf } from '@/utils/planilhaExcel';
 
 const STATUS = {
   aguardando_docs: 'Aguardando Docs',
@@ -23,7 +23,7 @@ export const exportarClientes = (clientes) => exportarPlanilha({
   linhas: clientes,
   colunas: [
     { titulo: 'Nome', valor: (c) => c.nome },
-    { titulo: 'CPF/CNPJ', valor: (c) => c.cpf_cnpj },
+    { titulo: 'CPF/CNPJ', valor: (c) => mascararCpf(c.cpf_cnpj) },
     { titulo: 'Telefone', valor: (c) => c.telefone },
     { titulo: 'E-mail', valor: (c) => c.email },
     { titulo: 'Endereço', valor: (c) => c.endereco },

@@ -11,6 +11,13 @@ const FORMATOS = {
 
 const VAZIOS = ['', '—', '–'];
 
+// CPF é dado pessoal (LGPD): nunca sai completo em planilha ou PDF. CNPJ é mantido.
+export function mascararCpf(valor) {
+  const d = String(valor || '').replace(/\D/g, '');
+  if (d.length !== 11) return valor;
+  return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+}
+
 // Impede que o Excel interprete o texto como fórmula.
 export function protegerFormula(valor) {
   return /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor;

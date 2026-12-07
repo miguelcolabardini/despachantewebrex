@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { suggestMapping, normalize } from '@/utils/csvParser';
 import { CAMPOS, ENTIDADES_IMPORTACAO } from '@/utils/camposImportacao';
-import { lerPlanilha, exportarPlanilha, baixarPlanilhaModelo } from '@/utils/planilhaExcel';
+import { lerPlanilha, exportarPlanilha, baixarPlanilhaModelo, mascararCpf } from '@/utils/planilhaExcel';
 import { prepararImportacao, executarImportacao } from '@/utils/executarImportacao';
 import { descreverErro } from '@/utils/validacaoImportacao';
 
@@ -74,7 +74,7 @@ export default function useImportacao(entidade, onSuccess) {
     colunas: [
       { titulo: 'Linha', tipo: 'numero', valor: (e) => e.linha },
       { titulo: 'Problema', valor: (e) => descreverErro(e) },
-      { titulo: 'Valor encontrado', valor: (e) => e.valor },
+      { titulo: 'Valor encontrado', valor: (e) => (e.campo === 'cpf_cnpj' ? mascararCpf(e.valor) : e.valor) },
     ],
     linhas: linhas.flatMap((l) => l.erros.map((e) => ({ ...e, linha: l.linha }))),
   });
