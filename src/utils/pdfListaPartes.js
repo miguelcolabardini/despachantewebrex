@@ -2,16 +2,10 @@
 import { fonte } from '@/utils/pdfOrcamentoPartes';
 
 export const L = {
-  W: 210, H: 297, M: 14, CW: 182, LIMITE_Y: 279,
+  W: 210, H: 297, M: 14, CW: 182, LIMITE_Y: 278,
   NAVY: [15, 32, 68], TEXTO: [30, 41, 59], CINZA: [100, 116, 139],
-  LINHA: [226, 232, 240], LINHA_MEDIA: [203, 213, 225],
-};
-
-// Cor do ponto indicador de cada status (tons sóbrios).
-const COR_STATUS = {
-  'Aguardando Docs': [202, 138, 4], 'Aguardando Taxas': [234, 88, 12], Pendente: [202, 138, 4],
-  'Em Andamento': [37, 99, 235], Finalizado: [22, 163, 74], Pago: [22, 163, 74],
-  Cancelado: [148, 163, 184], Vencido: [220, 38, 38],
+  LINHA: [218, 226, 236], LINHA_MEDIA: [203, 213, 225],
+  AZUL: [29, 78, 216], AZUL_CLARO: [239, 245, 255], BRANCO: [255, 255, 255],
 };
 
 function linha(doc, y, cor, espessura = 0.15) {
@@ -39,7 +33,7 @@ export function cabecalhoRelatorio(doc, empresa, logo, titulo, emissao) {
   fonte(doc, 7.5, 'normal', L.CINZA);
   doc.text(emissao, W - M, M + 9.5, { align: 'right' });
 
-  linha(doc, M + 15, L.LINHA_MEDIA, 0.2);
+  linha(doc, M + 15, L.AZUL, 0.5);
   return M + 15;
 }
 
@@ -48,7 +42,7 @@ export function cabecalhoContinuacao(doc, titulo) {
   doc.text(titulo, L.M, L.M + 3);
   fonte(doc, 7.5, 'normal', L.CINZA);
   doc.text('continuação', L.W - L.M, L.M + 3, { align: 'right' });
-  linha(doc, L.M + 6, L.LINHA_MEDIA, 0.2);
+  linha(doc, L.M + 6, L.AZUL, 0.5);
   return L.M + 6;
 }
 
@@ -70,22 +64,22 @@ export function faixaIndicadores(doc, y, itens) {
 }
 
 export function cabecalhoTabela(doc, y, colunas, ws) {
-  fonte(doc, 7, 'bold', L.CINZA);
+  doc.setFillColor(...L.NAVY);
+  doc.rect(L.M, y, L.CW, 8, 'F');
+  fonte(doc, 7, 'bold', L.BRANCO);
   let x = L.M;
   colunas.forEach((c, i) => {
     const dir = c.alinhar === 'right';
-    doc.text(c.titulo.toUpperCase(), dir ? x + ws[i] - 2 : x + 2, y + 5, { align: dir ? 'right' : 'left', charSpace: 0.3 });
+    doc.text(c.titulo.toUpperCase(), dir ? x + ws[i] - 2.5 : x + 2.5, y + 5.2, { align: dir ? 'right' : 'left', charSpace: 0.3 });
     x += ws[i];
   });
-  linha(doc, y + 7.5, L.NAVY, 0.35);
-  return y + 7.5;
+  return y + 8;
 }
 
+// Status sempre em texto neutro, mesma cor e estilo para qualquer situação.
 export function celulaStatus(doc, texto, x, y) {
-  doc.setFillColor(...(COR_STATUS[texto] || L.CINZA));
-  doc.circle(x + 3, y + 3.9, 0.9, 'F');
   fonte(doc, 8, 'normal', L.TEXTO);
-  doc.text(texto, x + 5.5, y + 4.9);
+  doc.text(texto, x + 2.5, y + 4.9);
 }
 
 export function linhaSeparadora(doc, y) {
@@ -93,17 +87,30 @@ export function linhaSeparadora(doc, y) {
 }
 
 export function linhaTotal(doc, y, colunas, ws, linhas) {
-  linha(doc, y, L.NAVY, 0.35);
+  doc.setFillColor(...L.AZUL_CLARO);
+  doc.setDrawColor(...L.LINHA_MEDIA);
+  doc.setLineWidth(0.15);
+  doc.rect(L.M, y, L.CW, 9, 'FD');
   let x = L.M;
   colunas.forEach((c, i) => {
-    if (i === 0) { fonte(doc, 8, 'bold', L.TEXTO); doc.text('Total', x + 2, y + 5.5); }
+    if (i === 0) { fonte(doc, 8.5, 'bold', L.NAVY); doc.text('Total', x + 2.5, y + 5.9); }
     if (c.somar) {
-      fonte(doc, 8.5, 'bold', L.TEXTO);
-      doc.text(c.formatar(linhas.reduce((a, l) => a + (c.somar(l) || 0), 0)), x + ws[i] - 2, y + 5.5, { align: 'right' });
+      fonte(doc, 9, 'bold', L.NAVY);
+      doc.text(c.formatar(linhas.reduce((a, l) => a + (c.somar(l) || 0), 0)), x + ws[i] - 2.5, y + 5.9, { align: 'right' });
     }
     x += ws[i];
   });
-  return y + 8;
+  return y + 9;
+}
+
+// Acabamento institucional: faixa azul-marinho e cunha em azul na base da página.
+function acabamento(doc) {
+  const { W, H } = L;
+  doc.setFillColor(...L.AZUL);
+  doc.triangle(W - 78, H, W, H, W, H - 9, 'F');
+  doc.setFillColor(...L.NAVY);
+  doc.rect(0, H - 3, W, 3, 'F');
+  doc.triangle(W - 48, H - 3, W, H - 3, W, H - 7, 'F');
 }
 
 export function rodapes(doc, texto) {
@@ -112,9 +119,10 @@ export function rodapes(doc, texto) {
     doc.setPage(i);
     doc.setDrawColor(...L.LINHA);
     doc.setLineWidth(0.15);
-    doc.line(L.M, L.H - 12, L.W - L.M, L.H - 12);
+    doc.line(L.M, L.H - 15, L.W - L.M, L.H - 15);
     fonte(doc, 7, 'normal', L.CINZA);
-    doc.text(texto, L.M, L.H - 8);
-    doc.text(`Página ${i} de ${total}`, L.W - L.M, L.H - 8, { align: 'right' });
+    doc.text(texto, L.M, L.H - 11);
+    doc.text(`Página ${i} de ${total}`, L.W - L.M, L.H - 11, { align: 'right' });
+    acabamento(doc);
   }
 }

@@ -9,7 +9,7 @@ import {
 } from '@/utils/pdfListaPartes';
 
 const ALTURA_LINHA_TEXTO = 3.6;
-const PADDING_VERTICAL = 3.4;
+const PADDING_VERTICAL = 4;
 
 function larguras(colunas) {
   const soma = colunas.reduce((a, c) => a + (c.peso || 1), 0);
@@ -43,7 +43,7 @@ export async function gerarPdfLista({ titulo, arquivo, colunas, linhas, resumo }
   linhas.forEach((item) => {
     const textos = colunas.map((c) => String(c.valor(item) ?? ''));
     fonte(doc, 8, 'normal');
-    const quebras = colunas.map((c, i) => (c.status ? [textos[i]] : doc.splitTextToSize(textos[i], ws[i] - 4)));
+    const quebras = colunas.map((c, i) => (c.status ? [textos[i]] : doc.splitTextToSize(textos[i], ws[i] - 5)));
     const altura = Math.max(...quebras.map((q) => q.length)) * ALTURA_LINHA_TEXTO + PADDING_VERTICAL;
     if (y + altura > L.LIMITE_Y) y = novaPagina();
 
@@ -54,7 +54,7 @@ export async function gerarPdfLista({ titulo, arquivo, colunas, linhas, resumo }
       } else {
         const dir = c.alinhar === 'right';
         fonte(doc, 8, c.destaque ? 'bold' : 'normal', c.destaque ? L.NAVY : L.TEXTO);
-        doc.text(quebras[i], dir ? x + ws[i] - 2 : x + 2, y + 4.9, { align: dir ? 'right' : 'left', lineHeightFactor: 1.25 });
+        doc.text(quebras[i], dir ? x + ws[i] - 2.5 : x + 2.5, y + 4.9, { align: dir ? 'right' : 'left', lineHeightFactor: 1.25 });
       }
       x += ws[i];
     });

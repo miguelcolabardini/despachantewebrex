@@ -79,7 +79,6 @@ function pdfProcessos(titulo, arquivo, processos, clienteMap, servicoMap) {
     resumo: [
       { rotulo: 'Total de processos', valor: processos.length },
       { rotulo: 'Em aberto', valor: ativos },
-      { rotulo: 'Finalizados', valor: processos.filter((p) => p.status === 'finalizado').length },
       { rotulo: 'Valor total', valor: formatarBRL(total) },
     ],
     colunas: [
