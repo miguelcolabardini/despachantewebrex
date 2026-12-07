@@ -7,6 +7,7 @@ import FeaturesSection from '@/components/landing/FeaturesSection';
 import HowItWorksSection from '@/components/landing/HowItWorksSection';
 import TestimonialsSection from '@/components/landing/TestimonialsSection';
 import FaqSection from '@/components/landing/FaqSection';
+import PricingSection from '@/components/landing/PricingSection';
 import BetaSignupSection from '@/components/landing/BetaSignupSection';
 import CtaSection from '@/components/landing/CtaSection';
 import LandingFooter from '@/components/landing/LandingFooter';
@@ -27,7 +28,7 @@ export default function LandingPage() {
       <HeroSection />
       <FeaturesSection />
       <HowItWorksSection />
-      {/* PricingSection oculto durante a fase Beta — reativar quando os planos comerciais forem definidos */}
+      <PricingSection />
       <TestimonialsSection />
       <FaqSection />
       <BetaSignupSection />

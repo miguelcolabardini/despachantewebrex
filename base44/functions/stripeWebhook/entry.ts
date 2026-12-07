@@ -47,12 +47,13 @@ export default async function (req) {
       const empresaId = meta.empresa_id || session.client_reference_id;
       const plano = meta.plano || 'start';
 
-      if (empresaId) {
+      if (empresaId && meta.base44_test_checkout !== 'true') {
         const base44 = createClientFromRequest(req);
         const limites = PLANO_LIMITES[plano] || PLANO_LIMITES.start;
         const existentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
         if (existentes && existentes.length > 0) {
           await base44.asServiceRole.entities.PlanoEmpresa.update(existentes[0].id, {
+            ...(meta.desconto_aplicado === 'true' ? { desconto_utilizado: true } : {}),
             plano,
             ativo: true,
             acesso_bloqueado: false,

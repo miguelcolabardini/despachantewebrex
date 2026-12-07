@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import InfoPageLayout from '@/components/landing/InfoPageLayout';
+import { PLANOS, OFERTA, REGRAS_OFERTA, precoPlano } from '@/lib/planos-config';
 
 const Q = 'text-lg font-bold text-white pt-6';
 
@@ -17,16 +18,20 @@ export default function CentralAjuda() {
 
       <h2 className={Q}>Quanto dura o período de teste?</h2>
       <p>
-        O trial dura 7 dias, com acesso a todos os recursos do plano Premium — gestão completa de processos,
-        clientes, financeiro, documentos, WhatsApp e Portal do Cliente.
+        O teste gratuito dura {OFERTA.trialDias} dias, com todos os recursos do plano Premium e sem cartão de crédito.
       </p>
 
+      <h2 className={Q}>Quais são os planos e valores?</h2>
+      <ul className="list-disc pl-5 space-y-1">
+        {PLANOS.map((p) => (
+          <li key={p.id}>{p.nome}: {precoPlano(p.id)}/mês. {p.recursos.filter((r) => !r.startsWith('Tudo do')).join(', ')}.</li>
+        ))}
+      </ul>
+
       <h2 className={Q}>Como funciona o desconto pós-feedback?</h2>
-      <p>
-        Ao final do trial, você pode enviar um feedback sobre a sua experiência. Empresas que enviam feedback
-        ganham 50% de desconto por 6 meses no plano Premium após o lançamento oficial. O benefício é válido uma
-        vez por empresa.
-      </p>
+      <ul className="list-disc pl-5 space-y-1">
+        {REGRAS_OFERTA.map((r) => <li key={r}>{r}</li>)}
+      </ul>
 
       <h2 className={Q}>Como meus clientes acompanham os processos?</h2>
       <p>

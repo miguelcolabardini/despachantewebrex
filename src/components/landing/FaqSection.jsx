@@ -1,10 +1,19 @@
 import { useState } from 'react';
 import { ChevronDown, Plus, Minus } from 'lucide-react';
+import { PLANOS, OFERTA, REGRAS_OFERTA, precoPlano } from '@/lib/planos-config';
 
 const faqs = [
   {
     q: 'Preciso de cartão de crédito para testar?',
-    a: 'Não. O acesso antecipado inclui 7 dias de teste grátis, sem precisar cadastrar nenhuma forma de pagamento.',
+    a: `Não. Quem é aprovado no acesso antecipado ganha ${OFERTA.trialDias} dias grátis do plano Premium, sem cartão de crédito. A cobrança só começa quando você escolhe um plano.`,
+  },
+  {
+    q: 'Quanto custam os planos?',
+    a: PLANOS.map((p) => `${p.nome}: ${precoPlano(p.id)}/mês`).join('. ') + '.',
+  },
+  {
+    q: 'Como funciona o desconto de acesso antecipado?',
+    a: REGRAS_OFERTA.slice(1).join(' '),
   },
   {
     q: 'Posso importar meus dados de planilhas?',

@@ -33,7 +33,7 @@
     "creditos_ia_teto_seguranca": {
       "type": "number",
       "default": 5000,
-      "description": "Teto de seguran\u00e7a mensal para planos premium/ilimitados \u2014 protege contra consumo an\u00f4malo de API"
+      "description": "Teto de seguran\u00e7a mensal para planos premium/ilimitados"
     },
     "automacoes_limite": {
       "type": "number",
@@ -55,36 +55,51 @@
     "trial_ativo": {
       "type": "boolean",
       "default": false,
-      "description": "Se a empresa est\u00e1 em per\u00edodo de trial"
+      "description": "Se a empresa est\u00e1 em per\u00edodo de teste"
     },
     "trial_termina_em": {
       "type": "string",
       "format": "date-time",
-      "description": "Data/hora de t\u00e9rmino do trial"
+      "description": "Data/hora de t\u00e9rmino do teste"
     },
     "acesso_bloqueado": {
       "type": "boolean",
       "default": false,
-      "description": "true quando o trial acaba sem convers\u00e3o"
+      "description": "true quando o teste acaba sem assinatura"
     },
     "desconto_percentual": {
       "type": "number",
       "default": 0,
-      "description": "Desconto aplicado no plano"
+      "description": "Desconto liberado no Premium"
     },
     "desconto_valido_ate": {
       "type": "string",
       "format": "date-time",
-      "description": "Validade do desconto"
+      "description": "Legado: validade do desconto"
     },
     "desconto_motivo": {
       "type": "string",
       "description": "Motivo do desconto concedido"
     },
+    "desconto_liberado_em": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Quando o feedback liberou o desconto"
+    },
+    "desconto_prazo_resgate": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fim do teste + 30 dias: prazo para assinar com desconto"
+    },
+    "desconto_utilizado": {
+      "type": "boolean",
+      "default": false,
+      "description": "true ap\u00f3s a assinatura do Premium com desconto (uma vez por empresa)"
+    },
     "feedback_beta_enviado": {
       "type": "boolean",
       "default": false,
-      "description": "Se a solicita\u00e7\u00e3o de feedback beta j\u00e1 foi enviada \u00e0 empresa"
+      "description": "Se o feedback do acesso antecipado j\u00e1 foi enviado"
     }
   },
   "required": [

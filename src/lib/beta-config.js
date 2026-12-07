@@ -23,8 +23,8 @@ export const BETA_CONFIG = {
   planUpgradeEnabled: true,
 
   // ═══ Mensagens ═══
-  betaNotice: 'Acesso restrito — fase Beta com convite',
-  betaUnauthorizedMessage: 'Sua conta ainda não foi autorizada para participar da fase Beta.',
+  betaNotice: 'Acesso antecipado mediante aprovação',
+  betaUnauthorizedMessage: 'Sua conta ainda não foi autorizada a participar do acesso antecipado.',
 };
 
 // ═══ Helpers ═══

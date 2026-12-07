@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+import { OFERTA, TEXTO_PREMIUM_COM_DESCONTO } from '@/lib/planos-config';
+
 const INSTAGRAM_PERFIL = 'despachantewebrex';
 const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_PERFIL}/`;
 
@@ -19,17 +21,17 @@ const passos = [
   {
     num: '02',
     title: 'Siga nosso Instagram',
-    desc: `Acompanhe as novidades da plataforma em @${INSTAGRAM_PERFIL}. É um requisito para participar do Beta.`,
+    desc: `Acompanhe as novidades da plataforma em @${INSTAGRAM_PERFIL}. É um requisito para participar do acesso antecipado.`,
   },
   {
     num: '03',
     title: 'Receba o convite por e-mail',
-    desc: 'Se aprovado, você recebe um convite por e-mail e usa 7 dias grátis com todos os recursos do plano Premium.',
+    desc: `Se aprovado, você recebe um convite por e-mail e, ao aceitar, ganha ${OFERTA.trialDias} dias grátis do plano Premium, sem cartão de crédito.`,
   },
   {
     num: '04',
     title: 'Envie seu feedback',
-    desc: 'Ao final do período, conte como foi sua experiência e ganhe 50% de desconto no Premium por 6 meses.',
+    desc: `Durante os ${OFERTA.trialDias} dias, responda o feedback e o Premium sai por ${TEXTO_PREMIUM_COM_DESCONTO}.`,
   },
 ];
 
@@ -116,10 +118,10 @@ export default function BetaSignupSection() {
         <div className="text-center mb-16">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Acesso Antecipado</span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight uppercase">
-            Participe do Beta
+            Participe do acesso antecipado
           </h2>
           <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-            Somos uma plataforma em fase Beta, com vagas limitadas e análise manual de cada inscrição.
+            Estamos em acesso antecipado, mediante aprovação, com análise manual de cada inscrição.
             Sem promessas vazias: veja abaixo exatamente como funciona.
           </p>
         </div>

@@ -64,19 +64,25 @@ export function textoParaHtml(texto) {
 }
 
 /**
- * E-mail de convite Beta (enviado ao despachante aprovado).
+ * E-mail de convite de acesso antecipado (enviado ao despachante aprovado).
  */
 export function emailConviteBeta({ nome, conviteLink }) {
   const conteudo = `
 <p style="margin:0 0 18px 0;font-size:20px;font-weight:500;color:#ffffff;">Seu acesso Premium de 7 dias grátis está liberado</p>
 <p style="margin:0 0 14px 0;">Olá${nome ? ', ' + escapeHtml(nome) : ''}!</p>
-<p style="margin:0 0 24px 0;">Sua inscrição no acesso antecipado foi aprovada. Você tem <strong style="color:#ffffff;">7 dias grátis</strong> para usar o DespachanteWebrex com todos os recursos do plano Premium — sem custo e sem compromisso. Crie sua conta pelo botão abaixo e comece agora.</p>
+<p style="margin:0 0 24px 0;">Sua inscrição no acesso antecipado foi aprovada. Ao aceitar o convite, você ganha <strong style="color:#ffffff;">7 dias grátis</strong> do plano Premium, sem cartão de crédito. Crie sua conta pelo botão abaixo e comece agora.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#161616;border:1px solid #2a2a2a;border-radius:10px;">
 <tr>
 <td style="padding:20px 24px;">
 <p style="margin:0 0 10px 0;font-family:${FONT};font-size:14px;font-weight:bold;color:#ffffff;">O que você recebe:</p>
-<p style="margin:0 0 6px 0;font-family:${FONT};font-size:13px;line-height:1.6;color:#b8b8b8;">&bull; 7 dias grátis com todos os recursos do plano Premium</p>
-<p style="margin:0;font-family:${FONT};font-size:13px;line-height:1.6;color:#b8b8b8;">&bull; Ao final do período, envie um feedback sobre a sua experiência e ganhe 50% de desconto por 6 meses no plano Premium</p>
+${[
+  '7 dias grátis do plano Premium, sem cartão de crédito.',
+  'Nesses 7 dias, responda o formulário de feedback (nota de 1 a 5, mensagem com no mínimo 40 caracteres e 3 perguntas curtas). Só o feedback completo libera o desconto.',
+  'Com o feedback enviado, o Premium sai por R$ 200,00/mês nos primeiros 6 meses, depois R$ 400,00/mês.',
+  'O desconto vale somente no plano Premium (Start e Pro não têm desconto), uma única vez por empresa, e conta a partir da primeira cobrança paga.',
+  'O prazo para assinar e usar o desconto é de 30 dias depois do fim do teste.',
+  'Se não houver assinatura, o acesso é bloqueado ao fim dos 7 dias e os dados ficam guardados.',
+].map((t) => `<p style="margin:0 0 6px 0;font-family:${FONT};font-size:13px;line-height:1.6;color:#b8b8b8;">&bull; ${t}</p>`).join('')}
 </td>
 </tr>
 </table>

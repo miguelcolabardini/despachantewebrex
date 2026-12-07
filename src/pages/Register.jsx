@@ -86,7 +86,7 @@ export default function Register() {
         Cadastrar com Google
       </Button>
       <p className="text-xs text-muted-foreground text-center mt-4">
-        Ao continuar, você concorda em participar da fase Beta do Despacha Flow Pro.
+        Ao continuar, você concorda em participar do acesso antecipado do DespachanteWebrex.
       </p>
     </AuthLayout>
   );

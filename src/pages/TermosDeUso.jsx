@@ -1,4 +1,5 @@
 import InfoPageLayout from '@/components/landing/InfoPageLayout';
+import { PLANOS, OFERTA, REGRAS_OFERTA, precoPlano } from '@/lib/planos-config';
 
 const H2 = 'text-lg font-bold text-white pt-6';
 
@@ -17,11 +18,14 @@ export default function TermosDeUso() {
       <h2 className={H2}>2. Acesso antecipado e período de teste</h2>
       <p>
         O acesso hoje acontece exclusivamente pelo acesso antecipado, mediante aprovação e convite. Cada empresa convidada recebe
-        um período de teste (trial) de 7 dias com os recursos do plano Premium. Durante o acesso antecipado, o serviço é
+        um teste gratuito de {OFERTA.trialDias} dias com os recursos do plano Premium, sem cartão de crédito. Durante o acesso antecipado, o serviço é
         oferecido sem garantias de disponibilidade contínua: podem ocorrer instabilidades, ajustes e alterações
-        de funcionalidades sem aviso prévio. Ao final do trial, o acesso é encerrado caso não haja conversão para
-        um plano.
+        de funcionalidades sem aviso prévio.
       </p>
+      <p>Regras da oferta de acesso antecipado:</p>
+      <ul className="list-disc pl-5 space-y-1">
+        {REGRAS_OFERTA.map((r) => <li key={r}>{r}</li>)}
+      </ul>
 
       <h2 className={H2}>3. Condições de uso</h2>
       <p>
@@ -33,10 +37,14 @@ export default function TermosDeUso() {
 
       <h2 className={H2}>4. Planos e preços</h2>
       <p>
-        Durante o acesso antecipado o uso é gratuito (trial). Após o lançamento oficial, os planos e preços poderão
-        ser criados, alterados ou descontinuados, e serão comunicados com antecedência. Os valores praticados
-        durante o acesso antecipado não constituem compromisso de preço para o lançamento.
+        Após o teste gratuito, o uso da plataforma depende da assinatura de um dos planos mensais abaixo. Mudanças
+        de preço serão comunicadas com antecedência.
       </p>
+      <ul className="list-disc pl-5 space-y-1">
+        {PLANOS.map((p) => (
+          <li key={p.id}>{p.nome}: {precoPlano(p.id)}/mês.</li>
+        ))}
+      </ul>
 
       <h2 className={H2}>5. Limitação de responsabilidade</h2>
       <p>

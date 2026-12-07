@@ -1,14 +1,25 @@
-// Mapeamento dos planos de assinatura → preços do Stripe (modo de teste).
-// Valores: Start R$ 55,99 · Pro R$ 99,99 · Premium R$ 220,00 (BRL/mês).
-// Ao migrar para o modo live, substitua os price_ids pelos da conta live.
+// Mapeamento dos planos de assinatura para os preços reais do Stripe (modo live, BRL/mês).
+// Valores: Start R$ 74,99 · Pro R$ 150,00 · Premium R$ 400,00.
+// Devem bater com src/lib/planos-config.js.
 export const STRIPE_PRICE_IDS = {
-  start: 'price_1UNcxlLE4Fisy7fyzOLIB4WE',
-  pro: 'price_1UNcxlLE4Fisy7fyJTVRbkGA',
-  premium: 'price_1UNcxmLE4Fisy7fyY30av6Re',
+  start: 'price_1Uk7PICV14QXcaXslOp7qmbh',
+  pro: 'price_1Uk7PJCV14QXcaXs2tm9aIxP',
+  premium: 'price_1Uk7PJCV14QXcaXsa8yaGUFn',
 };
+
+// Cupom único: 50% por 6 meses, restrito ao produto Premium.
+export const CUPOM_ACESSO_ANTECIPADO = 'ACESSO_ANTECIPADO_50';
 
 export const PLANO_LIMITES = {
   start: { processos: 30, usuarios: 1, creditos: 0, automacoes: 0 },
   pro: { processos: 100, usuarios: 5, creditos: 300, automacoes: 100 },
   premium: { processos: -1, usuarios: -1, creditos: 2000, automacoes: 500 },
 };
+
+// Desconto disponível: feedback enviado, ainda não usado e dentro do prazo de resgate.
+export function descontoDisponivel(pe: any): boolean {
+  if (!pe || !pe.feedback_beta_enviado || pe.desconto_utilizado) return false;
+  if (Number(pe.desconto_percentual || 0) <= 0) return false;
+  const prazo = pe.desconto_prazo_resgate || pe.desconto_valido_ate;
+  return !!prazo && new Date(prazo) > new Date();
+}

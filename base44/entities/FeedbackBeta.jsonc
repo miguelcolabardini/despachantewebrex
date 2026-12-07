@@ -8,15 +8,27 @@
     },
     "inscricao_beta_id": {
       "type": "string",
-      "description": "ID da inscri\u00e7\u00e3o beta vinculada (opcional)"
+      "description": "ID da inscri\u00e7\u00e3o vinculada (opcional)"
     },
     "mensagem": {
       "type": "string",
-      "description": "Texto do feedback"
+      "description": "Texto do feedback (m\u00ednimo 40 caracteres)"
     },
     "nota": {
       "type": "number",
-      "description": "Nota de 1 a 5 (opcional)"
+      "description": "Nota de 1 a 5"
+    },
+    "mais_gostou": {
+      "type": "string",
+      "description": "O que mais gostou"
+    },
+    "o_que_faltou": {
+      "type": "string",
+      "description": "O que faltou"
+    },
+    "o_que_mudaria": {
+      "type": "string",
+      "description": "O que mudaria"
     },
     "criado_em": {
       "type": "string",
