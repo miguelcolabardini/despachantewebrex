@@ -40,6 +40,15 @@
     "file_url": {
       "type": "string"
     },
+    "drive_file_id": {
+      "type": "string",
+      "description": "ID do arquivo no Google Drive do despachante (quando enviado pelo sistema)"
+    },
+    "compartilhado_em": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Quando o link de leitura foi ativado; vazio = arquivo privado"
+    },
     "tamanho_kb": {
       "type": "number"
     },

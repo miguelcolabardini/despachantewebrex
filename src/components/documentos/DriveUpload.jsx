@@ -7,6 +7,7 @@ import { Cloud, UploadCloud, Loader2, Link2, CheckCircle2, Unlink, FileText } fr
 import { toast } from 'sonner';
 
 const CONNECTOR_ID = '6a6aa9d2226f2241245f80d7';
+const MSG_FALHA = 'Não foi possível conectar ao Google Drive. Tente novamente ou fale com o suporte.';
 
 export default function DriveUpload({ value, onChange }) {
   const [connected, setConnected] = useState(null);
@@ -41,8 +42,18 @@ export default function DriveUpload({ value, onChange }) {
         }
       }, 500);
     } catch (e) {
-      toast.error('Erro ao conectar Google Drive: ' + (e.message || ''));
+      toast.error(MSG_FALHA);
       setConnecting(false);
+    }
+  };
+
+  const handleTrocarConta = async () => {
+    try {
+      await base44.connectors.disconnectAppUser(CONNECTOR_ID);
+      setConnected(false); setEmail(''); onChange(''); setFileName('');
+      await handleConnect();
+    } catch {
+      toast.error(MSG_FALHA);
     }
   };
 
@@ -52,7 +63,7 @@ export default function DriveUpload({ value, onChange }) {
       setConnected(false); setEmail(''); onChange(''); setFileName('');
       toast.success('Google Drive desconectado.');
     } catch {
-      toast.error('Erro ao desconectar.');
+      toast.error(MSG_FALHA);
     }
   };
 
@@ -73,17 +84,16 @@ export default function DriveUpload({ value, onChange }) {
         acao: 'upload',
         file_data: base64,
         file_name: file.name,
-        file_type: file.type || 'application/pdf',
       });
       if (res.data?.sucesso && res.data?.file_url) {
-        onChange(res.data.file_url);
+        onChange(res.data.file_url, { drive_file_id: res.data.file_id, tamanho_kb: res.data.tamanho_kb });
         setFileName(res.data.nome || file.name);
-        toast.success('Arquivo enviado ao Google Drive!');
+        toast.success('Arquivo enviado ao Google Drive. Ele fica privado na sua conta.');
       } else {
-        toast.error(res.data?.error || 'Falha no upload.');
+        toast.error(res.data?.error || MSG_FALHA);
       }
     } catch (err) {
-      toast.error('Erro no upload: ' + (err.message || ''));
+      toast.error(err?.response?.data?.error || MSG_FALHA);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -111,7 +121,10 @@ export default function DriveUpload({ value, onChange }) {
         <>
           <div className="flex items-center gap-2 text-xs text-emerald-600">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span className="font-medium">Drive conectado{email ? ` — ${email}` : ''}</span>
+            <span className="font-medium truncate">Drive conectado{email ? `: ${email}` : ''}</span>
+            <button type="button" onClick={handleTrocarConta} disabled={connecting} className="ml-auto text-primary hover:underline font-medium flex-shrink-0">
+              Trocar conta
+            </button>
           </div>
 
           {value && !uploading ? (
@@ -119,7 +132,7 @@ export default function DriveUpload({ value, onChange }) {
               <FileText className="w-5 h-5 text-emerald-600 flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-emerald-800 truncate">{fileName || 'Arquivo enviado'}</p>
-                <a href={value} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-600 hover:underline truncate block">Abrir no Drive ↗</a>
+                <a href={value} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-600 hover:underline truncate block">Abrir no Drive</a>
               </div>
               <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { onChange(''); setFileName(''); }}>
                 Trocar
@@ -131,7 +144,7 @@ export default function DriveUpload({ value, onChange }) {
               <span className="text-sm font-medium text-foreground">
                 {uploading ? 'Enviando ao Drive...' : 'Clique para enviar PDF, JPG ou PNG'}
               </span>
-              <span className="text-xs text-muted-foreground">Até 10MB — vai direto pro seu Google Drive</span>
+              <span className="text-xs text-muted-foreground">Até 10 MB. O arquivo fica privado no seu Google Drive.</span>
               <input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={handleFile} />
             </label>
           )}

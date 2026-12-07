@@ -19,6 +19,8 @@ import ImportDialog from '@/components/shared/ImportDialog';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 import DriveUpload from '@/components/documentos/DriveUpload';
 import LinkExternoBadge from '@/components/documentos/LinkExternoBadge';
+import CompartilharDrive from '@/components/documentos/CompartilharDrive';
+import LinksAtivos from '@/components/documentos/LinksAtivos';
 
 const TIPOS_DOC = [
   { value: 'cnh', label: 'CNH' },
@@ -243,6 +245,7 @@ export default function Documentos() {
         observacoes: form.observacoes || '',
         obrigatorio: form.obrigatorio,
         file_url: link,
+        ...(form.drive_file_id ? { drive_file_id: form.drive_file_id, tamanho_kb: form.tamanho_kb } : {}),
         empresa_id: resolveEmpresaId(user),
         status: 'enviado',
         enviado_em: new Date().toISOString(),
@@ -273,6 +276,8 @@ export default function Documentos() {
           </div>
         }
       />
+
+      <LinksAtivos documentos={documentos} onChange={() => qc.invalidateQueries(['documentos'])} />
 
       {/* Stats tabs */}
       <div className="flex gap-2 mb-4 flex-wrap">
@@ -415,7 +420,8 @@ export default function Documentos() {
                                       <a href={d.file_url} target="_blank" rel="noopener noreferrer">
                                         <Button size="sm" variant="ghost" className="h-7 text-xs gap-1"><Download className="w-3 h-3" /> Ver</Button>
                                       </a>
-                                      <LinkExternoBadge url={d.file_url} />
+                                      {!d.drive_file_id && <LinkExternoBadge url={d.file_url} />}
+                                      <CompartilharDrive documento={d} onChange={() => qc.invalidateQueries(['documentos'])} />
                                     </>
                                   )}
                                   {d.status === 'enviado' && (
@@ -497,7 +503,7 @@ export default function Documentos() {
                 <SelectContent>{clientes.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <DriveUpload value={form.link_url} onChange={(link) => setForm({ ...form, link_url: link })} />
+            <DriveUpload value={form.link_url} onChange={(link, meta) => setForm({ ...form, link_url: link, drive_file_id: meta?.drive_file_id || '', tamanho_kb: meta?.tamanho_kb })} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
