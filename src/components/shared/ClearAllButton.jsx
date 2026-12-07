@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { resolveEmpresaId } from '@/utils/tenantHelper';
 import { useAuth } from '@/lib/AuthContext';
 
-export default function ClearAllButton({ entityName, queryKey, onCleared, label = 'Limpar Tudo' }) {
+export default function ClearAllButton({ entityName, queryKey, onCleared, onClear, label = 'Limpar Tudo' }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -24,8 +24,14 @@ export default function ClearAllButton({ entityName, queryKey, onCleared, label 
   async function handleClear() {
     setLoading(true);
     try {
-      const empresaId = resolveEmpresaId(user);
-      await base44.entities[entityName].deleteMany({ empresa_id: empresaId });
+      // onClear: exclusão personalizada que devolve { ok, mensagem } (ex.: documentos com link no Drive).
+      if (onClear) {
+        const r = await onClear();
+        if (!r.ok) { toast.error(r.mensagem); setOpen(false); if (onCleared) onCleared(); return; }
+      } else {
+        const empresaId = resolveEmpresaId(user);
+        await base44.entities[entityName].deleteMany({ empresa_id: empresaId });
+      }
       toast.success('Todos os registros foram excluídos.');
       setOpen(false);
       if (onCleared) onCleared();

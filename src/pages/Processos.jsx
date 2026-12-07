@@ -13,6 +13,7 @@ import EmptyState from '@/components/shared/EmptyState';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
+import { excluirDocumentosSeguro } from '@/utils/documentosDrive';
 import WhatsAppActions from '@/components/processos/WhatsAppActions';
 import PortalShortcut from '@/components/processos/PortalShortcut';
 
@@ -112,12 +113,16 @@ export default function Processos() {
     const ids = Array.from(selected);
     setBulkLoading(true);
     try {
+      let preservados = 0;
       for (const pid of ids) {
+        // Se um link público do processo não puder ser desativado, o processo e o documento são preservados.
+        const docs = await excluirDocumentosSeguro('excluir_por_processo', { processo_id: pid });
+        if (!docs.ok) { preservados++; continue; }
         try { await base44.entities.Cobranca.deleteMany({ processo_id: pid }); } catch (_) {}
-        try { await base44.entities.Documento.deleteMany({ processo_id: pid }); } catch (_) {}
         await base44.entities.Processo.delete(pid);
       }
-      toast.success(`${ids.length} processo(s) excluído(s).`);
+      if (preservados) toast.error(`${preservados} processo(s) não foram excluídos porque há documentos com link público que não pôde ser desativado.`);
+      if (ids.length - preservados > 0) toast.success(`${ids.length - preservados} processo(s) excluído(s).`);
       setSelected(new Set());
       setBulkMode(false);
       await queryClient.invalidateQueries({ queryKey: ['processos'] });

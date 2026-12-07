@@ -21,6 +21,7 @@ import DriveUpload from '@/components/documentos/DriveUpload';
 import LinkExternoBadge from '@/components/documentos/LinkExternoBadge';
 import CompartilharDrive from '@/components/documentos/CompartilharDrive';
 import LinksAtivos from '@/components/documentos/LinksAtivos';
+import { acaoDrive, avisarAuditoria, excluirDocumentosSeguro } from '@/utils/documentosDrive';
 
 const TIPOS_DOC = [
   { value: 'cnh', label: 'CNH' },
@@ -80,8 +81,12 @@ export default function Documentos() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.Documento.delete(id),
-    onSuccess: () => { qc.invalidateQueries(['documentos']); toast.success('Documento removido.'); },
+    mutationFn: (id) => excluirDocumentosSeguro('excluir', { documento_ids: [id] }),
+    onSuccess: (r) => {
+      qc.invalidateQueries(['documentos']);
+      qc.invalidateQueries({ queryKey: ['links-drive'] });
+      if (r.ok) toast.success('Documento removido.'); else toast.error(r.mensagem);
+    },
   });
 
   const docUpdateMutation = useMutation({
@@ -237,7 +242,7 @@ export default function Documentos() {
     let link = form.link_url.trim();
     try { new URL(link); } catch { toast.error('Link inválido. Use um endereço completo (https://...).'); return; }
     try {
-      await base44.entities.Documento.create({
+      const novo = await base44.entities.Documento.create({
         nome: form.nome,
         tipo: form.tipo,
         cliente_id: form.cliente_id || '',
@@ -245,11 +250,17 @@ export default function Documentos() {
         observacoes: form.observacoes || '',
         obrigatorio: form.obrigatorio,
         file_url: link,
-        ...(form.drive_file_id ? { drive_file_id: form.drive_file_id, tamanho_kb: form.tamanho_kb } : {}),
+        ...(form.drive_file_id ? { tamanho_kb: form.tamanho_kb } : {}),
         empresa_id: resolveEmpresaId(user),
         status: 'enviado',
         enviado_em: new Date().toISOString(),
       });
+      // O vínculo com o Drive é gravado e conferido pelo servidor.
+      if (form.drive_file_id) {
+        const v = await acaoDrive('vincular', { documento_id: novo.id, drive_file_id: form.drive_file_id });
+        avisarAuditoria(v);
+        if (!v.sucesso) toast.warning('Documento salvo, mas o vínculo com o Google Drive não foi confirmado. ' + (v.mensagem || v.error || ''));
+      }
       qc.invalidateQueries(['documentos']);
       setOpen(false);
       setForm({ nome: '', tipo: 'outro', cliente_id: '', processo_id: '', observacoes: '', obrigatorio: true, link_url: '' });
@@ -272,12 +283,16 @@ export default function Documentos() {
             <Button onClick={() => setOpen(true)} className="gap-2">
               <Link2 className="w-4 h-4" /> Cadastrar Documento
             </Button>
-            <ClearAllButton entityName="Documento" onCleared={() => qc.invalidateQueries(['documentos'])} />
+            <ClearAllButton
+              entityName="Documento"
+              onClear={() => excluirDocumentosSeguro('excluir_todos')}
+              onCleared={() => { qc.invalidateQueries(['documentos']); qc.invalidateQueries({ queryKey: ['links-drive'] }); }}
+            />
           </div>
         }
       />
 
-      <LinksAtivos documentos={documentos} onChange={() => qc.invalidateQueries(['documentos'])} />
+      <LinksAtivos onChange={() => qc.invalidateQueries(['documentos'])} />
 
       {/* Stats tabs */}
       <div className="flex gap-2 mb-4 flex-wrap">

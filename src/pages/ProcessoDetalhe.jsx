@@ -24,6 +24,7 @@ import PortalActions from '@/components/processos/PortalActions';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
+import { excluirDocumentosSeguro } from '@/utils/documentosDrive';
 
 const STATUS_FLOW = ['aguardando_docs', 'em_andamento', 'aguardando_taxas', 'finalizado'];
 const STATUS_LABELS = {
@@ -87,10 +88,13 @@ export default function ProcessoDetalhe() {
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
+      // Documentos primeiro: se algum link público não puder ser desativado, o processo é preservado.
+      const docs = await excluirDocumentosSeguro('excluir_por_processo', { processo_id: id });
+      if (!docs.ok) throw new Error(docs.mensagem);
       try { await base44.entities.Cobranca.deleteMany({ processo_id: id }); } catch (_) {}
-      try { await base44.entities.Documento.deleteMany({ processo_id: id }); } catch (_) {}
       return base44.entities.Processo.delete(id);
     },
+    onError: (e) => { toast.error(e.message || 'Erro ao excluir processo.'); },
     onSuccess: () => {
       qc.invalidateQueries(['processos']);
       qc.invalidateQueries(['cobrancas']);
@@ -98,7 +102,6 @@ export default function ProcessoDetalhe() {
       toast.success('Processo excluído.');
       navigate('/app/processos');
     },
-    onError: () => { toast.error('Erro ao excluir processo.'); },
   });
 
   const docMutation = useMutation({

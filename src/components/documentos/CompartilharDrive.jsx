@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -7,41 +7,44 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Share2, Link2Off, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-
-const MSG_FALHA = 'Não foi possível conectar ao Google Drive. Tente novamente ou fale com o suporte.';
+import { acaoDrive, avisarAuditoria, emRisco } from '@/utils/documentosDrive';
 
 // Ações de link para documentos enviados ao Drive pelo sistema (privados por padrão).
 export default function CompartilharDrive({ documento, onChange }) {
+  const qc = useQueryClient();
   const [confirmar, setConfirmar] = useState(false);
   const [loading, setLoading] = useState(false);
 
   if (!documento.drive_file_id) return null;
+  const ativo = emRisco(documento);
+  const naoConfirmado = ['revogacao_pendente', 'erro_revogacao'].includes(documento.estado_compartilhamento);
 
   async function executar(acao) {
     setLoading(true);
-    try {
-      const res = await base44.functions.invoke('driveDocumento', { acao, documento_id: documento.id });
-      if (!res.data?.sucesso) throw new Error();
-      if (acao === 'compartilhar') {
-        await navigator.clipboard?.writeText(documento.file_url).catch(() => {});
-        toast.success('Link gerado e copiado. Envie ao cliente.');
-      } else {
-        toast.success('Link desativado. O arquivo voltou a ser privado.');
-      }
-      onChange?.();
-    } catch {
-      toast.error(MSG_FALHA);
-    } finally {
-      setLoading(false);
-      setConfirmar(false);
+    const data = await acaoDrive(acao, { documento_id: documento.id });
+    avisarAuditoria(data);
+    if (data.sucesso && acao === 'compartilhar') {
+      await navigator.clipboard?.writeText(documento.file_url).catch(() => {});
+      toast.success('Link gerado e copiado. Envie ao cliente.');
+    } else if (data.sucesso) {
+      toast.success('Link desativado e confirmado no Google Drive. O arquivo está privado.');
+    } else {
+      toast.error(data.mensagem || data.error || 'Não foi possível concluir a operação.');
     }
+    setLoading(false);
+    setConfirmar(false);
+    qc.invalidateQueries({ queryKey: ['links-drive'] });
+    onChange?.();
   }
 
-  if (documento.compartilhado_em) {
+  if (ativo) {
     return (
-      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-destructive" disabled={loading} onClick={() => executar('revogar')}>
-        {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Link2Off className="w-3 h-3" />} Desativar link
-      </Button>
+      <span className="inline-flex items-center gap-1">
+        <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-destructive" disabled={loading} onClick={() => executar('revogar')}>
+          {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Link2Off className="w-3 h-3" />} Desativar link
+        </Button>
+        {naoConfirmado && <span className="text-[11px] text-destructive">Desativação não confirmada</span>}
+      </span>
     );
   }
 
