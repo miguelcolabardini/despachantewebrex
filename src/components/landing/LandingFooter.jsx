@@ -61,6 +61,7 @@ export default function LandingFooter() {
 
         <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-xs tracking-wide">© 2026 DespachanteWebrex. Todos os direitos reservados.</p>
+          <p className="text-xs text-slate-600">Webexprex Technology · CNPJ 70.329.305/0001-27 · Andradas/MG</p>
         </div>
       </div>
     </footer>

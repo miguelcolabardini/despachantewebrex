@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Mail, Lock, Loader2, CheckCircle, XCircle, ArrowRight } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { useAuth } from "@/lib/AuthContext";
@@ -26,6 +27,7 @@ export default function AceitarConvite() {
   const [customEmail, setCustomEmail] = useState("");
   const [aceitando, setAceitando] = useState(false);
   const [modoLogin, setModoLogin] = useState(false);
+  const [aceitouTermos, setAceitouTermos] = useState(false);
 
   const aceitarConviteLogado = async () => {
     setAceitando(true);
@@ -293,7 +295,21 @@ export default function AceitarConvite() {
             <Input id="confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="pl-10 h-12" required />
           </div>
         </div>
-        <Button type="submit" className="w-full h-12 font-medium" disabled={submitting}>
+        <div className="flex items-start gap-2.5 pt-1">
+          <Checkbox
+            id="aceito-termos"
+            checked={aceitouTermos}
+            onCheckedChange={(v) => setAceitouTermos(v === true)}
+            className="mt-0.5"
+          />
+          <label htmlFor="aceito-termos" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
+            Li e aceito os{' '}
+            <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">Termos de Uso</a>
+            {' '}e a{' '}
+            <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">Política de Privacidade</a>.
+          </label>
+        </div>
+        <Button type="submit" className="w-full h-12 font-medium" disabled={submitting || !aceitouTermos}>
           {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Criando conta...</> : "Criar conta e entrar"}
         </Button>
         <button

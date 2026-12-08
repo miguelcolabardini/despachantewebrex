@@ -5,9 +5,18 @@ const H2 = 'text-lg font-bold text-white pt-6';
 export default function Lgpd() {
   return (
     <InfoPageLayout title="LGPD e Proteção de" highlight="Dados">
+      <p className="text-slate-500 text-sm">Última atualização: 08/12/2026</p>
+
+      <h2 className={H2}>Quem somos</h2>
+      <p>
+        O DespachanteWebrex é um produto da Webexprex Technology, nome empresarial 70.329.305 GABRIEL MOIA
+        TEIXEIRA, inscrita no CNPJ 70.329.305/0001-27, microempresa individual (MEI) com sede em Andradas/MG.
+        Contato para assuntos de privacidade: webexprextechnology@gmail.com.
+      </p>
+
       <h2 className={H2}>Nosso compromisso</h2>
       <p>
-        A WebEsprex, responsável pelo DespachanteWebrex, está comprometida com a Lei Geral de Proteção de Dados
+        A Webexprex Technology, responsável pelo DespachanteWebrex, está comprometida com a Lei Geral de Proteção de Dados
         (Lei nº 13.709/2018). Tratamos os dados cadastrados na plataforma apenas para fornecer o serviço, com
         acesso restrito e isolamento entre as contas de cada empresa.
       </p>
@@ -25,7 +34,7 @@ export default function Lgpd() {
       <p>
         Basta escrever para{' '}
         <span className="text-white">webexprextechnology@gmail.com</span> descrevendo o que você precisa. Vamos
-        responder e atender o pedido dentro de um prazo razoável.
+        responder e atender o pedido em até 15 dias.
       </p>
 
       <h2 className={H2}>Responsabilidade compartilhada</h2>
