@@ -64,10 +64,11 @@ export default async function(req) {
       .slice(0, 80) || 'documento';
     const file = new File([new Blob([bytes], { type: tipo.mime })], `${baseNome}.${tipo.ext}`, { type: tipo.mime });
 
-    const uploadResult = await sdk.integrations.Core.UploadFile({ file });
-    const file_url = uploadResult && uploadResult.file_url;
+    // Upload privado: guarda a referência do arquivo, nunca uma URL pública permanente
+    const uploadResult = await sdk.integrations.Core.UploadPrivateFile({ file });
+    const file_url = uploadResult && uploadResult.file_uri;
     if (!file_url) {
-      console.error('[portalUploadDocumento] upload sem file_url');
+      console.error('[portalUploadDocumento] upload sem file_uri');
       return Response.json({ error: 'Não foi possível enviar o arquivo. Tente novamente.' }, { status: 500 });
     }
 

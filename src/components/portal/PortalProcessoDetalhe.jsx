@@ -4,6 +4,7 @@ import { Clock, CheckCircle, FileText, DollarSign, Car, XCircle, Paperclip, Mess
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
+import { abrirArquivoSeguro } from '@/utils/arquivoSeguro';
 
 const STATUS_LABELS = {
   aguardando_docs: 'Aguardando Documentos',
@@ -295,7 +296,7 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload,
                 {docsAprovados.map((doc, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm text-slate-300 mb-1.5">
                     <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" /> {doc.nome}
-                    {doc.file_url && <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="ml-auto text-xs text-blue-400 hover:underline flex items-center gap-1"><Download className="w-3 h-3" /> Ver</a>}
+                    {doc.file_url && <button type="button" onClick={() => abrirArquivoSeguro(doc, { portal_token: portalToken })} className="ml-auto text-xs text-blue-400 hover:underline flex items-center gap-1"><Download className="w-3 h-3" /> Ver</button>}
                   </div>
                 ))}
               </div>
@@ -379,9 +380,9 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload,
                   <span className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-1 rounded-full font-bold uppercase tracking-wide">Pendente</span>
                 </div>
                 {a.file_url && (
-                  <a href={a.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline flex items-center gap-1 mb-3">
+                  <button type="button" onClick={() => abrirArquivoSeguro({ id: a.documento_id, file_url: a.file_url }, { portal_token: portalToken })} className="text-xs text-blue-400 hover:underline flex items-center gap-1 mb-3">
                     <Download className="w-3 h-3" /> Visualizar documento antes de assinar
-                  </a>
+                  </button>
                 )}
                 {assinandoId === a.id ? (
                   <div className="mt-3 space-y-2">

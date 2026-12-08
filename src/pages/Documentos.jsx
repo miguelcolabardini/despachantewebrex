@@ -22,6 +22,7 @@ import LinkExternoBadge from '@/components/documentos/LinkExternoBadge';
 import CompartilharDrive from '@/components/documentos/CompartilharDrive';
 import LinksAtivos from '@/components/documentos/LinksAtivos';
 import { acaoDrive, avisarAuditoria, excluirDocumentosSeguro } from '@/utils/documentosDrive';
+import { abrirArquivoSeguro, ehArquivoPrivado } from '@/utils/arquivoSeguro';
 
 const TIPOS_DOC = [
   { value: 'cnh', label: 'CNH' },
@@ -139,9 +140,18 @@ export default function Documentos() {
     if (!window.confirm(`Tem certeza que deseja excluir ${filtered.length} documento(s)? Esta ação não pode ser desfeita.`)) return;
     setBulkLoading(true);
     try {
-      await base44.entities.Documento.deleteMany({ id: { $in: filtered.map(d => d.id) } });
+      const ids = filtered.map(d => d.id);
+      let excluidos = 0;
+      let falha = null;
+      for (let i = 0; i < ids.length; i += 100) {
+        const r = await excluirDocumentosSeguro('excluir', { documento_ids: ids.slice(i, i + 100) });
+        excluidos += r.excluidos || 0;
+        if (!r.ok) { falha = r.mensagem; break; }
+      }
       qc.invalidateQueries(['documentos']);
-      toast.success(`${filtered.length} documento(s) excluído(s)!`);
+      qc.invalidateQueries({ queryKey: ['links-drive'] });
+      if (falha) toast.error(falha);
+      if (excluidos) toast.success(`${excluidos} documento(s) excluído(s)!`);
     } catch {
       toast.error('Erro ao excluir documentos.');
     } finally {
@@ -432,10 +442,10 @@ export default function Documentos() {
                                 <div className="flex items-center gap-1 mt-2 ml-[44px]">
                                   {d.file_url && (
                                     <>
-                                      <a href={d.file_url} target="_blank" rel="noopener noreferrer">
-                                        <Button size="sm" variant="ghost" className="h-7 text-xs gap-1"><Download className="w-3 h-3" /> Ver</Button>
-                                      </a>
-                                      {!d.drive_file_id && <LinkExternoBadge url={d.file_url} />}
+                                      <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => abrirArquivoSeguro(d)}>
+                                        <Download className="w-3 h-3" /> Ver
+                                      </Button>
+                                      {!d.drive_file_id && !ehArquivoPrivado(d.file_url) && <LinkExternoBadge url={d.file_url} />}
                                       <CompartilharDrive documento={d} onChange={() => qc.invalidateQueries(['documentos'])} />
                                     </>
                                   )}

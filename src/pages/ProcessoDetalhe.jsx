@@ -25,6 +25,7 @@ import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { excluirDocumentosSeguro } from '@/utils/documentosDrive';
+import { abrirArquivoSeguro } from '@/utils/arquivoSeguro';
 
 const STATUS_FLOW = ['aguardando_docs', 'em_andamento', 'aguardando_taxas', 'finalizado'];
 const STATUS_LABELS = {
@@ -449,9 +450,9 @@ export default function ProcessoDetalhe() {
                           )}
                         </div>
                         {doc.file_url && (
-                          <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline mt-0.5 inline-block">
+                          <button type="button" onClick={() => abrirArquivoSeguro(doc)} className="text-xs text-blue-600 hover:underline mt-0.5 inline-block">
                             <Paperclip className="w-3 h-3 inline mr-0.5" /> Ver arquivo
-                          </a>
+                          </button>
                         )}
                         {doc.motivo_rejeicao && (
                           <p className="text-xs text-red-600 mt-0.5">Motivo: {doc.motivo_rejeicao}</p>

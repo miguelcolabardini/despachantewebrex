@@ -29,6 +29,17 @@ export default async function(req) {
       : [];
     const doc = docs && docs[0];
 
+    // Arquivo privado: devolve URL assinada de curta duração para o cliente do portal
+    let fileUrl = doc?.file_url || '';
+    if (fileUrl && !/^https?:\/\//i.test(fileUrl)) {
+      try {
+        const { signed_url } = await sdk.integrations.Core.CreateFileSignedUrl({ file_uri: fileUrl, expires_in: 3600 });
+        if (signed_url) fileUrl = signed_url;
+      } catch (e) {
+        console.error('[portalAssinaturaInfo] link assinado', e);
+      }
+    }
+
     await registrarAcessoPortal(sdk, req, { cliente, processoId: assinatura.processo_id, token: auth.token, acao: 'acesso_assinatura' });
 
     return Response.json({
@@ -37,7 +48,7 @@ export default async function(req) {
         id: assinatura.id,
         processo_id: assinatura.processo_id,
         documento_nome: doc?.nome || 'Documento',
-        file_url: doc?.file_url || '',
+        file_url: fileUrl,
         status: assinatura.status,
         assinado_em: assinatura.assinado_em,
         nome_assinante: assinatura.nome_assinante || '',
