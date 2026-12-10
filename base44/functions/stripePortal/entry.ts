@@ -6,7 +6,13 @@ import { modoStripe, modoDoRegistro } from '../../shared/stripeModo.ts';
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    // Sem sessão o SDK lança erro: tratamos como não autenticado, não como falha interna.
+    let user: any = null;
+    try {
+      user = await base44.auth.me();
+    } catch {
+      user = null;
+    }
     if (!user) return Response.json({ error: 'Não autenticado' }, { status: 401 });
     if (!ehDonoEmpresa(user)) {
       return Response.json({ error: 'Apenas o administrador da empresa pode gerenciar a assinatura.' }, { status: 403 });
