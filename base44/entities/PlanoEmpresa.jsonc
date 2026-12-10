@@ -65,7 +65,7 @@
     "acesso_bloqueado": {
       "type": "boolean",
       "default": false,
-      "description": "true quando o teste acaba sem assinatura"
+      "description": "true quando o teste acaba sem assinatura ou a assinatura \u00e9 cancelada"
     },
     "desconto_percentual": {
       "type": "number",
@@ -96,10 +96,32 @@
       "default": false,
       "description": "true ap\u00f3s a assinatura do Premium com desconto (uma vez por empresa)"
     },
+    "desconto_fim": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fim do desconto na assinatura (gravado somente pelo backend, a partir do cupom no Stripe)"
+    },
     "feedback_beta_enviado": {
       "type": "boolean",
       "default": false,
       "description": "Se o feedback do acesso antecipado j\u00e1 foi enviado"
+    },
+    "stripe_customer_id": {
+      "type": "string",
+      "description": "Cliente Stripe da empresa (gravado somente pelo backend)"
+    },
+    "stripe_subscription_id": {
+      "type": "string",
+      "description": "Assinatura Stripe ativa da empresa (gravado somente pelo backend)"
+    },
+    "status_assinatura": {
+      "type": "string",
+      "description": "Status da assinatura no Stripe: active, trialing, past_due, unpaid, canceled (gravado somente pelo backend)"
+    },
+    "periodo_atual_fim": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data da pr\u00f3xima cobran\u00e7a do ciclo atual (gravado somente pelo backend)"
     }
   },
   "required": [

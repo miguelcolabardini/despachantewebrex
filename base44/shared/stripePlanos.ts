@@ -1,20 +1,22 @@
-// Mapeamento dos planos de assinatura para os preços reais do Stripe (modo live, BRL/mês).
-// Valores: Start R$ 74,99 · Pro R$ 150,00 · Premium R$ 400,00.
-// Devem bater com src/lib/planos-config.js.
-export const STRIPE_PRICE_IDS = {
-  start: 'price_1Uk7PICV14QXcaXslOp7qmbh',
-  pro: 'price_1Uk7PJCV14QXcaXs2tm9aIxP',
-  premium: 'price_1Uk7PJCV14QXcaXsa8yaGUFn',
-};
+// Regras dos planos de assinatura.
+// Os price_ids do Stripe NÃO ficam aqui: vêm dos segredos
+// STRIPE_PRICE_START / STRIPE_PRICE_PRO / STRIPE_PRICE_PREMIUM.
+// Valores de referência (fonte única: src/lib/planos-config.js):
+// Start R$ 74,99 · Pro R$ 150,00 · Premium R$ 400,00 por mês.
 
-// Cupom único: 50% por 6 meses, restrito ao produto Premium.
-export const CUPOM_ACESSO_ANTECIPADO = 'ACESSO_ANTECIPADO_50';
+export const PLANOS_VALIDOS = ['start', 'pro', 'premium'];
 
+// Limites aplicados na empresa quando o plano é ativado.
 export const PLANO_LIMITES = {
   start: { processos: 30, usuarios: 1, creditos: 0, automacoes: 0 },
   pro: { processos: 100, usuarios: 5, creditos: 300, automacoes: 100 },
   premium: { processos: -1, usuarios: -1, creditos: 2000, automacoes: 500 },
 };
+
+// Cupom único: 50% por 6 meses. O Stripe aplica o cupom na assinatura;
+// a restrição ao Premium é feita no servidor, em stripeCheckout.
+export const CUPOM_ACESSO_ANTECIPADO = 'ACESSO_ANTECIPADO_50';
+export const DESCONTO_MESES = 6;
 
 // Desconto disponível: feedback enviado, ainda não usado e dentro do prazo de resgate.
 export function descontoDisponivel(pe: any): boolean {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Clock } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -10,6 +11,10 @@ export default function TrialGuard({ children }) {
   const { user } = useAuth();
   const [status, setStatus] = useState(null);
   const [feedbackAberto, setFeedbackAberto] = useState(false);
+  const [params] = useSearchParams();
+  // Voltando do checkout: mostra a confirmação do pagamento mesmo se o acesso
+  // ainda não foi liberado pelo webhook.
+  const confirmandoPagamento = params.get('checkout') === 'sucesso';
 
   const carregar = () => base44.functions.invoke('verificarStatusTrial', {})
     .then((res) => setStatus(res.data || {}))
@@ -20,7 +25,7 @@ export default function TrialGuard({ children }) {
     carregar();
   }, [user?.empresa_id]);
 
-  if (status?.bloqueado) {
+  if (status?.bloqueado && !confirmandoPagamento) {
     return <TrialExpiredScreen status={status} />;
   }
 

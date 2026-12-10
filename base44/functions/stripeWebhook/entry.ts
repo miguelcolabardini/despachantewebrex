@@ -1,23 +1,47 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { erroInterno } from '../../shared/seguranca.ts';
+import { erroInterno, resolverDonos } from '../../shared/seguranca.ts';
 import { secrets } from 'base44:runtime';
-import { PLANO_LIMITES } from '../../shared/stripePlanos.ts';
 import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
+import { stripeGet } from '../../shared/stripeApi.ts';
+import {
+  acessoLiberadoPeloStatus,
+  dadosDaAssinatura,
+  empresaDaAssinatura,
+  registrarEventoStripe,
+  sincronizarAssinatura,
+} from '../../shared/stripeAssinatura.ts';
+
+const TOLERANCIA_SEG = 300;
+
+function parseAssinatura(header) {
+  const marcas = [];
+  const v1 = [];
+  for (const parte of String(header || '').split(',')) {
+    const i = parte.indexOf('=');
+    if (i < 0) continue;
+    const chave = parte.slice(0, i).trim();
+    const valor = parte.slice(i + 1).trim();
+    if (chave === 't') marcas.push(valor);
+    else if (chave === 'v1') v1.push(valor);
+  }
+  return { timestamp: marcas[0], assinaturas: v1 };
+}
+
+// Comparação em tempo constante: não vaza informação pelo tempo de resposta.
+function iguaisEmTempoConstante(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diferenca = 0;
+  for (let i = 0; i < a.length; i++) diferenca |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diferenca === 0;
+}
 
 async function assinaturaValida(payload, sigHeader, secret) {
-  const parts = {};
-  for (const kv of String(sigHeader).split(',')) {
-    const idx = kv.indexOf('=');
-    if (idx > 0) parts[kv.slice(0, idx).trim()] = kv.slice(idx + 1).trim();
-  }
-  const timestamp = parts.t;
-  const assinaturas = (parts.v1 || '').split(',').filter(Boolean);
+  const { timestamp, assinaturas } = parseAssinatura(sigHeader);
   if (!timestamp || assinaturas.length === 0) return false;
-  // Tolerância de 5 minutos: eventos assinados há mais tempo são recusados (anti-replay)
-  const idadeSeg = Math.abs(Date.now() / 1000 - Number(timestamp));
-  if (!Number.isFinite(idadeSeg) || idadeSeg > 300) return false;
 
-  const signedPayload = `${timestamp}.${payload}`;
+  const idadeSeg = Math.abs(Date.now() / 1000 - Number(timestamp));
+  if (!Number.isFinite(idadeSeg) || idadeSeg > TOLERANCIA_SEG) return false;
+
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(secret),
@@ -25,9 +49,73 @@ async function assinaturaValida(payload, sigHeader, secret) {
     false,
     ['sign']
   );
-  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signedPayload));
-  const esperado = Array.from(new Uint8Array(mac)).map(b => b.toString(16).padStart(2, '0')).join('');
-  return assinaturas.some(s => s === esperado);
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${timestamp}.${payload}`));
+  const esperado = Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return assinaturas.some((s) => iguaisEmTempoConstante(s, esperado));
+}
+
+function idDe(valor) {
+  if (!valor) return null;
+  return typeof valor === 'string' ? valor : valor.id || null;
+}
+
+// Busca a assinatura do evento (nos eventos de fatura só vem o id).
+async function assinaturaDoEvento(event) {
+  const obj = event.data?.object || {};
+  if (String(event.type).startsWith('customer.subscription.')) return obj;
+  const subId = idDe(obj.subscription);
+  if (!subId) return null;
+  try {
+    return await stripeGet(`/subscriptions/${subId}`);
+  } catch (e) {
+    console.error('stripeWebhook: falha ao buscar assinatura', e.message);
+    return null;
+  }
+}
+
+async function empresaDoEvento(sdk, event, sub) {
+  const obj = event.data?.object || {};
+  const meta = { ...(obj.metadata || {}), ...(obj.subscription_details?.metadata || {}) };
+  if (meta.empresa_id) return meta.empresa_id;
+  if (obj.client_reference_id) return obj.client_reference_id;
+  if (sub) {
+    const porAssinatura = await empresaDaAssinatura(sdk, sub);
+    if (porAssinatura) return porAssinatura;
+  }
+  const customerId = idDe(obj.customer);
+  if (customerId) {
+    const encontrados = await sdk.entities.PlanoEmpresa.filter({ stripe_customer_id: customerId });
+    if (encontrados?.length) return encontrados[0].empresa_id;
+  }
+  return null;
+}
+
+async function avisarFalhaPagamento(sdk, req, empresaId, invoice) {
+  try {
+    const donos = await resolverDonos(sdk, [empresaId]);
+    const dono = donos.get(empresaId);
+    if (!dono?.email) return;
+    const origem = req.headers.get('X-Base44-App-Url') || 'https://despachantewebrex.com';
+    const html = emailNotificacaoAdmin({
+      titulo: 'Falha no pagamento da sua assinatura',
+      intro:
+        'O pagamento mensal da sua assinatura DespachanteWebrex foi recusado. O acesso continua ativo enquanto o Stripe tenta a cobrança novamente. Se a cobrança não for regularizada, a assinatura pode ser cancelada e o acesso suspenso.',
+      campos: [
+        ['Valor da fatura', `R$ ${((invoice.amount_due || 0) / 100).toFixed(2)}`],
+        ['O que fazer', 'Abra Minha Conta e use o botão "Gerenciar assinatura" para atualizar a forma de pagamento'],
+      ],
+      linkTexto: 'Atualizar forma de pagamento',
+      linkUrl: `${origem}/app/minha-conta`,
+    });
+    await sdk.integrations.Core.SendEmail({
+      to: dono.email,
+      subject: 'Falha no pagamento da sua assinatura DespachanteWebrex',
+      html,
+      from_name: 'DespachanteWebrex',
+    });
+  } catch (e) {
+    console.error('stripeWebhook: falha ao avisar sobre pagamento recusado', e.message);
+  }
 }
 
 export default async function (req) {
@@ -35,142 +123,128 @@ export default async function (req) {
     const body = await req.text();
     const sig = req.headers.get('stripe-signature') || '';
     const secret = secrets.get('STRIPE_WEBHOOK_SECRET');
-    if (!secret) return Response.json({ error: 'Webhook não configurado' }, { status: 500 });
+    if (!secret) {
+      console.error('stripeWebhook: STRIPE_WEBHOOK_SECRET ausente');
+      return Response.json({ error: 'Webhook não configurado' }, { status: 500 });
+    }
 
-    const valida = await assinaturaValida(body, sig, secret);
-    if (!valida) return Response.json({ error: 'Assinatura inválida' }, { status: 400 });
+    if (!(await assinaturaValida(body, sig, secret))) {
+      return Response.json({ error: 'Assinatura inválida' }, { status: 400 });
+    }
 
-    const event = JSON.parse(body);
-    if (event.type === 'checkout.session.completed' && event.data && event.data.object && event.data.object.mode === 'subscription') {
-      const session = event.data.object;
-      const meta = session.metadata || {};
-      const empresaId = meta.empresa_id || session.client_reference_id;
-      const plano = meta.plano || 'start';
+    let event;
+    try {
+      event = JSON.parse(body);
+    } catch {
+      return Response.json({ error: 'Payload inválido' }, { status: 400 });
+    }
+    if (!event?.id || !event?.type) return Response.json({ error: 'Payload inválido' }, { status: 400 });
 
-      if (empresaId && meta.base44_test_checkout !== 'true') {
-        const base44 = createClientFromRequest(req);
-        const limites = PLANO_LIMITES[plano] || PLANO_LIMITES.start;
-        const existentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
-        if (existentes && existentes.length > 0) {
-          await base44.asServiceRole.entities.PlanoEmpresa.update(existentes[0].id, {
-            ...(meta.desconto_aplicado === 'true' ? { desconto_utilizado: true } : {}),
-            plano,
-            ativo: true,
-            acesso_bloqueado: false,
-            trial_ativo: false,
-            processos_limite: limites.processos,
-            usuarios_limite: limites.usuarios,
-            creditos_ia_limite: limites.creditos,
-            automacoes_limite: limites.automacoes,
-          });
-        } else {
-          await base44.asServiceRole.entities.PlanoEmpresa.create({
-            empresa_id: empresaId,
-            plano,
-            ativo: true,
-            acesso_bloqueado: false,
-            trial_ativo: false,
-            processos_limite: limites.processos,
-            usuarios_limite: limites.usuarios,
-            creditos_ia_limite: limites.creditos,
-            automacoes_limite: limites.automacoes,
-          });
-        }
-        await base44.asServiceRole.entities.LogAuditoria.create({
-          categoria: 'plano',
-          acao: 'plano_alterado',
-          descricao: `Assinatura ativada no plano ${plano}`,
-          empresa_id: empresaId,
-          data_hora: new Date().toISOString(),
+    const base44 = createClientFromRequest(req);
+    const sdk = base44.asServiceRole;
+
+    // Idempotência: o mesmo evento nunca é processado duas vezes.
+    const jaProcessado = await sdk.entities.EventoStripe.filter({ event_id: event.id });
+    if (jaProcessado?.length) return Response.json({ received: true, duplicado: true });
+
+    const obj = event.data?.object || {};
+
+    // Cobrança de autoteste da Base44 não é pedido de cliente.
+    if (obj.metadata?.base44_test_checkout === 'true') {
+      await sdk.entities.EventoStripe.create({
+        event_id: event.id,
+        tipo: event.type,
+        processado_em: new Date().toISOString(),
+      });
+      return Response.json({ received: true, ignorado: 'autoteste' });
+    }
+
+    const sub = await assinaturaDoEvento(event);
+    const empresaId = await empresaDoEvento(sdk, event, sub);
+    const dados = sub ? dadosDaAssinatura(sub) : {};
+
+    if (event.type === 'checkout.session.completed') {
+      if (obj.mode === 'subscription' && empresaId) {
+        await sincronizarAssinatura(sdk, empresaId, {
+          ...dados,
+          plano: dados.plano || obj.metadata?.plano || 'start',
+          status_assinatura: dados.status_assinatura || 'active',
+          stripe_customer_id: dados.stripe_customer_id || idDe(obj.customer),
+          desconto_utilizado: obj.metadata?.desconto_aplicado === 'true' ? true : undefined,
+          acesso_bloqueado: false,
+          ativo: true,
+          trial_ativo: false,
         });
-        console.log(`stripeWebhook: assinatura ativada para empresa ${empresaId} (plano ${plano})`);
+        await registrarEventoStripe(
+          sdk,
+          'assinatura_iniciada',
+          `Checkout concluído no plano ${dados.plano || obj.metadata?.plano || 'start'}`,
+          empresaId
+        );
       }
-    }
-
-    // Assinatura cancelada definitivamente → bloquear acesso (TrialGuard volta a bloquear)
-    if (event.type === 'customer.subscription.deleted') {
-      const subscription = event.data.object;
-      const empresaId = (subscription.metadata || {}).empresa_id;
+    } else if (event.type === 'customer.subscription.updated') {
+      if (empresaId && sub) {
+        const liberado = acessoLiberadoPeloStatus(sub.status);
+        await sincronizarAssinatura(sdk, empresaId, {
+          ...dados,
+          acesso_bloqueado: !liberado,
+          ativo: liberado,
+          trial_ativo: false,
+        });
+        await registrarEventoStripe(
+          sdk,
+          'assinatura_atualizada',
+          `Assinatura atualizada para ${dados.plano || 'o plano atual'} (${sub.status})`,
+          empresaId
+        );
+      }
+    } else if (event.type === 'customer.subscription.deleted') {
       if (empresaId) {
-        const base44 = createClientFromRequest(req);
-        const existentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
-        if (existentes && existentes.length > 0) {
-          await base44.asServiceRole.entities.PlanoEmpresa.update(existentes[0].id, {
-            ativo: false,
-            acesso_bloqueado: true,
-          });
-          console.log(`stripeWebhook: assinatura cancelada — acesso bloqueado para empresa ${empresaId}`);
-        }
+        await sincronizarAssinatura(sdk, empresaId, {
+          ...dados,
+          status_assinatura: 'canceled',
+          acesso_bloqueado: true,
+          ativo: false,
+          trial_ativo: false,
+        });
+        await registrarEventoStripe(sdk, 'assinatura_cancelada', 'Assinatura cancelada — acesso bloqueado', empresaId);
+      }
+    } else if (event.type === 'invoice.paid') {
+      if (empresaId) {
+        await sincronizarAssinatura(sdk, empresaId, {
+          ...dados,
+          acesso_bloqueado: false,
+          ativo: true,
+          trial_ativo: false,
+        });
+        const valor = obj.amount_paid ? ` — R$ ${(obj.amount_paid / 100).toFixed(2)}` : '';
+        await registrarEventoStripe(sdk, 'fatura_paga', `Fatura paga${valor}`, empresaId);
+      }
+    } else if (event.type === 'invoice.payment_failed') {
+      if (empresaId) {
+        const status = sub?.status || 'past_due';
+        const liberado = acessoLiberadoPeloStatus(status);
+        await sincronizarAssinatura(sdk, empresaId, {
+          ...dados,
+          status_assinatura: status,
+          acesso_bloqueado: !liberado,
+          ativo: liberado,
+          trial_ativo: false,
+        });
+        await registrarEventoStripe(sdk, 'pagamento_falhou', `Falha no pagamento da assinatura (${status})`, empresaId);
+        await avisarFalhaPagamento(sdk, req, empresaId, obj);
       }
     }
 
-    // Falha de pagamento → avisar a empresa por e-mail (sem bloquear na primeira falha;
-    // o Stripe tenta a cobrança novamente automaticamente antes de cancelar)
-    if (event.type === 'invoice.payment_failed') {
-      const invoice = event.data.object;
-      let empresaId = (invoice.metadata || {}).empresa_id;
-      if (!empresaId && invoice.subscription) {
-        try {
-          const subRes = await fetch(`https://api.stripe.com/v1/subscriptions/${invoice.subscription}`, {
-            headers: {
-              Authorization: `Bearer ${secrets.get('STRIPE_SECRET_KEY')}`,
-              'Stripe-Version': '2025-10-29.clover',
-            },
-            signal: AbortSignal.timeout(15000),
-          });
-          const sub = await subRes.json();
-          if (subRes.ok) empresaId = (sub.metadata || {}).empresa_id;
-        } catch (e) {
-          console.error('stripeWebhook: falha ao buscar assinatura da invoice', e.message);
-        }
-      }
-      const primeiraTentativa = invoice.attempt_count === 1;
-      if (empresaId && primeiraTentativa) {
-        const base44 = createClientFromRequest(req);
-        const sdk = base44.asServiceRole;
-        const users = await sdk.entities.User.list();
-        const admin = (users || []).find(u => (u.id === empresaId || u.empresa_id === empresaId) && u.email);
-        if (admin) {
-          const html = emailNotificacaoAdmin({
-            titulo: 'Falha no pagamento da sua assinatura',
-            intro: 'O pagamento mensal da sua assinatura DespachanteWebrex foi recusado. O acesso permanece ativo: o Stripe tentará a cobrança novamente automaticamente nos próximos dias. Se a cobrança não for regularizada, a assinatura pode ser cancelada e o acesso suspenso.',
-            campos: [
-              ['E-mail da empresa', admin.email],
-              ['Valor da fatura', `R$ ${((invoice.amount_due || 0) / 100).toFixed(2)}`],
-              ['O que fazer', 'Atualize a forma de pagamento em Minha Conta ou entre em contato com o suporte'],
-            ],
-            linkTexto: 'Atualizar forma de pagamento',
-            linkUrl: 'https://despachantewebrex.com.br/app/minha-conta',
-          });
-          try {
-            await sdk.integrations.Core.SendEmail({
-              to: admin.email,
-              subject: 'Falha no pagamento da sua assinatura DespachanteWebrex',
-              html,
-              from_name: 'DespachanteWebrex',
-            });
-            console.log(`stripeWebhook: aviso de falha de pagamento enviado para ${admin.email}`);
-          } catch (e) {
-            console.error('stripeWebhook: erro ao enviar e-mail de falha de pagamento', e.message);
-          }
-        }
-      }
-    }
+    await sdk.entities.EventoStripe.create({
+      event_id: event.id,
+      tipo: event.type,
+      processado_em: new Date().toISOString(),
+    });
 
     return Response.json({ received: true });
   } catch (error) {
     console.error('stripeWebhook', error);
-    try {
-      const base44 = createClientFromRequest(req);
-      await base44.asServiceRole.entities.LogAuditoria.create({
-        categoria: 'stripe',
-        acao: 'stripe_erro',
-        descricao: `Evento do Stripe não pôde ser processado: ${(error as Error).message}`,
-        data_hora: new Date().toISOString(),
-      });
-    } catch (registroErro) {
-      console.error('stripeWebhook: falha ao registrar auditoria', (registroErro as Error).message);
-    }
     return erroInterno('stripeWebhook', error);
   }
 }

@@ -1,70 +1,106 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { erroInterno } from '../../shared/seguranca.ts';
+import { erroInterno, ehDonoEmpresa, empresaDoUsuario } from '../../shared/seguranca.ts';
 import { secrets } from 'base44:runtime';
-import { STRIPE_PRICE_IDS, CUPOM_ACESSO_ANTECIPADO, descontoDisponivel } from '../../shared/stripePlanos.ts';
+import { CUPOM_ACESSO_ANTECIPADO, PLANOS_VALIDOS, descontoDisponivel } from '../../shared/stripePlanos.ts';
+import { precosConfigurados, criarSessaoPortal, registrarEventoStripe } from '../../shared/stripeAssinatura.ts';
+import { stripePost } from '../../shared/stripeApi.ts';
+
+const MSG_INDISPONIVEL = 'Pagamento indisponível no momento.';
+const STATUS_COM_ASSINATURA = ['active', 'trialing', 'past_due', 'unpaid'];
 
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Não autenticado' }, { status: 401 });
+    if (!ehDonoEmpresa(user)) {
+      return Response.json({ error: 'Apenas o administrador da empresa pode gerenciar a assinatura.' }, { status: 403 });
+    }
 
     const body = await req.json().catch(() => ({}));
-    const plano = String(body.plano || 'start');
-    const priceId = STRIPE_PRICE_IDS[plano];
-    if (!priceId) return Response.json({ error: 'Plano inválido' }, { status: 400 });
+    const plano = String(body.plano || '');
+    if (!PLANOS_VALIDOS.includes(plano)) return Response.json({ error: 'Plano inválido' }, { status: 400 });
 
-    const empresaId = user.empresa_id || user.id;
-    const appId = secrets.get('BASE44_APP_ID') || '';
-    const origin = req.headers.get('X-Base44-App-Url');
-    if (!origin) return Response.json({ error: 'Não foi possível iniciar o pagamento.' }, { status: 500 });
-
-    // Desconto de acesso antecipado: cupom único (50% por 6 meses), só no Premium,
-    // só para quem enviou o feedback e ainda está dentro do prazo de resgate.
-    // Os 6 meses contam a partir da primeira cobrança paga (duração do cupom no Stripe).
-    let cupomId = null;
-    if (plano === 'premium') {
-      const planosEmpresa = await base44.asServiceRole.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
-      if (descontoDisponivel(planosEmpresa && planosEmpresa[0])) cupomId = CUPOM_ACESSO_ANTECIPADO;
+    // Os price_ids vêm dos segredos. Sem eles o pagamento fica indisponível.
+    const { mapa, faltando } = precosConfigurados();
+    if (faltando.length > 0) {
+      console.error('stripeCheckout: price ids ausentes:', faltando.join(', '));
+      await registrarEventoStripe(base44.asServiceRole, 'checkout_indisponivel', `Price ids ausentes: ${faltando.join(', ')}`);
+      return Response.json({ error: MSG_INDISPONIVEL }, { status: 503 });
     }
+    const priceId = mapa[plano];
+
+    const origin = req.headers.get('X-Base44-App-Url');
+    if (!origin) {
+      console.error('stripeCheckout: cabeçalho X-Base44-App-Url ausente');
+      return Response.json({ error: MSG_INDISPONIVEL }, { status: 500 });
+    }
+
+    const empresaId = empresaDoUsuario(user);
+    const appId = secrets.get('BASE44_APP_ID') || '';
+    const sdk = base44.asServiceRole;
+    const planosEmpresa = await sdk.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
+    const registro = planosEmpresa?.[0];
+
+    // Empresa já assinante: abre o portal de cobrança em vez de criar outra assinatura.
+    if (registro?.stripe_subscription_id && STATUS_COM_ASSINATURA.includes(String(registro.status_assinatura || ''))) {
+      if (!registro.stripe_customer_id) {
+        return Response.json({ error: 'Não foi possível abrir o portal de cobrança.' }, { status: 409 });
+      }
+      const url = await criarSessaoPortal(registro.stripe_customer_id, `${origin}/app/minha-conta`);
+      return Response.json({ url, portal: true });
+    }
+
+    // Um cliente Stripe por empresa, reaproveitado nas próximas compras.
+    let customerId = registro?.stripe_customer_id || null;
+    if (!customerId) {
+      const clienteParams = new URLSearchParams();
+      if (user.email) clienteParams.set('email', user.email);
+      if (user.full_name) clienteParams.set('name', user.full_name);
+      clienteParams.set('metadata[base44_app_id]', appId);
+      clienteParams.set('metadata[empresa_id]', empresaId);
+      const cliente = await stripePost('/customers', clienteParams, `cliente-${empresaId}`);
+      customerId = cliente.id;
+      if (registro) {
+        await sdk.entities.PlanoEmpresa.update(registro.id, { stripe_customer_id: customerId });
+      } else {
+        await sdk.entities.PlanoEmpresa.create({
+          empresa_id: empresaId,
+          plano: 'start',
+          stripe_customer_id: customerId,
+        });
+      }
+    }
+
+    // Cupom fixo de 50% por 6 meses: só no Premium e só dentro do prazo de resgate.
+    const usarCupom = plano === 'premium' && descontoDisponivel(registro);
 
     const params = new URLSearchParams();
     params.set('mode', 'subscription');
+    params.set('customer', customerId);
     params.set('line_items[0][price]', priceId);
     params.set('line_items[0][quantity]', '1');
     params.set('client_reference_id', empresaId);
-    if (user.email) params.set('customer_email', user.email);
+    // Sem payment_method_types: o Stripe mostra os métodos ativados no painel.
+    params.set('tax_id_collection[enabled]', 'true');
+    params.set('billing_address_collection', 'auto');
+    params.set('customer_update[address]', 'auto');
+    params.set('customer_update[name]', 'auto');
     params.set('metadata[base44_app_id]', appId);
-    params.set('metadata[plano]', plano);
     params.set('metadata[empresa_id]', empresaId);
+    params.set('metadata[plano]', plano);
     params.set('subscription_data[metadata][base44_app_id]', appId);
-    params.set('subscription_data[metadata][plano]', plano);
     params.set('subscription_data[metadata][empresa_id]', empresaId);
-    params.set('success_url', `${origin}/app?checkout=sucesso`);
-    params.set('cancel_url', `${origin}/app?checkout=cancelado`);
-    if (cupomId) {
-      params.set('discounts[0][coupon]', cupomId);
+    params.set('subscription_data[metadata][plano]', plano);
+    if (usarCupom) {
+      params.set('discounts[0][coupon]', CUPOM_ACESSO_ANTECIPADO);
       params.set('metadata[desconto_aplicado]', 'true');
     }
+    params.set('success_url', `${origin}/app?checkout=sucesso`);
+    params.set('cancel_url', `${origin}/app?checkout=cancelado`);
 
-    const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${secrets.get('STRIPE_SECRET_KEY')}`,
-        'Stripe-Version': '2025-10-29.clover',
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Idempotency-Key': crypto.randomUUID(),
-      },
-      body: params.toString(),
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      console.error('stripeCheckout: erro do Stripe', data.error && data.error.message);
-      return Response.json({ error: 'Não foi possível iniciar o pagamento. Tente novamente em instantes.' }, { status: 500 });
-    }
-
-    return Response.json({ url: data.url });
+    const sessao = await stripePost('/checkout/sessions', params);
+    return Response.json({ url: sessao.url });
   } catch (error) {
     console.error('stripeCheckout', error);
     return erroInterno('stripeCheckout', error);

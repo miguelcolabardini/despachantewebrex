@@ -23,6 +23,24 @@ export async function stripeGet(path: string, params: Record<string, any> = {}) 
   return json;
 }
 
+/** Cria/atualiza um recurso no Stripe. A chave de idempotência evita duplicidade em retentativas. */
+export async function stripePost(path: string, params: URLSearchParams, idempotencyKey?: string) {
+  const res = await fetch(BASE + path, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${chave()}`,
+      'Stripe-Version': VERSAO,
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Idempotency-Key': idempotencyKey || crypto.randomUUID(),
+    },
+    body: params.toString(),
+    signal: AbortSignal.timeout(20000),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message || 'Falha na API do Stripe.');
+  return json;
+}
+
 /** Percorre todas as paginas do Stripe ate o limite informado. */
 export async function stripeList(path: string, params: Record<string, any> = {}, max = 500) {
   const out: any[] = [];

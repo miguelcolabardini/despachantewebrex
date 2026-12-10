@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { getPerfil, getPerfilLabel, getPerfilColor } from '@/utils/permissoes';
 import BackupDados from '@/components/conta/BackupDados';
 import ImportarCSV from '@/components/conta/ImportarCSV';
+import AssinaturaCard from '@/components/conta/AssinaturaCard';
 
 export default function MinhaConta() {
   const { user, logout } = useAuth();
@@ -67,6 +68,8 @@ export default function MinhaConta() {
           </Button>
         </div>
       </div>
+
+      <AssinaturaCard />
 
       <BackupDados />
 
