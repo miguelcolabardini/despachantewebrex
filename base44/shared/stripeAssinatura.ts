@@ -50,15 +50,15 @@ function idDe(valor: any) {
 export function dadosDaAssinatura(sub: any, modo?: ModoStripe) {
   const item = sub?.items?.data?.[0] || null;
   const priceId = item?.price?.id || null;
-  const desconto = sub?.discount || null;
+  // Nas versões novas da API o fim do ciclo vem no item, não na assinatura.
+  const fimCiclo = sub?.current_period_end || item?.current_period_end || null;
+  const desconto = sub?.discount || (Array.isArray(sub?.discounts) ? sub.discounts[0] : null) || null;
   return {
     plano: planoPorPriceId(priceId, modo),
     status_assinatura: sub?.status || null,
     stripe_subscription_id: sub?.id || null,
     stripe_customer_id: idDe(sub?.customer),
-    periodo_atual_fim: sub?.current_period_end
-      ? new Date(sub.current_period_end * 1000).toISOString()
-      : null,
+    periodo_atual_fim: fimCiclo ? new Date(fimCiclo * 1000).toISOString() : null,
     desconto_fim: desconto?.end ? new Date(desconto.end * 1000).toISOString() : null,
   };
 }

@@ -11,6 +11,7 @@ import {
   sincronizarAssinatura,
 } from '../../shared/stripeAssinatura.ts';
 
+// Tolerância de 5 minutos para o timestamp da assinatura do Stripe.
 const TOLERANCIA_SEG = 300;
 
 function parseAssinatura(header) {
