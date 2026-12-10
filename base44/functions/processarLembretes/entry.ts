@@ -117,7 +117,7 @@ export default async function(req) {
           ? (await sdk.entities.Veiculo.filter({ id: proc.veiculo_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
           : null;
         const tipoServico = proc.tipo_servico_id
-          ? (await sdk.entities.TipoServico.filter({ id: proc.tipo_servico_id }))[0]
+          ? (await sdk.entities.TipoServico.filter({ id: proc.tipo_servico_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
           : null;
 
         const templateData = {

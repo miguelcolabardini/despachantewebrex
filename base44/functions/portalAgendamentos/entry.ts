@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { resolverClientePortal } from '../../shared/portalAuth.ts';
+import { resolverClientePortal, registrarAcessoPortal } from '../../shared/portalAuth.ts';
 import { erroInterno } from '../../shared/seguranca.ts';
 
 const TIPOS_VALIDOS = ['reuniao', 'entrega', 'vistoria', 'prazo', 'outro'];
@@ -11,7 +11,7 @@ export default async function(req: Request): Promise<Response> {
     const { portal_token, cpf, action } = body || {};
 
     const sdk = base44.asServiceRole;
-    const { cliente, error, status } = await resolverClientePortal(sdk, portal_token, cpf);
+    const { cliente, token, error, status } = await resolverClientePortal(sdk, portal_token, cpf);
     if (error) {
       return Response.json({ error }, { status });
     }
@@ -19,6 +19,7 @@ export default async function(req: Request): Promise<Response> {
     // Listar agendamentos do cliente
     if (!action || action === 'listar') {
       const agendamentos = await sdk.entities.Agendamento.filter({ cliente_id: cliente.id }, '-data_hora', 100).catch(() => []);
+      await registrarAcessoPortal(sdk, req, { cliente, token, acao: 'consulta_agendamentos' });
       return Response.json({
         sucesso: true,
         agendamentos: (agendamentos || []).map(a => ({
@@ -55,6 +56,7 @@ export default async function(req: Request): Promise<Response> {
         origem: 'portal',
       });
 
+      await registrarAcessoPortal(sdk, req, { cliente, token, acao: 'agendamento_criado' });
       return Response.json({ sucesso: true, agendamento: { id: novo.id } });
     }
 
@@ -79,6 +81,7 @@ export default async function(req: Request): Promise<Response> {
       }
 
       await sdk.entities.Agendamento.update(agendamento_id, { data_hora: data.toISOString() });
+      await registrarAcessoPortal(sdk, req, { cliente, token, acao: 'agendamento_remarcado' });
       return Response.json({ sucesso: true });
     }
 
