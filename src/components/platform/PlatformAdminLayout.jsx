@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { isPlatformOwner } from '@/components/AdminGuard';
-import { Menu, Building2 } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import PlatformAdminSidebar from './PlatformAdminSidebar';
 
 export default function PlatformAdminLayout() {
@@ -11,39 +11,33 @@ export default function PlatformAdminLayout() {
 
   if (isLoadingAuth) {
     return (
-      <div className="flex items-center justify-center h-screen bg-slate-950">
-        <div className="w-8 h-8 border-4 border-slate-700 border-t-indigo-500 rounded-full animate-spin" />
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
       </div>
     );
   }
 
-  // Non-owners redirected to despachante app
   if (!isPlatformOwner(user)) {
     return <Navigate to="/app" replace />;
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-950">
+    <div className="flex h-screen overflow-hidden bg-background">
       <PlatformAdminSidebar mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
 
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Mobile header */}
-        <div className="lg:hidden flex items-center gap-3 px-4 h-14 border-b border-slate-800 bg-slate-900 flex-shrink-0">
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="flex h-14 flex-shrink-0 items-center gap-3 border-b border-border bg-card px-4 lg:hidden">
           <button
             onClick={() => setMobileOpen(true)}
-            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-slate-800 transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="Abrir menu"
           >
-            <Menu className="w-5 h-5 text-slate-300" />
+            <Menu className="h-5 w-5" />
           </button>
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center">
-              <Building2 className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold text-sm text-white">Webexprex Control</span>
-          </div>
+          <span className="text-sm font-semibold text-foreground">Plataforma</span>
         </div>
 
-        <main className="flex-1 overflow-y-auto bg-slate-950 scrollbar-thin">
+        <main className="flex-1 overflow-y-auto bg-background scrollbar-thin">
           <Outlet />
         </main>
       </div>

@@ -1,0 +1,83 @@
+{
+  "name": "AcessoSuporte",
+  "type": "object",
+  "properties": {
+    "empresa_id": {
+      "type": "string"
+    },
+    "empresa_nome": {
+      "type": "string"
+    },
+    "motivo": {
+      "type": "string",
+      "description": "Justificativa do acesso em modo suporte"
+    },
+    "super_admin_id": {
+      "type": "string"
+    },
+    "super_admin_email": {
+      "type": "string"
+    },
+    "iniciado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expira_em": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fim da janela de 30 minutos"
+    },
+    "encerrado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ativo": {
+      "type": "boolean",
+      "default": true
+    },
+    "consultas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recurso": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "O que foi consultado durante a sessao"
+    }
+  },
+  "required": [
+    "empresa_id",
+    "motivo",
+    "iniciado_em",
+    "expira_em"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    }
+  }
+}

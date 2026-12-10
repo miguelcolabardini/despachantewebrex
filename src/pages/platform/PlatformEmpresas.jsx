@@ -1,180 +1,189 @@
-import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Building2, Search, Crown, Users, FileText, Zap, ChevronRight, Filter } from 'lucide-react';
-import { PLANOS_INFO, safeFormat, aggregateUsageByCompany, getLastActivityByEmpresa } from '@/utils/platformData';
-import { usePlatformData } from '@/hooks/usePlatformData';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Search, ArrowUpDown } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import SemDados from '@/components/platform/SemDados';
+import StatusEmpresa from '@/components/platform/StatusEmpresa';
+import { dataCurta, haQuantoTempo } from '@/utils/formatoPlataforma';
+
+const NOMES_PLANO = { start: 'Start', pro: 'Pro', premium: 'Premium' };
+
+const COLUNAS = [
+  { key: 'nome', label: 'Empresa' },
+  { key: 'plano', label: 'Plano' },
+  { key: 'status', label: 'Status' },
+  { key: 'ultimo_acesso', label: 'Último acesso' },
+  { key: 'usuarios', label: 'Usuários', numerica: true },
+  { key: 'processos_mes', label: 'Processos no mês', numerica: true },
+  { key: 'creditos_mes', label: 'Créditos no mês', numerica: true },
+];
 
 export default function PlatformEmpresas() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState('');
-  const [planFilter, setPlanFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [params, setParams] = useSearchParams();
 
-  const { data: platformData } = usePlatformData();
-  const planos = platformData?.planos || [];
-  const processos = platformData?.processos || [];
-  const usoIA = platformData?.usoIA || [];
-  const usuarios = platformData?.usuarios || [];
-  const logsIntegracao = platformData?.logsIntegracao || [];
+  const busca = params.get('busca') || '';
+  const plano = params.get('plano') || 'todos';
+  const status = params.get('status') || 'todos';
+  const ordenar = params.get('ordenar') || 'nome';
+  const direcao = params.get('direcao') || 'asc';
 
-  const consumoPorEmpresa = useMemo(() => aggregateUsageByCompany(usoIA), [usoIA]);
-  const lastActivity = useMemo(() => getLastActivityByEmpresa(usoIA, processos, logsIntegracao), [usoIA, processos, logsIntegracao]);
+  const [texto, setTexto] = useState(busca);
 
-  const processosAtivosPorEmpresa = useMemo(() => {
-    const result = {};
-    processos.forEach(p => {
-      if (p.status === 'cancelado' || p.status === 'finalizado') return;
-      const eid = p.empresa_id || '—';
-      result[eid] = (result[eid] || 0) + 1;
-    });
-    return result;
-  }, [processos]);
+  useEffect(() => {
+    setTexto(busca);
+  }, [busca]);
 
-  const usuariosPorEmpresa = useMemo(() => {
-    const result = {};
-    usuarios.forEach(u => {
-      const eid = u.empresa_id || u.id;
-      result[eid] = (result[eid] || 0) + 1;
-    });
-    return result;
-  }, [usuarios]);
+  useEffect(() => {
+    if (texto === busca) return;
+    const timer = setTimeout(() => {
+      const proximos = new URLSearchParams(params);
+      if (texto) proximos.set('busca', texto);
+      else proximos.delete('busca');
+      setParams(proximos, { replace: true });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [texto, busca, params, setParams]);
 
-  const empresas = useMemo(() => planos.map(plano => {
-    const owner = usuarios.find(u => u.id === plano.empresa_id);
-    const consumo = consumoPorEmpresa[plano.empresa_id] || { creditos: 0 };
-    return {
-      ...plano,
-      ownerName: owner?.full_name || owner?.email || '—',
-      ownerEmail: owner?.email || '—',
-      processosAtivos: processosAtivosPorEmpresa[plano.empresa_id] || 0,
-      creditos: consumo.creditos || 0,
-      limiteCreditos: plano.creditos_ia_limite ?? 0,
-      usuarios: usuariosPorEmpresa[plano.empresa_id] || 0,
-      lastActivity: lastActivity[plano.empresa_id] || null,
-    };
-  }), [planos, usuarios, consumoPorEmpresa, processosAtivosPorEmpresa, usuariosPorEmpresa, lastActivity]);
+  const atualizar = (chave, valor) => {
+    const proximos = new URLSearchParams(params);
+    if (!valor || valor === 'todos') proximos.delete(chave);
+    else proximos.set(chave, valor);
+    setParams(proximos, { replace: true });
+  };
 
-  const filtered = useMemo(() => empresas.filter(e => {
-    if (search) {
-      const s = search.toLowerCase();
-      if (!e.ownerName?.toLowerCase().includes(s) && !e.ownerEmail?.toLowerCase().includes(s) && !e.empresa_id?.toLowerCase().includes(s)) return false;
+  const alternarOrdem = (coluna) => {
+    const proximos = new URLSearchParams(params);
+    if (ordenar === coluna) proximos.set('direcao', direcao === 'asc' ? 'desc' : 'asc');
+    else {
+      proximos.set('ordenar', coluna);
+      proximos.set('direcao', coluna === 'nome' || coluna === 'plano' || coluna === 'status' ? 'asc' : 'desc');
     }
-    if (planFilter !== 'all' && e.plano !== planFilter) return false;
-    if (statusFilter === 'ativo' && !e.ativo) return false;
-    if (statusFilter === 'inativo' && e.ativo) return false;
-    return true;
-  }), [empresas, search, planFilter, statusFilter]);
+    setParams(proximos, { replace: true });
+  };
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['platform_empresas', busca, plano, status, ordenar, direcao],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('platformEmpresas', { busca, plano, status, ordenar, direcao });
+      return res.data;
+    },
+    staleTime: 30000,
+  });
+
+  const empresas = data?.empresas || [];
+  const resumo = data?.resumo || { total: 0, teste: 0, ativo: 0, bloqueado: 0, cancelado: 0 };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold text-white">Empresas Cadastradas</h1>
-        <p className="text-sm text-slate-400 mt-0.5">{filtered.length} de {planos.length} empresas na plataforma</p>
-      </div>
+    <div className="mx-auto max-w-7xl p-4 sm:p-6">
+      <header className="mb-6">
+        <h1 className="text-xl font-semibold text-foreground sm:text-2xl">Empresas</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {resumo.total} na plataforma · {resumo.ativo} ativas · {resumo.teste} em teste · {resumo.bloqueado} bloqueadas ·{' '}
+          {resumo.cancelado} canceladas
+        </p>
+      </header>
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nome, e-mail ou ID..."
-            className="w-full h-10 pl-9 pr-4 rounded-lg bg-slate-900 border border-slate-800 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/50" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="Buscar por empresa, e-mail do dono ou ID"
+            aria-label="Buscar empresas"
+            className="h-10 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
         </div>
-        <div className="flex gap-2">
-          <select value={planFilter} onChange={e => setPlanFilter(e.target.value)}
-            className="h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-indigo-500/50">
-            <option value="all">Todos os planos</option>
-            <option value="start">Start</option>
-            <option value="pro">Pro</option>
-            <option value="premium">Premium</option>
-          </select>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
-            className="h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-indigo-500/50">
-            <option value="all">Todos status</option>
-            <option value="ativo">Ativas</option>
-            <option value="inativo">Suspensas</option>
-          </select>
-        </div>
+
+        <select
+          value={plano}
+          onChange={(e) => atualizar('plano', e.target.value)}
+          aria-label="Filtrar por plano"
+          className="h-10 rounded-md border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="todos">Todos os planos</option>
+          <option value="start">Start</option>
+          <option value="pro">Pro</option>
+          <option value="premium">Premium</option>
+        </select>
+
+        <select
+          value={status}
+          onChange={(e) => atualizar('status', e.target.value)}
+          aria-label="Filtrar por status"
+          className="h-10 rounded-md border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="todos">Todos os status</option>
+          <option value="teste">Em teste</option>
+          <option value="ativo">Ativo</option>
+          <option value="bloqueado">Bloqueado</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-slate-800 text-left">
-                <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Empresa</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Plano</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden md:table-cell">Cadastro</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider text-center">Usuários</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider text-center">Proc. Ativos</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider text-center">Créditos IA</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Última atividade</th>
-                <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider text-center">Status</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800">
-              {filtered.map(emp => {
-                const info = PLANOS_INFO[emp.plano] || {};
-                const pct = emp.limiteCreditos > 0 ? Math.min(100, Math.round((emp.creditos / emp.limiteCreditos) * 100)) : 0;
-                return (
-                  <tr key={emp.id} onClick={() => navigate(`/platform/empresas/${emp.empresa_id}`)}
-                    className="hover:bg-slate-800/30 cursor-pointer transition-colors">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        {isLoading ? (
+          <div className="flex h-40 items-center justify-center">
+            <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+          </div>
+        ) : empresas.length === 0 ? (
+          <SemDados texto="Nenhuma empresa com esses filtros." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  {COLUNAS.map((coluna) => (
+                    <th key={coluna.key} className={`px-4 py-3 font-medium ${coluna.numerica ? 'text-right' : ''}`}>
+                      <button
+                        onClick={() => alternarOrdem(coluna.key)}
+                        className={`inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                          ordenar === coluna.key ? 'text-foreground' : ''
+                        }`}
+                      >
+                        {coluna.label}
+                        <ArrowUpDown className="h-3 w-3" />
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {empresas.map((empresa) => (
+                  <tr
+                    key={empresa.empresa_id}
+                    onClick={() => navigate(`/platform/empresas/${empresa.empresa_id}`)}
+                    className="cursor-pointer hover:bg-muted/50"
+                  >
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center flex-shrink-0">
-                          <Building2 className="w-4 h-4 text-slate-400" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-200 truncate">{emp.ownerName}</p>
-                          <p className="text-xs text-slate-500 truncate">{emp.ownerEmail}</p>
-                        </div>
-                      </div>
+                      <p className="font-medium text-foreground">{empresa.nome_empresa}</p>
+                      <p className="text-xs text-muted-foreground">{empresa.email_dono}</p>
                     </td>
+                    <td className="px-4 py-3 text-foreground">{NOMES_PLANO[empresa.plano] || empresa.plano}</td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${info.bg} ${info.cor}`}>
-                        <Crown className="w-3 h-3 inline mr-1" />{info.nome}
-                      </span>
+                      <StatusEmpresa status={empresa.status} />
                     </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
-                      <span className="text-xs text-slate-400">{safeFormat(emp.created_date, 'dd/MM/yyyy')}</span>
+                    <td className="px-4 py-3 text-foreground">
+                      {dataCurta(empresa.ultimo_acesso)}
+                      <span className="ml-1 text-xs text-muted-foreground">({haQuantoTempo(empresa.ultimo_acesso)})</span>
                     </td>
-                    <td className="px-4 py-3 text-center">
-                      <span className="text-sm text-slate-300 inline-flex items-center gap-1"><Users className="w-3.5 h-3.5 text-slate-500" />{emp.usuarios}</span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <span className="text-sm text-slate-300 inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5 text-slate-500" />{emp.processosAtivos}</span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <div className="flex flex-col items-center gap-0.5">
-                        <span className="text-sm font-medium text-orange-400 inline-flex items-center gap-1"><Zap className="w-3.5 h-3.5" />{emp.creditos}</span>
-                        {emp.limiteCreditos > 0 && (
-                          <div className="w-16 h-1 bg-slate-800 rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-orange-500' : 'bg-emerald-500'}`} style={{ width: `${pct}%` }} />
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 hidden lg:table-cell">
-                      <span className="text-xs text-slate-400">{emp.lastActivity ? safeFormat(emp.lastActivity, "dd/MM 'às' HH:mm") : '—'}</span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${emp.ativo ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
-                        {emp.ativo ? 'Ativa' : 'Suspensa'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3"><ChevronRight className="w-4 h-4 text-slate-600" /></td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground">{empresa.usuarios}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground">{empresa.processos_mes}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground">{empresa.creditos_mes}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        {filtered.length === 0 && (
-          <div className="py-12 text-center text-slate-500">
-            <Building2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="text-sm font-medium">Nenhuma empresa encontrada</p>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
+
+      <p className="mt-3 text-xs text-muted-foreground">
+        O painel mostra apenas contagens por empresa. CPF, telefone, e-mail de cliente, placas e documentos não são
+        enviados para esta tela.
+      </p>
     </div>
   );
 }

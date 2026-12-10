@@ -1,0 +1,38 @@
+import { secrets } from 'base44:runtime';
+
+const BASE = 'https://api.stripe.com/v1';
+const VERSAO = '2025-10-29.clover';
+
+function chave() {
+  const key = secrets.get('STRIPE_SECRET_KEY');
+  if (!key) throw new Error('STRIPE_SECRET_KEY ausente.');
+  return key;
+}
+
+export async function stripeGet(path: string, params: Record<string, any> = {}) {
+  const url = new URL(BASE + path);
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+  });
+  const res = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${chave()}`, 'Stripe-Version': VERSAO },
+    signal: AbortSignal.timeout(20000),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message || 'Falha na API do Stripe.');
+  return json;
+}
+
+/** Percorre todas as paginas do Stripe ate o limite informado. */
+export async function stripeList(path: string, params: Record<string, any> = {}, max = 500) {
+  const out: any[] = [];
+  let starting_after: string | undefined;
+  while (out.length < max) {
+    const page = await stripeGet(path, { ...params, limit: 100, starting_after });
+    const data = page.data || [];
+    out.push(...data);
+    if (!page.has_more || data.length === 0) break;
+    starting_after = data[data.length - 1].id;
+  }
+  return out.slice(0, max);
+}

@@ -58,6 +58,11 @@ import PortalAssinatura from '@/pages/PortalAssinatura';
 import AceitarConvite from '@/pages/AceitarConvite';
 import PlatformConvites from '@/pages/platform/PlatformConvites';
 import PlatformInscricoesBeta from '@/pages/platform/PlatformInscricoesBeta';
+import PlatformFunil from '@/pages/platform/PlatformFunil';
+import PlatformSeguranca from '@/pages/platform/PlatformSeguranca';
+import PlatformLGPD from '@/pages/platform/PlatformLGPD';
+import PlatformOperacao from '@/pages/platform/PlatformOperacao';
+import PlatformSuporte from '@/pages/platform/PlatformSuporte';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -112,8 +117,13 @@ const AuthenticatedApp = () => {
       {/* Platform Admin — shell separado para o dono da plataforma */}
       <Route path="/platform" element={<PlatformAdminLayout />}>
         <Route index element={<PlatformOverview />} />
+        <Route path="funil" element={<PlatformFunil />} />
         <Route path="empresas" element={<PlatformEmpresas />} />
         <Route path="empresas/:empresaId" element={<PlatformEmpresaDetalhe />} />
+        <Route path="seguranca" element={<PlatformSeguranca />} />
+        <Route path="lgpd" element={<PlatformLGPD />} />
+        <Route path="operacao" element={<PlatformOperacao />} />
+        <Route path="suporte" element={<PlatformSuporte />} />
         <Route path="creditos" element={<PlatformCreditos />} />
         <Route path="planos" element={<PlatformPlanos />} />
         <Route path="convites" element={<PlatformConvites />} />

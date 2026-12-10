@@ -405,6 +405,16 @@ Deno.serve(async (req) => {
         analisado_em: agora
       });
 
+      await base44.asServiceRole.entities.LogAuditoria.create({
+        categoria: 'aprovacao',
+        acao: 'inscricao_aprovada',
+        descricao: `Inscrição de ${inscricao.nome_empresa || inscricao.email || '—'} aprovada`,
+        ator_id: user.id,
+        ator_email: user.email,
+        empresa_nome: inscricao.nome_empresa || '',
+        data_hora: new Date().toISOString()
+      });
+
       // Se o e-mail falhou, notificar o dono da plataforma com o link para envio manual
       if (!emailEnviado) {
         const ownerEmail = Deno.env.get('OWNER_EMAIL');
@@ -447,6 +457,16 @@ Deno.serve(async (req) => {
         observacoes_admin: motivo || '',
         analisado_por: user.id,
         analisado_em: new Date().toISOString()
+      });
+
+      await base44.asServiceRole.entities.LogAuditoria.create({
+        categoria: 'aprovacao',
+        acao: 'inscricao_rejeitada',
+        descricao: 'Inscrição do acesso antecipado rejeitada',
+        motivo: motivo || '',
+        ator_id: user.id,
+        ator_email: user.email,
+        data_hora: new Date().toISOString()
       });
 
       return Response.json({ success: true });

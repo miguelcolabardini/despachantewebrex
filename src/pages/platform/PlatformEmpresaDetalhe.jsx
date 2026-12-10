@@ -1,200 +1,219 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Building2, Crown, Users, FileText, Zap, Brain, Plug, Clock, CheckCircle2, XCircle, UserPlus, TrendingUp } from 'lucide-react';
-import { PLANOS_INFO, TIPOS_IA, safeFormat, buildDailySeries } from '@/utils/platformData';
-import PlatformKpiCard from '@/components/platform/PlatformKpiCard';
-import PlatformSectionCard from '@/components/platform/PlatformSectionCard';
-import CreditEvolutionChart from '@/components/platform/CreditEvolutionChart';
-import WeeklyBetaReport from '@/components/platform/WeeklyBetaReport';
-import EmpresaFinancialReport from '@/components/platform/EmpresaFinancialReport';
-import { usePlatformData } from '@/hooks/usePlatformData';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ShieldAlert } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import Metrica from '@/components/platform/Metrica';
+import Secao from '@/components/platform/Secao';
+import SemDados from '@/components/platform/SemDados';
+import StatusEmpresa from '@/components/platform/StatusEmpresa';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { dataCurta, dataHora, haQuantoTempo } from '@/utils/formatoPlataforma';
+
+const NOMES_PLANO = { start: 'Start', pro: 'Pro', premium: 'Premium' };
 
 export default function PlatformEmpresaDetalhe() {
   const { empresaId } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const consultaRegistrada = useRef(false);
 
-  const { data: platformData } = usePlatformData();
-  const planos = platformData?.planos || [];
-  const usuarios = platformData?.usuarios || [];
-  const usoIA = useMemo(() => (platformData?.usoIA || []).filter(u => u.empresa_id === empresaId), [platformData, empresaId]);
-  const processos = useMemo(() => (platformData?.processos || []).filter(p => p.empresa_id === empresaId), [platformData, empresaId]);
-  const logs = useMemo(() => (platformData?.logsIntegracao || []).filter(l => l.empresa_id === empresaId), [platformData, empresaId]);
-  const convites = useMemo(() => (platformData?.convitesEquipe || []).filter(c => c.empresa_id === empresaId), [platformData, empresaId]);
+  const [motivo, setMotivo] = useState('');
+  const [erro, setErro] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
-  const plano = planos.find(p => p.empresa_id === empresaId);
-  const owner = usuarios.find(u => u.id === empresaId);
-  const teamMembers = usuarios.filter(u => u.empresa_id === empresaId || u.id === empresaId);
-  const info = plano ? PLANOS_INFO[plano.plano] : {};
+  const { data: lista, isLoading } = useQuery({
+    queryKey: ['platform_empresa_detalhe', empresaId],
+    queryFn: async () => (await base44.functions.invoke('platformEmpresas', { busca: empresaId })).data,
+    staleTime: 30000,
+  });
 
-  const totalCreditos = useMemo(() => usoIA.reduce((s, u) => s + (u.creditos_estimados || 0), 0), [usoIA]);
-  const totalCache = useMemo(() => usoIA.filter(u => u.usou_cache).length, [usoIA]);
-  const processosAtivos = useMemo(() => processos.filter(p => p.status !== 'cancelado' && p.status !== 'finalizado').length, [processos]);
+  const { data: estadoSuporte } = useQuery({
+    queryKey: ['modo_suporte_atual'],
+    queryFn: async () => (await base44.functions.invoke('modoSuporte', { acao: 'atual' })).data,
+    refetchInterval: 60000,
+  });
 
-  const creditSeries = useMemo(() => buildDailySeries(usoIA, 'created_date', dayRecords => dayRecords.reduce((s, r) => s + (r.creditos_estimados || 0), 0), 30), [usoIA]);
+  const { data: operacao } = useQuery({
+    queryKey: ['platform_operacao'],
+    queryFn: async () => (await base44.functions.invoke('platformOperacao', {})).data,
+    staleTime: 60000,
+  });
 
-  const timeline = useMemo(() => {
-    const events = [];
-    if (plano?.created_date) events.push({ date: plano.created_date, icon: Building2, color: 'text-emerald-400', title: 'Empresa cadastrada na plataforma', desc: `Plano ${PLANOS_INFO[plano.plano]?.nome || plano.plano}` });
-    if (plano?.updated_date && plano.updated_date !== plano.created_date) events.push({ date: plano.updated_date, icon: Crown, color: 'text-amber-400', title: 'Plano ou limites atualizados', desc: `Configuração modificada` });
-    processos.slice(0, 20).forEach(p => events.push({ date: p.created_date, icon: FileText, color: 'text-blue-400', title: `Processo ${p.numero || p.id.slice(0, 8)} criado`, desc: `Status: ${p.status}` }));
-    usoIA.slice(0, 20).forEach(u => events.push({ date: u.created_date, icon: Brain, color: 'text-purple-400', title: `${TIPOS_IA[u.tipo]?.label || 'IA'} executada`, desc: `${u.creditos_estimados || 0} créditos${u.usou_cache ? ' (cache)' : ''}` }));
-    logs.slice(0, 15).forEach(log => events.push({ date: log.created_date || log.data_evento, icon: Plug, color: log.status === 'sucesso' ? 'text-emerald-400' : 'text-red-400', title: log.acao, desc: log.integration_type?.replace(/_/g, ' ') }));
-    convites.forEach(c => events.push({ date: c.created_date || c.criado_em, icon: UserPlus, color: 'text-cyan-400', title: `Convite enviado para ${c.email}`, desc: `Perfil: ${c.perfil_interno} · ${c.status}` }));
-    return events.filter(e => e.date).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 30);
-  }, [plano, processos, usoIA, logs, convites]);
+  const empresa = useMemo(
+    () => (lista?.empresas || []).find((e) => e.empresa_id === empresaId),
+    [lista, empresaId]
+  );
 
-  if (!plano) {
+  const acessoAtivo = useMemo(
+    () =>
+      (estadoSuporte?.acessos || []).find(
+        (a) => a.empresa_id === empresaId && new Date(a.expira_em).getTime() > Date.now()
+      ),
+    [estadoSuporte, empresaId]
+  );
+
+  const { data: eventos } = useQuery({
+    queryKey: ['platform_empresa_eventos', empresaId],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('platformSeguranca', { empresa_id: empresaId });
+      return res.data;
+    },
+    enabled: Boolean(acessoAtivo),
+    staleTime: 30000,
+  });
+
+  useEffect(() => {
+    if (!acessoAtivo || consultaRegistrada.current) return;
+    consultaRegistrada.current = true;
+    base44.functions.invoke('modoSuporte', {
+      acao: 'registrar_consulta',
+      id: acessoAtivo.id,
+      recurso: `detalhe da empresa ${empresaId}`,
+    });
+  }, [acessoAtivo, empresaId]);
+
+  const ativarSuporte = async (e) => {
+    e.preventDefault();
+    setErro('');
+    setEnviando(true);
+    try {
+      const res = await base44.functions.invoke('modoSuporte', {
+        acao: 'iniciar',
+        empresa_id: empresaId,
+        empresa_nome: empresa?.nome_empresa || '',
+        motivo,
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      consultaRegistrada.current = false;
+      queryClient.invalidateQueries({ queryKey: ['modo_suporte_atual'] });
+    } catch (e) {
+      setErro(e?.response?.data?.error || e.message || 'Não foi possível ativar.');
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const consumo = useMemo(
+    () => (operacao?.consumo || []).find((c) => c.empresa_id === empresaId),
+    [operacao, empresaId]
+  );
+
+  if (isLoading) {
     return (
-      <div className="p-6 max-w-4xl mx-auto">
-        <button onClick={() => navigate('/platform/empresas')} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-4">
-          <ArrowLeft className="w-4 h-4" /> Voltar para Empresas
-        </button>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl py-16 text-center">
-          <Building2 className="w-12 h-12 mx-auto mb-3 text-slate-700" />
-          <p className="text-sm text-slate-500">Empresa não encontrada.</p>
-        </div>
+      <div className="flex h-96 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
       </div>
     );
   }
 
-  const limiteCreditos = plano.creditos_ia_limite ?? 0;
-  const pct = limiteCreditos > 0 ? Math.min(100, Math.round((totalCreditos / limiteCreditos) * 100)) : 0;
+  if (!empresa) {
+    return (
+      <div className="mx-auto max-w-5xl p-4 sm:p-6">
+        <Button variant="ghost" onClick={() => navigate('/platform/empresas')} className="mb-4">
+          <ArrowLeft className="h-4 w-4" />
+          Voltar para Empresas
+        </Button>
+        <p className="text-sm text-muted-foreground">Empresa não encontrada.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto">
-      <button onClick={() => navigate('/platform/empresas')} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-4">
-        <ArrowLeft className="w-4 h-4" /> Voltar para Empresas
-      </button>
+    <div className="mx-auto max-w-5xl p-4 sm:p-6">
+      <Button variant="ghost" onClick={() => navigate('/platform/empresas')} className="mb-4">
+        <ArrowLeft className="h-4 w-4" />
+        Voltar para Empresas
+      </Button>
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center flex-shrink-0">
-          <Building2 className="w-7 h-7 text-white" />
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-foreground sm:text-2xl">{empresa.nome_empresa}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {empresa.email_dono} · {NOMES_PLANO[empresa.plano] || empresa.plano} · desde {dataCurta(empresa.criada_em)}
+          </p>
         </div>
-        <div className="flex-1">
-          <h1 className="text-xl sm:text-2xl font-bold text-white">{owner?.full_name || owner?.email || 'Empresa'}</h1>
-          <p className="text-sm text-slate-400">{owner?.email}</p>
-        </div>
-        <span className={`text-xs px-3 py-1.5 rounded-full font-medium ${info.bg} ${info.cor} self-start`}>
-          <Crown className="w-3 h-3 inline mr-1" />{info.nome}
-        </span>
+        <StatusEmpresa status={empresa.status} />
+      </header>
+
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Metrica label="Usuários" valor={empresa.usuarios} />
+        <Metrica label="Processos no mês" valor={empresa.processos_mes} />
+        <Metrica label="Créditos no mês" valor={empresa.creditos_mes} />
+        <Metrica label="Último acesso" valor={haQuantoTempo(empresa.ultimo_acesso)} nota={dataCurta(empresa.ultimo_acesso)} />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <PlatformKpiCard icon={FileText} label="Processos ativos" value={processosAtivos} sub={`${processos.length} total`} color="bg-blue-500/10 text-blue-400" />
-        <PlatformKpiCard icon={Users} label="Usuários" value={teamMembers.length} sub={`${convites.filter(c => c.status === 'pendente').length} convites pendentes`} color="bg-cyan-500/10 text-cyan-400" />
-        <PlatformKpiCard icon={Zap} label="Créditos IA consumidos" value={totalCreditos} sub={limiteCreditos > 0 ? `${pct}% do limite` : 'sem limite'} color="bg-orange-500/10 text-orange-400" />
-        <PlatformKpiCard icon={TrendingUp} label="Cache hits" value={totalCache} sub={`${totalCache * 3} créditos poupados`} color="bg-emerald-500/10 text-emerald-400" />
-      </div>
-
-      {limiteCreditos > 0 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-semibold text-white">Uso de Créditos de IA</h3>
-            <span className={`text-sm font-bold ${pct >= 100 ? 'text-red-400' : pct >= 80 ? 'text-orange-400' : 'text-emerald-400'}`}>{totalCreditos} / {limiteCreditos} ({pct}%)</span>
+      <Secao titulo="Resumo operacional" className="mb-6">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <dt className="text-sm text-muted-foreground">Limite de créditos</dt>
+            <dd className="text-sm text-foreground">{empresa.limite_creditos || 'sem limite'}</dd>
           </div>
-          <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
-            <div className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-orange-500' : 'bg-emerald-500'}`} style={{ width: `${pct}%` }} />
+          <div>
+            <dt className="text-sm text-muted-foreground">Projeção de créditos no mês</dt>
+            <dd className="text-sm text-foreground">{consumo?.projecao_mes ?? 'sem execuções no mês'}</dd>
           </div>
-        </div>
-      )}
+          <div>
+            <dt className="text-sm text-muted-foreground">Teste termina em</dt>
+            <dd className="text-sm text-foreground">{empresa.trial_termina_em ? dataCurta(empresa.trial_termina_em) : 'não está em teste'}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Identificador da empresa</dt>
+            <dd className="break-all font-mono text-xs text-muted-foreground">{empresa.empresa_id}</dd>
+          </div>
+        </dl>
+      </Secao>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden mb-6">
-        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-slate-800">
-          <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center"><Zap className="w-4 h-4 text-orange-400" /></div>
-          <div><h3 className="text-sm font-semibold text-white">Evolução de Consumo de IA</h3><p className="text-xs text-slate-500">Últimos 30 dias</p></div>
-        </div>
-        <div className="p-4"><CreditEvolutionChart data={creditSeries} /></div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <PlatformSectionCard icon={Brain} title="Histórico de Consumo de IA" subtitle={`${usoIA.length} execuções`}>
-          {usoIA.length > 0 ? (
-            <div className="space-y-1.5 max-h-72 overflow-y-auto scrollbar-thin">
-              {usoIA.slice(0, 30).map(u => {
-                const tipoInfo = TIPOS_IA[u.tipo] || { label: u.tipo, bg: 'bg-slate-700', text: 'text-slate-400' };
-                return (
-                  <div key={u.id} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-slate-800/50">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${tipoInfo.bg} ${tipoInfo.text}`}>{tipoInfo.label}</span>
-                    <span className="text-xs text-slate-400 flex-1">{u.usou_cache ? 'Usou cache' : 'Execução normal'}</span>
-                    <span className="text-xs text-orange-400 font-medium">{u.creditos_estimados} cr</span>
-                    {u.created_date && <span className="text-[11px] text-slate-600">{safeFormat(u.created_date, 'dd/MM HH:mm')}</span>}
-                  </div>
-                );
-              })}
-            </div>
-          ) : <p className="text-sm text-slate-500 text-center py-8">Nenhuma execução de IA.</p>}
-        </PlatformSectionCard>
-
-        <PlatformSectionCard icon={Plug} title="Histórico de Integrações" subtitle={`${logs.length} registros`}>
-          {logs.length > 0 ? (
-            <div className="space-y-1.5 max-h-72 overflow-y-auto scrollbar-thin">
-              {logs.slice(0, 30).map(log => (
-                <div key={log.id} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-slate-800/50">
-                  {log.status === 'sucesso' ? <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" /> : <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-200 truncate">{log.acao}</p>
-                    <p className="text-xs text-slate-500 capitalize">{log.integration_type?.replace(/_/g, ' ')}</p>
-                  </div>
-                  <span className="text-[11px] text-slate-600">{safeFormat(log.created_date || log.data_evento, 'dd/MM HH:mm')}</span>
-                </div>
+      {acessoAtivo ? (
+        <Secao
+          titulo="Detalhes do modo suporte"
+          descricao={`Sessão aberta até ${dataHora(acessoAtivo.expira_em)} · motivo: ${acessoAtivo.motivo}`}
+        >
+          {!eventos ? (
+            <SemDados texto="Carregando eventos da empresa." />
+          ) : eventos.eventos?.length === 0 ? (
+            <SemDados texto="Nenhum evento registrado para esta empresa." />
+          ) : (
+            <ul className="divide-y divide-border">
+              {eventos.eventos.slice(0, 40).map((evento) => (
+                <li key={evento.id} className="flex flex-wrap items-start justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                  <p className="min-w-0 text-sm text-foreground">{evento.descricao}</p>
+                  <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                    {dataHora(evento.data_hora)}
+                  </span>
+                </li>
               ))}
+            </ul>
+          )}
+        </Secao>
+      ) : (
+        <Secao
+          titulo="Detalhes protegidos"
+          descricao="Para investigar um chamado, abra o modo suporte com o motivo. O acesso dura 30 minutos e fica registrado na auditoria."
+        >
+          <form onSubmit={ativarSuporte} className="max-w-xl space-y-3">
+            <div>
+              <Label>Motivo do acesso</Label>
+              <Textarea
+                className="mt-1"
+                rows={3}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                placeholder="Ex.: cliente relatou erro ao anexar documento no processo"
+                required
+              />
+              <p className="mt-1 text-xs text-muted-foreground">Mínimo de 10 caracteres.</p>
             </div>
-          ) : <p className="text-sm text-slate-500 text-center py-8">Nenhuma integração executada.</p>}
-        </PlatformSectionCard>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <PlatformSectionCard icon={Users} title="Usuários Vinculados" subtitle={`${teamMembers.length} membros`}>
-          <div className="space-y-1.5">
-            {teamMembers.map(u => (
-              <div key={u.id} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-slate-800/50">
-                <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center flex-shrink-0">
-                  <span className="text-xs font-bold text-slate-300">{(u.full_name || u.email || '?').charAt(0).toUpperCase()}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-200 truncate">{u.full_name || 'Sem nome'}</p>
-                  <p className="text-xs text-slate-500 truncate">{u.email}</p>
-                </div>
-                <span className="text-xs text-slate-500 capitalize">{u.perfil_interno || u.role}</span>
-              </div>
-            ))}
-          </div>
-        </PlatformSectionCard>
-
-        <PlatformSectionCard icon={Clock} title="Linha do Tempo de Eventos" subtitle="Últimos 30 eventos">
-          {timeline.length > 0 ? (
-            <div className="space-y-1.5 max-h-72 overflow-y-auto scrollbar-thin">
-              {timeline.map((event, i) => {
-                const Icon = event.icon;
-                return (
-                  <div key={i} className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-slate-800/50">
-                    <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Icon className={`w-3.5 h-3.5 ${event.color}`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-200">{event.title}</p>
-                      <p className="text-xs text-slate-500 truncate">{event.desc}</p>
-                    </div>
-                    <span className="text-[11px] text-slate-600 whitespace-nowrap">{safeFormat(event.date, 'dd/MM HH:mm')}</span>
-                  </div>
-                );
-              })}
-            </div>
-          ) : <p className="text-sm text-slate-500 text-center py-8">Nenhum evento registrado.</p>}
-        </PlatformSectionCard>
-      </div>
-
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden mb-6">
-        <div className="px-5 py-4 border-b border-slate-800">
-          <h3 className="text-sm font-semibold text-white">Relatório Financeiro da Empresa</h3>
-          <p className="text-xs text-slate-500 mt-0.5">Cobranças, recebimentos e faturamento</p>
-        </div>
-        <div className="p-4 sm:p-5">
-          <EmpresaFinancialReport empresaId={empresaId} />
-        </div>
-      </div>
-
-      <WeeklyBetaReport usoIA={usoIA} empresaId={empresaId} />
+            {erro && <p className="text-sm text-destructive">{erro}</p>}
+            <Button type="submit" disabled={enviando}>
+              <ShieldAlert className="h-4 w-4" />
+              {enviando ? 'Ativando...' : 'Abrir modo suporte'}
+            </Button>
+          </form>
+        </Secao>
+      )}
     </div>
   );
 }

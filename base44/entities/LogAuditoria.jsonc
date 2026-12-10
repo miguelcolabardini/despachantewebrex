@@ -1,0 +1,95 @@
+{
+  "name": "LogAuditoria",
+  "type": "object",
+  "properties": {
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "acesso",
+        "plano",
+        "aprovacao",
+        "suporte",
+        "portal",
+        "drive",
+        "convite",
+        "mfa",
+        "stripe",
+        "email",
+        "lgpd",
+        "sistema"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "yellow",
+        "gray",
+        "gray",
+        "blue",
+        "red",
+        "red",
+        "gray",
+        "pink",
+        "gray"
+      ],
+      "description": "Area do evento auditado"
+    },
+    "acao": {
+      "type": "string",
+      "description": "Identificador do evento, ex: login_sucesso, plano_alterado"
+    },
+    "descricao": {
+      "type": "string",
+      "description": "Texto legivel do evento, sem dados pessoais de clientes finais"
+    },
+    "ator_id": {
+      "type": "string",
+      "description": "ID de quem executou a acao"
+    },
+    "ator_email": {
+      "type": "string",
+      "description": "E-mail de quem executou a acao"
+    },
+    "empresa_id": {
+      "type": "string"
+    },
+    "empresa_nome": {
+      "type": "string"
+    },
+    "motivo": {
+      "type": "string",
+      "description": "Justificativa informada, quando a acao exige motivo"
+    },
+    "data_hora": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "categoria",
+    "acao",
+    "data_hora"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    }
+  }
+}

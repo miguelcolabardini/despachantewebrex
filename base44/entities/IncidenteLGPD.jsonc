@@ -1,0 +1,68 @@
+{
+  "name": "IncidenteLGPD",
+  "type": "object",
+  "properties": {
+    "data_ocorrencia": {
+      "type": "string",
+      "format": "date"
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "dados_afetados": {
+      "type": "string",
+      "description": "Quais categorias de dados foram afetadas"
+    },
+    "medidas": {
+      "type": "string",
+      "description": "Medidas de contencao e correcao adotadas"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "aberto",
+        "contido",
+        "encerrado"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "green"
+      ],
+      "default": "aberto"
+    },
+    "notificado_anpd": {
+      "type": "boolean",
+      "default": false
+    },
+    "registrado_por": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "data_ocorrencia",
+    "descricao"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    }
+  }
+}

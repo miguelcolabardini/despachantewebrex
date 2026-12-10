@@ -1,0 +1,102 @@
+{
+  "name": "SolicitacaoLGPD",
+  "type": "object",
+  "properties": {
+    "protocolo": {
+      "type": "string",
+      "description": "Protocolo unico gerado no registro"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "acesso",
+        "correcao",
+        "exclusao",
+        "portabilidade"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "red",
+        "yellow"
+      ]
+    },
+    "titular_nome": {
+      "type": "string"
+    },
+    "titular_email": {
+      "type": "string",
+      "format": "email"
+    },
+    "empresa_id": {
+      "type": "string",
+      "description": "Empresa responsavel pelo tratamento"
+    },
+    "empresa_nome": {
+      "type": "string"
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "recebida",
+        "em_analise",
+        "concluida",
+        "recusada"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "recebida"
+    },
+    "data_solicitacao": {
+      "type": "string",
+      "format": "date"
+    },
+    "prazo": {
+      "type": "string",
+      "format": "date",
+      "description": "Data limite de resposta (15 dias)"
+    },
+    "concluida_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resposta": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tipo",
+    "titular_nome",
+    "data_solicitacao",
+    "prazo"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    }
+  }
+}

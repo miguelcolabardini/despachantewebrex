@@ -76,6 +76,13 @@ export default async function (req) {
             automacoes_limite: limites.automacoes,
           });
         }
+        await base44.asServiceRole.entities.LogAuditoria.create({
+          categoria: 'plano',
+          acao: 'plano_alterado',
+          descricao: `Assinatura ativada no plano ${plano}`,
+          empresa_id: empresaId,
+          data_hora: new Date().toISOString(),
+        });
         console.log(`stripeWebhook: assinatura ativada para empresa ${empresaId} (plano ${plano})`);
       }
     }
@@ -153,6 +160,17 @@ export default async function (req) {
     return Response.json({ received: true });
   } catch (error) {
     console.error('stripeWebhook', error);
+    try {
+      const base44 = createClientFromRequest(req);
+      await base44.asServiceRole.entities.LogAuditoria.create({
+        categoria: 'stripe',
+        acao: 'stripe_erro',
+        descricao: `Evento do Stripe não pôde ser processado: ${(error as Error).message}`,
+        data_hora: new Date().toISOString(),
+      });
+    } catch (registroErro) {
+      console.error('stripeWebhook: falha ao registrar auditoria', (registroErro as Error).message);
+    }
     return erroInterno('stripeWebhook', error);
   }
 }
