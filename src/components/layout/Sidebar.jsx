@@ -15,8 +15,8 @@ const navGroups = [
   {
     label: 'Visão Geral',
     items: [
-      { icon: LayoutDashboard, label: 'Dashboard', path: '/app' },
-      { icon: CalendarDays, label: 'Agenda', path: '/app/agendamentos' },
+      { icon: LayoutDashboard, label: 'Painel', path: '/app' },
+      { icon: CalendarDays, label: 'Agendamentos', path: '/app/agendamentos' },
     ]
   },
   {
@@ -45,7 +45,7 @@ const navGroups = [
     label: 'Comunicação',
     items: [
       { icon: Bell, label: 'Notificações', path: '/app/notificacoes' },
-      { icon: Globe, label: 'Portal', path: '/app/portal' },
+      { icon: Globe, label: 'Portal do Cliente', path: '/app/portal' },
       { icon: MessageCircle, label: 'Transmissão WhatsApp', path: '/app/transmissao-whatsapp' },
     ]
   },
@@ -53,7 +53,7 @@ const navGroups = [
     label: 'Automação',
     items: [
       { icon: Zap, label: 'Automações', path: '/app/automacoes' },
-      { icon: Megaphone, label: 'Campanhas', path: '/app/campanhas' },
+      { icon: Megaphone, label: 'Campanhas sazonais', path: '/app/campanhas' },
     ]
   },
   {
@@ -102,11 +102,8 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
           </div>
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              <div className="font-bold text-white text-sm leading-tight">
-                Despacha Flow
-              </div>
-              <div className="text-[10px] text-highlight font-semibold tracking-wider uppercase">
-                Pro
+              <div className="font-bold text-white text-[13px] leading-tight">
+                DespachanteWebrex
               </div>
             </div>
           )}
@@ -187,7 +184,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
             className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-highlight/80 hover:bg-highlight/10 hover:text-highlight transition-all"
           >
             <ExternalLink className="w-[18px] h-[18px] flex-shrink-0" />
-            {!collapsed && <span>Portal do Cliente</span>}
+            {!collapsed && <span>Portal público do cliente</span>}
           </a>
         </div>
       </aside>

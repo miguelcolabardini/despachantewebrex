@@ -182,7 +182,7 @@ export default function AceitarConvite() {
       <AuthLayout
         icon={CheckCircle}
         title="Aceitar convite"
-        subtitle={`Bem-vindo ao Despacha Flow Pro${conviteInfo.nome_empresa ? ` — ${conviteInfo.nome_empresa}` : ''}`}
+        subtitle={`Bem-vindo ao DespachanteWebrex${conviteInfo.nome_empresa ? ` — ${conviteInfo.nome_empresa}` : ''}`}
         footer={<p className="text-xs text-muted-foreground text-center">Acesso antecipado mediante aprovação</p>}
       >
         {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
@@ -259,7 +259,7 @@ export default function AceitarConvite() {
     <AuthLayout
       icon={CheckCircle}
       title="Criar sua conta"
-      subtitle={`Bem-vindo ao Despacha Flow Pro${conviteInfo.nome_empresa ? ` — ${conviteInfo.nome_empresa}` : ''}`}
+      subtitle={`Bem-vindo ao DespachanteWebrex${conviteInfo.nome_empresa ? ` — ${conviteInfo.nome_empresa}` : ''}`}
       footer={<p className="text-xs text-muted-foreground text-center">Acesso antecipado mediante aprovação</p>}
     >
       {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}

@@ -57,8 +57,7 @@ export default function AppLayout() {
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-highlight flex items-center justify-center">
                 <Zap className="w-4 h-4 text-white" />
               </div>
-              Despacha Flow
-              <span className="text-[10px] text-highlight font-semibold tracking-wider uppercase">Pro</span>
+              DespachanteWebrex
             </div>
             <div className="w-9" />
           </div>

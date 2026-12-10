@@ -4,7 +4,7 @@ import { erroInterno } from '../../shared/seguranca.ts';
 // Gera os conteúdos de IA do app. Os textos de instrução ficam no servidor;
 // o navegador envia apenas o tipo e os dados de contexto.
 const ABERTURA = 'Você é um assistente de um despachante veicular.';
-const ASSINATURA = '- Finalize com "Despacha Flow Pro". Não use emojis.';
+const ASSINATURA = '- Finalize com "DespachanteWebrex". Não use emojis.';
 const SCHEMA_INSIGHTS = {
   type: 'object',
   properties: { insights: { type: 'array', items: { type: 'object', properties: { insight: { type: 'string' } } } } },

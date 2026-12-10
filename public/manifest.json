@@ -1,18 +1,18 @@
 {
-  "name": "Despacha Flow Pro",
-  "short_name": "DespachaFlow",
-  "description": "Plataforma de gestão para despachantes",
+  "name": "DespachanteWebrex",
+  "short_name": "DespachanteWebrex",
+  "description": "Plataforma de gestão para despachantes: processos, clientes, veículos, documentos, financeiro e portal do cliente.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0f172a",
-  "theme_color": "#1d4ed8",
+  "theme_color": "#2463eb",
   "icons": [
     {
-      "src": "https://base44.com/logo_v2.svg",
+      "src": "https://media.base44.com/images/public/6a2037effb4227d62f342e6a/85c441a3a_logo.png",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

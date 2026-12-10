@@ -18,7 +18,7 @@ export default function TermosDeUso() {
 
       <h2 className={H2}>1. Sobre o serviço</h2>
       <p>
-        DespachanteWebrex é uma plataforma de gestão para despachantes — processos, clientes, veículos, documentos,
+        DespachanteWebrex é a plataforma de gestão para despachantes — processos, clientes, veículos, documentos,
         financeiro e atendimento — operada pela Webexprex Technology, nome empresarial 70.329.305 GABRIEL MOIA
         TEIXEIRA, inscrita no CNPJ 70.329.305/0001-27, microempresa individual (MEI) com sede em Andradas/MG
         ("nós"). Ao criar uma conta ou utilizar a plataforma, você concorda com estes termos.

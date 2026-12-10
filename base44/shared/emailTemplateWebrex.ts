@@ -11,7 +11,7 @@ function escapeHtml(texto) {
 }
 
 /**
- * Template-base de e-mails WebEsprex: fundo #0a0a0a, cabeçalho com logo
+ * Template-base de e-mails Webexprex: fundo #0a0a0a, cabeçalho com logo
  * (linha sutil #2a2a2a) e rodapé. Compatível com Gmail/Outlook: tabelas
  * e inline styles apenas — sem flexbox/grid.
  */
@@ -30,7 +30,7 @@ export function templateEmailWebrex(conteudoHtml) {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#0a0a0a;">
 <tr>
 <td style="padding:28px 32px;border-bottom:1px solid #2a2a2a;">
-<img src="${LOGO_WEBEXPREX_URL}" alt="WebEsprex" style="height:40px;width:auto;display:block;border:0;" />
+<img src="${LOGO_WEBEXPREX_URL}" alt="DespachanteWebrex" style="height:40px;width:auto;display:block;border:0;" />
 </td>
 </tr>
 <tr>

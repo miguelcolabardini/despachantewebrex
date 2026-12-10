@@ -106,7 +106,7 @@ export default function Dashboard() {
               {format(hoje, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })}
             </p>
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{saudacao}, {nomeUsuario}</h1>
-            <p className="text-sm text-muted-foreground mt-1">Bem-vindo ao DespachaFlow Pro!</p>
+            <p className="text-sm text-muted-foreground mt-1">Bem-vindo ao DespachanteWebrex!</p>
           </div>
         </div>
 
