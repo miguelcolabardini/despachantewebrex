@@ -26,6 +26,7 @@ import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { excluirDocumentosSeguro } from '@/utils/documentosDrive';
 import { abrirArquivoSeguro } from '@/utils/arquivoSeguro';
+import PagamentoDialog from '@/components/financeiro/PagamentoDialog';
 
 const STATUS_FLOW = ['aguardando_docs', 'em_andamento', 'aguardando_taxas', 'finalizado'];
 const STATUS_LABELS = {
@@ -68,6 +69,7 @@ export default function ProcessoDetalhe() {
   const [docRejeitando, setDocRejeitando] = useState(null);
   const [novoDocNome, setNovoDocNome] = useState('');
   const [novoDocTipo, setNovoDocTipo] = useState('outro');
+  const [pagamento, setPagamento] = useState(null);
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Processo.update(id, data),
@@ -86,6 +88,15 @@ export default function ProcessoDetalhe() {
     onSuccess: () => { qc.invalidateQueries(['cobrancas']); toast.success('Cobrança atualizada!'); },
     onError: () => { toast.error('Erro ao atualizar cobrança.'); },
   });
+
+  function registrarPagamento(c, valorPago, dataPagamento) {
+    const total = Math.round(((c.valor_pago || 0) + valorPago) * 100) / 100;
+    const quitada = total >= (c.valor || 0);
+    cobrancaUpdateMutation.mutate({
+      cobId: c.id,
+      data: { valor_pago: total, data_pagamento: dataPagamento, status: quitada ? 'pago' : c.status },
+    }, { onSuccess: () => setPagamento(null) });
+  }
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -644,25 +655,52 @@ export default function ProcessoDetalhe() {
               <p className="text-sm text-muted-foreground">Nenhuma cobrança.</p>
             ) : (
               <div className="space-y-2">
-                {cobrancasProcesso.map(c => (
+                {cobrancasProcesso.map(c => {
+                  const pago = c.valor_pago || 0;
+                  const falta = Math.max(0, Math.round(((c.valor || 0) - pago) * 100) / 100);
+                  return (
                   <div key={c.id} className="p-3 rounded-lg bg-muted/50">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-semibold">R$ {c.valor?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                       <StatusBadge status={c.status} />
                     </div>
-                    {c.status === 'pendente' && (
-                      <button
-                        onClick={() => cobrancaUpdateMutation.mutate({ cobId: c.id, data: { status: 'pago', data_pagamento: format(new Date(), 'yyyy-MM-dd') } })}
-                        className="mt-2 text-xs text-green-600 hover:underline font-medium"
-                      >
-                        ✓ Marcar como pago
-                      </button>
+                    {pago > 0 && (
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        Pago: R$ {pago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        {falta > 0 && ` • Falta: R$ ${falta.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+                      </p>
+                    )}
+                    {(c.status === 'pendente' || c.status === 'vencido') && (
+                      <div className="mt-2 flex items-center gap-3">
+                        <button
+                          onClick={() => cobrancaUpdateMutation.mutate({ cobId: c.id, data: { status: 'pago', valor_pago: c.valor, data_pagamento: format(new Date(), 'yyyy-MM-dd') } })}
+                          className="text-xs text-green-600 hover:underline font-medium"
+                        >
+                          ✓ Marcar como pago
+                        </button>
+                        <button
+                          onClick={() => setPagamento(c)}
+                          className="text-xs text-primary hover:underline font-medium"
+                        >
+                          Pagamento parcial
+                        </button>
+                      </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
+
+          {pagamento && (
+            <PagamentoDialog
+              cobranca={pagamento}
+              saving={cobrancaUpdateMutation.isPending}
+              onClose={() => setPagamento(null)}
+              onConfirm={(valorPago, dataPagamento) => registrarPagamento(pagamento, valorPago, dataPagamento)}
+            />
+          )}
 
           {/* Assinaturas */}
           <div className="bg-card rounded-xl border border-border p-4 shadow-sm">

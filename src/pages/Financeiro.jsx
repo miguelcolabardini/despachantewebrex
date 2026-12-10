@@ -11,6 +11,7 @@ import { CreditCard, TrendingUp, AlertCircle, CheckCircle, Search, Download, She
 import EmptyState from '@/components/shared/EmptyState';
 import ImportDialog from '@/components/shared/ImportDialog';
 import ClearAllButton from '@/components/shared/ClearAllButton';
+import PagamentoDialog from '@/components/financeiro/PagamentoDialog';
 
 import { exportarFinanceiro, pdfFinanceiro } from '@/utils/exportacoes';
 
@@ -21,6 +22,7 @@ import { toast } from 'sonner';
 
 export default function Financeiro() {
   const [importOpen, setImportOpen] = useState(false);
+  const [pagamento, setPagamento] = useState(null);
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('todos');
   const [search, setSearch] = useState('');
@@ -48,13 +50,16 @@ export default function Financeiro() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Cobranca.update(id, data),
-    onSuccess: () => { qc.invalidateQueries(['cobrancas']); toast.success('Cobrança atualizada!'); },
+    onSuccess: () => { qc.invalidateQueries(['cobrancas']); setPagamento(null); toast.success('Cobrança atualizada!'); },
     onError: (error) => { toast.error(error?.response?.data?.error || error?.data?.error || 'Erro ao atualizar cobrança.'); },
   });
 
   const clienteMap = Object.fromEntries(clientes.map(c => [c.id, c.nome]));
   const processoMap = Object.fromEntries(processos.map(p => [p.id, p]));
   const taxaMap = Object.fromEntries(tiposServico.map(t => [t.id, t.taxa_operacional || 0]));
+
+  const pagoDe = (c) => c.valor_pago ?? (c.status === 'pago' ? (c.valor || 0) : 0);
+  const emAberto = (c) => Math.max(0, Math.round(((c.valor || 0) - pagoDe(c)) * 100) / 100);
 
   const totalLucroLiquido = cobrancas
     .filter(c => c.status === 'pago')
@@ -66,12 +71,12 @@ export default function Financeiro() {
 
   const mesAtual = format(hoje, 'yyyy-MM');
   const receitaMes = cobrancas
-    .filter(c => c.status === 'pago' && c.data_pagamento?.startsWith(mesAtual))
-    .reduce((acc, c) => acc + (c.valor || 0), 0);
+    .filter(c => c.data_pagamento?.startsWith(mesAtual))
+    .reduce((acc, c) => acc + pagoDe(c), 0);
 
-  const totalPendente = cobrancas.filter(c => c.status === 'pendente').reduce((acc, c) => acc + (c.valor || 0), 0);
-  const totalVencido = cobrancas.filter(c => c.status === 'vencido').reduce((acc, c) => acc + (c.valor || 0), 0);
-  const totalPago = cobrancas.filter(c => c.status === 'pago').reduce((acc, c) => acc + (c.valor || 0), 0);
+  const totalPendente = cobrancas.filter(c => c.status === 'pendente').reduce((acc, c) => acc + emAberto(c), 0);
+  const totalVencido = cobrancas.filter(c => c.status === 'vencido').reduce((acc, c) => acc + emAberto(c), 0);
+  const totalPago = cobrancas.reduce((acc, c) => acc + pagoDe(c), 0);
 
   const filtered = cobrancas.filter(c => {
     const matchStatus = statusFilter === 'todos' || c.status === statusFilter;
@@ -82,7 +87,20 @@ export default function Financeiro() {
   });
 
   function marcarPago(c) {
-    updateMutation.mutate({ id: c.id, data: { status: 'pago', data_pagamento: format(hoje, 'yyyy-MM-dd') } });
+    updateMutation.mutate({ id: c.id, data: { status: 'pago', valor_pago: c.valor, data_pagamento: format(hoje, 'yyyy-MM-dd') } });
+  }
+
+  function registrarPagamento(c, valorPago, dataPagamento) {
+    const total = Math.round(((c.valor_pago || 0) + valorPago) * 100) / 100;
+    const quitada = total >= (c.valor || 0);
+    updateMutation.mutate({
+      id: c.id,
+      data: {
+        valor_pago: total,
+        data_pagamento: dataPagamento,
+        status: quitada ? 'pago' : c.status,
+      },
+    });
   }
 
   function cancelar(c) {
@@ -157,18 +175,33 @@ export default function Financeiro() {
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border shadow-sm divide-y divide-border">
-          {filtered.map(c => (
+          {filtered.map(c => {
+            const pago = pagoDe(c);
+            const falta = emAberto(c);
+            const parcial = pago > 0 && falta > 0;
+            return (
             <div key={c.id} className="flex items-center gap-4 px-5 py-4 flex-wrap">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-sm font-semibold text-foreground">{c.descricao || 'Cobrança'}</p>
                   <StatusBadge status={c.status} />
+                  {parcial && (
+                    <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full">
+                      Pago parcial
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {clienteMap[c.cliente_id] || '—'}
                   {c.vencimento && ` • Venc: ${format(parseISO(c.vencimento), 'dd/MM/yyyy')}`}
                   {c.data_pagamento && ` • Pago em: ${format(parseISO(c.data_pagamento), 'dd/MM/yyyy')}`}
                 </p>
+                {pago > 0 && (
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Pago: R$ {pago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {falta > 0 && ` • Falta: R$ ${falta.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+                  </p>
+                )}
               </div>
               <p className="text-base font-bold text-foreground flex-shrink-0">
                 R$ {c.valor?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -179,15 +212,33 @@ export default function Financeiro() {
                     <Button size="sm" variant="outline" className="text-green-600 border-green-200 hover:bg-green-50 h-8 text-xs" onClick={() => marcarPago(c)}>
                       ✓ Pago
                     </Button>
+                    <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setPagamento(c)}>
+                      Parcial
+                    </Button>
                     <Button size="sm" variant="ghost" className="text-muted-foreground h-8 text-xs" onClick={() => cancelar(c)}>
                       Cancelar
                     </Button>
                   </>
                 )}
+                {c.status === 'vencido' && (
+                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setPagamento(c)}>
+                    Pagamento
+                  </Button>
+                )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
+      )}
+
+      {pagamento && (
+        <PagamentoDialog
+          cobranca={pagamento}
+          saving={updateMutation.isPending}
+          onClose={() => setPagamento(null)}
+          onConfirm={(valorPago, dataPagamento) => registrarPagamento(pagamento, valorPago, dataPagamento)}
+        />
       )}
 
       <ImportDialog
