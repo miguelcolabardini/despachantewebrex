@@ -34,7 +34,7 @@ export default function HowItWorksSection() {
             Simples de usar desde o primeiro dia
           </h2>
           <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-            Em menos de 15 minutos você já tem seu escritório configurado e pronto para operar.
+            Cadastre seus dados uma vez e passe a acompanhar processos, documentos e pagamentos em um só lugar.
           </p>
         </div>
 

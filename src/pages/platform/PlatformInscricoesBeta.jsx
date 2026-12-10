@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { CheckCircle2, XCircle, Clock, Send, Loader2, Inbox, AlertTriangle, Copy } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Send, Loader2, Inbox, AlertTriangle, Copy, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { safeFormat } from '@/utils/platformData';
 
@@ -138,7 +138,7 @@ export default function PlatformInscricoesBeta() {
               className="text-slate-500 hover:text-slate-300 h-7 px-2 flex-shrink-0"
               onClick={() => setAvisoEmail(null)}
             >
-              ✕
+              <X className="w-4 h-4" />
             </Button>
           </div>
         </div>

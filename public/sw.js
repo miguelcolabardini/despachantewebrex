@@ -17,7 +17,7 @@ self.addEventListener('push', (event) => {
     data = { title: 'DespachanteWebrex', body: event.data ? event.data.text() : 'Atualização disponível' };
   }
 
-  const title = data.title || '📊 Atualização de Processo';
+  const title = data.title || 'Atualização de Processo';
   const options = {
     body: data.body || 'O status do seu processo foi atualizado.',
     icon: data.icon || '/favicon.ico',

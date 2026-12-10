@@ -21,7 +21,7 @@ const faqs = [
   },
   {
     q: 'O sistema funciona em dispositivos móveis?',
-    a: 'Sim! O DespachanteWebrex é totalmente responsivo e funciona perfeitamente em celulares e tablets, sem precisar instalar nada.',
+    a: 'Sim. O DespachanteWebrex funciona em celulares e tablets pelo navegador, sem precisar instalar nada.',
   },
   {
     q: 'Posso cancelar a qualquer momento?',

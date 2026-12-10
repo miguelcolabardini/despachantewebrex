@@ -1,20 +1,20 @@
-import { Briefcase, ShieldCheck, Handshake } from 'lucide-react';
+import { Briefcase, LayoutGrid, Handshake } from 'lucide-react';
 
 const cards = [
   {
     icon: Briefcase,
-    title: 'Feito para o dia a dia do despachante',
-    text: 'Processos, clientes, financeiro e portal do cliente reunidos em um só lugar.',
+    title: 'Criado por quem viveu o balcão',
+    text: 'O DespachanteWebrex foi criado por quem trabalhou dois anos como despachante.',
   },
   {
-    icon: ShieldCheck,
-    title: 'Dados separados por empresa',
-    text: 'Cada escritório vê somente os próprios clientes e processos.',
+    icon: LayoutGrid,
+    title: 'Feito para o dia a dia',
+    text: 'Processos, clientes, financeiro e portal do cliente reunidos em um só lugar.',
   },
   {
     icon: Handshake,
     title: 'Acesso antecipado com suporte direto',
-    text: 'A entrada é feita mediante aprovação, com acompanhamento direto da nossa equipe.',
+    text: 'A entrada é feita mediante aprovação, com suporte direto com o fundador.',
   },
 ];
 
@@ -25,7 +25,7 @@ export default function TestimonialsSection() {
         <div className="text-center mb-20">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Por que o DespachanteWebrex</span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">
-            Pensado para a rotina do despachante
+            Feito por quem viveu o balcão do despachante
           </h2>
         </div>
 

@@ -19,7 +19,7 @@ export default function CtaSection() {
           Pronto para modernizar seu despachante?
         </h2>
         <p className="text-base sm:text-lg text-slate-400 mb-12 max-w-2xl mx-auto leading-relaxed">
-          As vagas do acesso antecipado são limitadas. Acesse a plataforma ou entre na lista de espera.
+          Acesse a plataforma ou inscreva-se para participar do acesso antecipado.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button
@@ -34,7 +34,7 @@ export default function CtaSection() {
             onClick={() => document.getElementById('inscricao-beta')?.scrollIntoView({ behavior: 'smooth' })}
           >
             <Users className="h-4 w-4 mr-2" />
-            Participar da Lista de Espera
+            Participar do acesso antecipado
           </Button>
         </div>
         <p className="text-xs text-slate-600 mt-8 tracking-widest uppercase">Acesso antecipado mediante aprovação</p>

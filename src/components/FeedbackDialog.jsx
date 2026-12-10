@@ -14,7 +14,10 @@ const PERGUNTAS = [
 ];
 
 export default function FeedbackDialog({ open, onOpenChange, onEnviado }) {
-  const [form, setForm] = useState({ nota: 0, mensagem: '', mais_gostou: '', o_que_faltou: '', o_que_mudaria: '' });
+  const [form, setForm] = useState({
+    nota: 0, mensagem: '', mais_gostou: '', o_que_faltou: '', o_que_mudaria: '',
+    autoriza_publicacao: false, nome_exibicao: '', cargo_exibicao: '',
+  });
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -63,8 +66,37 @@ export default function FeedbackDialog({ open, onOpenChange, onEnviado }) {
               <Input className="mt-1" value={form[k]} onChange={(e) => set(k, e.target.value)} />
             </div>
           ))}
+          <div className="border-t border-border pt-4">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-primary"
+                checked={form.autoriza_publicacao}
+                onChange={(e) => set('autoriza_publicacao', e.target.checked)}
+              />
+              <span className="text-sm text-foreground">
+                Você autoriza exibir seu depoimento no site? <span className="text-muted-foreground">(opcional)</span>
+              </span>
+            </label>
+            {form.autoriza_publicacao && (
+              <div className="mt-3 grid sm:grid-cols-2 gap-3">
+                <div>
+                  <Label>Nome a exibir</Label>
+                  <Input className="mt-1" value={form.nome_exibicao} onChange={(e) => set('nome_exibicao', e.target.value)} placeholder="Ex.: Maria Silva" />
+                </div>
+                <div>
+                  <Label>Cargo ou empresa</Label>
+                  <Input className="mt-1" value={form.cargo_exibicao} onChange={(e) => set('cargo_exibicao', e.target.value)} placeholder="Ex.: Despachante, Silva Despachos" />
+                </div>
+              </div>
+            )}
+          </div>
           {erro && <p className="text-sm text-destructive">{erro}</p>}
-          <Button type="submit" className="w-full" disabled={enviando || !form.nota || form.mensagem.trim().length < min}>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={enviando || !form.nota || form.mensagem.trim().length < min || (form.autoriza_publicacao && !form.nome_exibicao.trim())}
+          >
             {enviando ? 'Enviando...' : 'Enviar feedback e liberar o desconto'}
           </Button>
         </form>

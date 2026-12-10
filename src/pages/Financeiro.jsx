@@ -210,7 +210,7 @@ export default function Financeiro() {
                 {c.status === 'pendente' && (
                   <>
                     <Button size="sm" variant="outline" className="text-green-600 border-green-200 hover:bg-green-50 h-8 text-xs" onClick={() => marcarPago(c)}>
-                      ✓ Pago
+                      Pago
                     </Button>
                     <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setPagamento(c)}>
                       Parcial

@@ -412,7 +412,7 @@ Deno.serve(async (req) => {
           try {
             await base44.asServiceRole.integrations.Core.SendEmail({
               to: ownerEmail,
-              subject: `Falha no envio do convite Beta — ${inscricao.email || 'destinatário desconhecido'}`,
+              subject: `Falha no envio do convite de acesso antecipado — ${inscricao.email || 'destinatário desconhecido'}`,
               html: emailNotificacaoAdmin({
                 titulo: 'Falha no envio de e-mail de convite',
                 intro: 'O convite foi criado, mas o e-mail para o despachante falhou ao enviar. Envie o link manualmente (WhatsApp, e-mail pessoal, etc.).',
@@ -421,7 +421,7 @@ Deno.serve(async (req) => {
                   ['Erro do envio', erroEmail || '—'],
                   ['Link do convite', inviteLink]
                 ],
-                linkTexto: 'Abrir Inscrições Beta na Plataforma',
+                linkTexto: 'Abrir inscrições do acesso antecipado na plataforma',
                 linkUrl: `${appUrl}/platform/inscricoes`
               })
             });

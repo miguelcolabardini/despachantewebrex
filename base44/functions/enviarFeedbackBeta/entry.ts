@@ -29,6 +29,9 @@ export default async function(req) {
     const maisGostou = String(body.mais_gostou || '').trim();
     const oQueFaltou = String(body.o_que_faltou || '').trim();
     const oQueMudaria = String(body.o_que_mudaria || '').trim();
+    const autorizaPublicacao = body.autoriza_publicacao === true;
+    const nomeExibicao = String(body.nome_exibicao || '').trim().slice(0, 80);
+    const cargoExibicao = String(body.cargo_exibicao || '').trim().slice(0, 80);
 
     if (!Number.isInteger(nota) || nota < 1 || nota > 5) {
       return Response.json({ error: 'Escolha uma nota de 1 a 5.' }, { status: 400 });
@@ -40,6 +43,11 @@ export default async function(req) {
       if (r.length < MIN_RESPOSTA || textoRepetitivo(r)) {
         return Response.json({ error: 'Responda as três perguntas curtas.' }, { status: 400 });
       }
+    }
+
+    // Publicação no site é opcional; quando autorizada, exige o nome que será exibido.
+    if (autorizaPublicacao && !nomeExibicao) {
+      return Response.json({ error: 'Informe o nome que deve aparecer no depoimento.' }, { status: 400 });
     }
 
     const sdk = base44.asServiceRole;
@@ -81,6 +89,9 @@ export default async function(req) {
       mais_gostou: maisGostou,
       o_que_faltou: oQueFaltou,
       o_que_mudaria: oQueMudaria,
+      autoriza_publicacao: autorizaPublicacao,
+      nome_exibicao: autorizaPublicacao ? nomeExibicao : '',
+      cargo_exibicao: autorizaPublicacao ? cargoExibicao : '',
       criado_em: new Date().toISOString(),
     });
 

@@ -30,6 +30,19 @@
       "type": "string",
       "description": "O que mudaria"
     },
+    "autoriza_publicacao": {
+      "type": "boolean",
+      "default": false,
+      "description": "Autoriza\u00e7\u00e3o expl\u00edcita do cliente para exibir o depoimento no site"
+    },
+    "nome_exibicao": {
+      "type": "string",
+      "description": "Nome que deve aparecer no depoimento publicado"
+    },
+    "cargo_exibicao": {
+      "type": "string",
+      "description": "Cargo ou empresa que deve aparecer no depoimento publicado"
+    },
     "criado_em": {
       "type": "string",
       "format": "date-time"

@@ -56,7 +56,7 @@ export default function FeaturesSection() {
             Tudo que seu escritório precisa
           </h2>
           <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-            Uma plataforma completa desenvolvida especialmente para despachantes, com todas as ferramentas para escalar seu negócio.
+            Uma plataforma desenvolvida para despachantes, com as ferramentas do dia a dia do escritório.
           </p>
         </div>
 

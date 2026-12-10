@@ -16,7 +16,7 @@ const passos = [
   {
     num: '01',
     title: 'Preencha o formulário abaixo',
-    desc: 'Informe seus dados e os da sua empresa. Leva menos de dois minutos.',
+    desc: 'Informe seus dados e os da sua empresa.',
   },
   {
     num: '02',
@@ -253,7 +253,7 @@ export default function BetaSignupSection() {
                     </>
                   ) : (
                     <>
-                      <Instagram className="h-4 w-4" /> Enviar Inscrição
+                      <Instagram className="h-4 w-4" /> Enviar inscrição no acesso antecipado
                     </>
                   )}
                 </Button>

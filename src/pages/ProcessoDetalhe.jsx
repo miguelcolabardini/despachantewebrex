@@ -676,7 +676,7 @@ export default function ProcessoDetalhe() {
                           onClick={() => cobrancaUpdateMutation.mutate({ cobId: c.id, data: { status: 'pago', valor_pago: c.valor, data_pagamento: format(new Date(), 'yyyy-MM-dd') } })}
                           className="text-xs text-green-600 hover:underline font-medium"
                         >
-                          ✓ Marcar como pago
+                          Marcar como pago
                         </button>
                         <button
                           onClick={() => setPagamento(c)}
