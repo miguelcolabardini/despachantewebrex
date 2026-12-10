@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { erroInterno, ehDonoEmpresa, empresaDoUsuario } from '../../shared/seguranca.ts';
 import { criarSessaoPortal } from '../../shared/stripeAssinatura.ts';
+import { modoStripe, modoDoRegistro } from '../../shared/stripeModo.ts';
 
 export default async function (req) {
   try {
@@ -20,7 +21,8 @@ export default async function (req) {
     const empresaId = empresaDoUsuario(user);
     const registros = await base44.asServiceRole.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
     const registro = registros?.[0];
-    if (!registro?.stripe_customer_id) {
+    // Só abre o portal do modo atual: customer de teste não abre portal real.
+    if (!registro?.stripe_customer_id || modoDoRegistro(registro) !== modoStripe()) {
       return Response.json({ error: 'Nenhuma assinatura encontrada para esta empresa.' }, { status: 404 });
     }
 

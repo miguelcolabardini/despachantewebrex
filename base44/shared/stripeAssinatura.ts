@@ -3,30 +3,27 @@
 import { secrets } from 'base44:runtime';
 import { PLANO_LIMITES } from './stripePlanos.ts';
 import { stripePost } from './stripeApi.ts';
-
-const SEGREDOS_PRECO: Record<string, string> = {
-  start: 'STRIPE_PRICE_START',
-  pro: 'STRIPE_PRICE_PRO',
-  premium: 'STRIPE_PRICE_PREMIUM',
-};
+import { configStripe, type ModoStripe } from './stripeModo.ts';
 
 // Status do Stripe que mantêm o acesso liberado.
 const STATUS_COM_ACESSO = ['active', 'trialing', 'past_due'];
 
-export function precosConfigurados() {
+// Price ids do modo atual: STRIPE_PRICE_* no real, STRIPE_TEST_PRICE_* no teste.
+export function precosConfigurados(modo?: ModoStripe) {
+  const { nomesPreco } = configStripe(modo);
   const mapa: Record<string, string> = {};
   const faltando: string[] = [];
-  for (const plano of Object.keys(SEGREDOS_PRECO)) {
-    const valor = secrets.get(SEGREDOS_PRECO[plano]);
+  for (const plano of Object.keys(nomesPreco)) {
+    const valor = secrets.get(nomesPreco[plano]);
     if (valor) mapa[plano] = valor;
-    else faltando.push(SEGREDOS_PRECO[plano]);
+    else faltando.push(nomesPreco[plano]);
   }
   return { mapa, faltando };
 }
 
-export function planoPorPriceId(priceId: string | null | undefined) {
+export function planoPorPriceId(priceId: string | null | undefined, modo?: ModoStripe) {
   if (!priceId) return null;
-  const { mapa } = precosConfigurados();
+  const { mapa } = precosConfigurados(modo);
   return Object.keys(mapa).find((plano) => mapa[plano] === priceId) || null;
 }
 
@@ -50,12 +47,12 @@ function idDe(valor: any) {
 }
 
 // Traduz o objeto de assinatura do Stripe nos campos que guardamos.
-export function dadosDaAssinatura(sub: any) {
+export function dadosDaAssinatura(sub: any, modo?: ModoStripe) {
   const item = sub?.items?.data?.[0] || null;
   const priceId = item?.price?.id || null;
   const desconto = sub?.discount || null;
   return {
-    plano: planoPorPriceId(priceId),
+    plano: planoPorPriceId(priceId, modo),
     status_assinatura: sub?.status || null,
     stripe_subscription_id: sub?.id || null,
     stripe_customer_id: idDe(sub?.customer),
@@ -87,6 +84,7 @@ export async function sincronizarAssinatura(sdk: any, empresaId: string, dados: 
     'status_assinatura',
     'stripe_subscription_id',
     'stripe_customer_id',
+    'stripe_modo',
     'periodo_atual_fim',
     'desconto_utilizado',
     'acesso_bloqueado',

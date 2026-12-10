@@ -106,6 +106,30 @@
       "default": false,
       "description": "Se o feedback do acesso antecipado j\u00e1 foi enviado"
     },
+    "stripe_modo": {
+      "type": "string",
+      "enum": [
+        "live",
+        "test"
+      ],
+      "enumColors": [
+        "green",
+        "yellow"
+      ],
+      "description": "Modo do Stripe (live ou test) em que o cliente e a assinatura foram criados. Impede usar um customer de teste no modo real e vice-versa (gravado somente pelo backend)",
+      "rls": {
+        "create": {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        "update": {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        }
+      }
+    },
     "stripe_customer_id": {
       "type": "string",
       "description": "Cliente Stripe da empresa (gravado somente pelo backend)"

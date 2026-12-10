@@ -1,12 +1,13 @@
-import { secrets } from 'base44:runtime';
+import { configStripe } from './stripeModo.ts';
 
 const BASE = 'https://api.stripe.com/v1';
 const VERSAO = '2025-10-29.clover';
 
+// A chave segue o modo atual (STRIPE_MODE): teste nunca usa a chave real.
 function chave() {
-  const key = secrets.get('STRIPE_SECRET_KEY');
-  if (!key) throw new Error('STRIPE_SECRET_KEY ausente.');
-  return key;
+  const cfg = configStripe();
+  if (!cfg.chaveSecreta) throw new Error(`${cfg.nomeChaveSecreta} ausente (modo ${cfg.modo}).`);
+  return cfg.chaveSecreta;
 }
 
 export async function stripeGet(path: string, params: Record<string, any> = {}) {

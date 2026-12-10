@@ -1,9 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { erroInterno, ehDonoEmpresa, empresaDoUsuario } from '../../shared/seguranca.ts';
 import { secrets } from 'base44:runtime';
-import { CUPOM_ACESSO_ANTECIPADO, PLANOS_VALIDOS, descontoDisponivel } from '../../shared/stripePlanos.ts';
+import { PLANOS_VALIDOS, descontoDisponivel } from '../../shared/stripePlanos.ts';
 import { precosConfigurados, criarSessaoPortal, registrarEventoStripe } from '../../shared/stripeAssinatura.ts';
 import { stripePost } from '../../shared/stripeApi.ts';
+import { configStripe, modoStripe, modoDoRegistro } from '../../shared/stripeModo.ts';
 
 const MSG_INDISPONIVEL = 'Pagamento indisponível no momento.';
 const STATUS_COM_ASSINATURA = ['active', 'trialing', 'past_due', 'unpaid'];
@@ -21,11 +22,14 @@ export default async function (req) {
     const plano = String(body.plano || '');
     if (!PLANOS_VALIDOS.includes(plano)) return Response.json({ error: 'Plano inválido' }, { status: 400 });
 
-    // Os price_ids vêm dos segredos. Sem eles o pagamento fica indisponível.
-    const { mapa, faltando } = precosConfigurados();
+    // Interruptor de modo: "live" por padrão, "test" quando STRIPE_MODE = test.
+    const modo = modoStripe();
+
+    // Os price_ids vêm dos segredos do modo atual. Sem eles o pagamento fica indisponível.
+    const { mapa, faltando } = precosConfigurados(modo);
     if (faltando.length > 0) {
-      console.error('stripeCheckout: price ids ausentes:', faltando.join(', '));
-      await registrarEventoStripe(base44.asServiceRole, 'checkout_indisponivel', `Price ids ausentes: ${faltando.join(', ')}`);
+      console.error(`stripeCheckout: price ids ausentes (modo ${modo}):`, faltando.join(', '));
+      await registrarEventoStripe(base44.asServiceRole, 'checkout_indisponivel', `Price ids ausentes (${modo}): ${faltando.join(', ')}`);
       return Response.json({ error: MSG_INDISPONIVEL }, { status: 503 });
     }
     const priceId = mapa[plano];
@@ -41,9 +45,11 @@ export default async function (req) {
     const sdk = base44.asServiceRole;
     const planosEmpresa = await sdk.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
     const registro = planosEmpresa?.[0];
+    // Customer e assinatura só valem dentro do modo em que foram criados.
+    const mesmoModo = modoDoRegistro(registro) === modo;
 
     // Empresa já assinante: abre o portal de cobrança em vez de criar outra assinatura.
-    if (registro?.stripe_subscription_id && STATUS_COM_ASSINATURA.includes(String(registro.status_assinatura || ''))) {
+    if (mesmoModo && registro?.stripe_subscription_id && STATUS_COM_ASSINATURA.includes(String(registro.status_assinatura || ''))) {
       if (!registro.stripe_customer_id) {
         return Response.json({ error: 'Não foi possível abrir o portal de cobrança.' }, { status: 409 });
       }
@@ -51,25 +57,30 @@ export default async function (req) {
       return Response.json({ url, portal: true });
     }
 
-    // Um cliente Stripe por empresa, reaproveitado nas próximas compras.
-    let customerId = registro?.stripe_customer_id || null;
+    // Um cliente Stripe por empresa por modo, reaproveitado nas próximas compras.
+    let customerId = mesmoModo ? registro?.stripe_customer_id || null : null;
     if (!customerId) {
       const clienteParams = new URLSearchParams();
       if (user.email) clienteParams.set('email', user.email);
       if (user.full_name) clienteParams.set('name', user.full_name);
       clienteParams.set('metadata[base44_app_id]', appId);
       clienteParams.set('metadata[empresa_id]', empresaId);
-      const cliente = await stripePost('/customers', clienteParams, `cliente-${empresaId}`);
+      clienteParams.set('metadata[modo]', modo);
+      const cliente = await stripePost('/customers', clienteParams, `cliente-${modo}-${empresaId}`);
       customerId = cliente.id;
       if (registro) {
-        await sdk.entities.PlanoEmpresa.update(registro.id, { stripe_customer_id: customerId });
+        await sdk.entities.PlanoEmpresa.update(registro.id, { stripe_customer_id: customerId, stripe_modo: modo });
       } else {
         await sdk.entities.PlanoEmpresa.create({
           empresa_id: empresaId,
           plano: 'start',
           stripe_customer_id: customerId,
+          stripe_modo: modo,
         });
       }
+    } else if (registro && registro.stripe_modo !== modo) {
+      // Registro anterior ao interruptor: marca o modo do customer já em uso.
+      await sdk.entities.PlanoEmpresa.update(registro.id, { stripe_modo: modo });
     }
 
     // Cupom fixo de 50% por 6 meses: só no Premium e só dentro do prazo de resgate.
@@ -89,11 +100,14 @@ export default async function (req) {
     params.set('metadata[base44_app_id]', appId);
     params.set('metadata[empresa_id]', empresaId);
     params.set('metadata[plano]', plano);
+    params.set('metadata[modo]', modo);
     params.set('subscription_data[metadata][base44_app_id]', appId);
     params.set('subscription_data[metadata][empresa_id]', empresaId);
     params.set('subscription_data[metadata][plano]', plano);
+    params.set('subscription_data[metadata][modo]', modo);
     if (usarCupom) {
-      params.set('discounts[0][coupon]', CUPOM_ACESSO_ANTECIPADO);
+      // O cupom de teste tem o mesmo id do real, mas vive no modo de teste.
+      params.set('discounts[0][coupon]', configStripe(modo).cupom);
       params.set('metadata[desconto_aplicado]', 'true');
     }
     params.set('success_url', `${origin}/app?checkout=sucesso`);

@@ -1,8 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { erroInterno, resolverDonos } from '../../shared/seguranca.ts';
-import { secrets } from 'base44:runtime';
 import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 import { stripeGet } from '../../shared/stripeApi.ts';
+import { configStripe, modoStripe } from '../../shared/stripeModo.ts';
 import {
   acessoLiberadoPeloStatus,
   dadosDaAssinatura,
@@ -122,9 +122,12 @@ export default async function (req) {
   try {
     const body = await req.text();
     const sig = req.headers.get('stripe-signature') || '';
-    const secret = secrets.get('STRIPE_WEBHOOK_SECRET');
+    // O segredo do webhook segue o modo: STRIPE_WEBHOOK_SECRET (real) ou STRIPE_TEST_WEBHOOK_SECRET (teste).
+    const modo = modoStripe();
+    const cfg = configStripe(modo);
+    const secret = cfg.segredoWebhook;
     if (!secret) {
-      console.error('stripeWebhook: STRIPE_WEBHOOK_SECRET ausente');
+      console.error(`stripeWebhook: ${cfg.nomeSegredoWebhook} ausente (modo ${modo})`);
       return Response.json({ error: 'Webhook não configurado' }, { status: 500 });
     }
 
@@ -139,6 +142,14 @@ export default async function (req) {
       return Response.json({ error: 'Payload inválido' }, { status: 400 });
     }
     if (!event?.id || !event?.type) return Response.json({ error: 'Payload inválido' }, { status: 400 });
+
+    // Nunca mistura os modos: evento de teste não altera dados reais e vice-versa.
+    if (Boolean(event.livemode) !== (modo === 'live')) {
+      console.error(
+        `stripeWebhook: evento ${event.id} do modo ${event.livemode ? 'live' : 'test'} recusado em modo ${modo}`
+      );
+      return Response.json({ error: 'Evento de outro modo' }, { status: 400 });
+    }
 
     const base44 = createClientFromRequest(req);
     const sdk = base44.asServiceRole;
@@ -161,7 +172,7 @@ export default async function (req) {
 
     const sub = await assinaturaDoEvento(event);
     const empresaId = await empresaDoEvento(sdk, event, sub);
-    const dados = sub ? dadosDaAssinatura(sub) : {};
+    const dados = { ...(sub ? dadosDaAssinatura(sub, modo) : {}), stripe_modo: modo };
 
     if (event.type === 'checkout.session.completed') {
       if (obj.mode === 'subscription' && empresaId) {
