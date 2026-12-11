@@ -143,7 +143,7 @@ export default function Processos() {
         title="Processos"
         subtitle={`${processos.length} processos cadastrados`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant={bulkMode ? 'default' : 'outline'}
               className="gap-2"
@@ -193,7 +193,7 @@ export default function Processos() {
             {selected.size === filtered.length ? 'Desmarcar todos' : 'Selecionar todos'}
           </Button>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" className="gap-2 h-10" onClick={() => setImportOpen(true)}>
             <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Importar</span>
           </Button>
@@ -229,7 +229,7 @@ export default function Processos() {
             const placa = veiculoMap[p.veiculo_id] || p.placa_veiculo || '';
             const isSelected = selected.has(p.id);
             return (
-              <div key={p.id} className={`flex items-center gap-4 px-5 py-4 transition-colors ${isSelected ? 'bg-primary/5' : 'hover:bg-muted/40'}`}>
+              <div key={p.id} className={`flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 sm:px-5 py-4 transition-colors ${isSelected ? 'bg-primary/5' : 'hover:bg-muted/40'}`}>
                 {bulkMode && (
                   <button
                     onClick={() => toggleSelect(p.id)}
@@ -239,54 +239,56 @@ export default function Processos() {
                   </button>
                 )}
                 {bulkMode ? (
-                  <div className="flex items-center gap-4 flex-1 min-w-0 cursor-pointer" onClick={() => toggleSelect(p.id)}>
+                  <div className="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0 cursor-pointer" onClick={() => toggleSelect(p.id)}>
                     <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${isSelected ? 'bg-primary/20' : 'bg-primary/10'}`}>
                       <FileText className={`w-4 h-4 ${isSelected ? 'text-primary' : 'text-primary'}`} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-foreground">#{p.numero || p.id.slice(-6).toUpperCase()}</span>
                         {placa && <span className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">{placa}</span>}
                         <StatusBadge status={p.status} />
                       </div>
-                      <div className="flex items-center gap-3 mt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1">
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
                            <User className="w-3 h-3" />{clienteNome || '—'}
                          </span>
                         {tipoServico && <span className="text-xs text-muted-foreground">• {tipoServico}</span>}
                       </div>
                     </div>
-                    <div className="text-right flex-shrink-0">
+                    <div className="w-full sm:w-auto flex sm:block items-center gap-3 pl-12 sm:pl-0 text-left sm:text-right flex-shrink-0">
                       {p.valor_cobrado && <p className="text-sm font-semibold text-foreground">R$ {p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>}
                       {p.prazo_estimado && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 justify-end"><Calendar className="w-3 h-3" />{format(parseISO(p.prazo_estimado), 'dd/MM/yyyy')}</p>}
                     </div>
                   </div>
                 ) : (
                   <>
-                    <Link to={`/app/processos/${p.id}`} className="flex items-center gap-4 flex-1 min-w-0">
+                    <Link to={`/app/processos/${p.id}`} className="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
                       <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                         <FileText className="w-4 h-4 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-foreground">#{p.numero || p.id.slice(-6).toUpperCase()}</span>
                           {placa && <span className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">{placa}</span>}
                           <StatusBadge status={p.status} />
                         </div>
-                        <div className="flex items-center gap-3 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1">
                           <span className="text-xs text-muted-foreground flex items-center gap-1">
                             <User className="w-3 h-3" />{clienteNome || '—'}
                           </span>
                           {tipoServico && <span className="text-xs text-muted-foreground">• {tipoServico}</span>}
                         </div>
                       </div>
-                      <div className="text-right flex-shrink-0">
+                      <div className="w-full sm:w-auto flex sm:block items-center gap-3 pl-12 sm:pl-0 text-left sm:text-right flex-shrink-0">
                         {p.valor_cobrado && <p className="text-sm font-semibold text-foreground">R$ {p.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>}
                         {p.prazo_estimado && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 justify-end"><Calendar className="w-3 h-3" />{format(parseISO(p.prazo_estimado), 'dd/MM/yyyy')}</p>}
                       </div>
                     </Link>
-                    <PortalShortcut processo={p} cliente={cliente} />
-                    <WhatsAppActions cliente={cliente} tipoServico={tipoServico} placa={placa} valor={p.valor_cobrado} />
+                    <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                      <PortalShortcut processo={p} cliente={cliente} />
+                      <WhatsAppActions cliente={cliente} tipoServico={tipoServico} placa={placa} valor={p.valor_cobrado} />
+                    </div>
                   </>
                 )}
               </div>

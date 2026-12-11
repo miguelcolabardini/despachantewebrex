@@ -158,7 +158,7 @@ export default function Equipe() {
           </div>
           <div className="space-y-2">
             {convitesPendentes.map(c => (
-              <div key={c.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-amber-100">
+              <div key={c.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-card border border-amber-500/30">
                 <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
                   <Mail className="w-3.5 h-3.5 text-amber-600" />
                 </div>

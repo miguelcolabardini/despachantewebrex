@@ -500,7 +500,7 @@ export default function ProcessoDetalhe() {
                 <p className="text-xs font-semibold text-red-800 mb-2">Motivo da rejeição:</p>
                 <div className="flex gap-2">
                   <select
-                    className="flex-1 h-8 text-xs border border-red-200 rounded px-2 bg-white"
+                    className="flex-1 h-8 text-xs border border-red-500/30 rounded px-2 bg-background text-foreground"
                     value={motivoRejeicao}
                     onChange={e => setMotivoRejeicao(e.target.value)}
                   >
@@ -526,7 +526,7 @@ export default function ProcessoDetalhe() {
               <p className="text-xs font-semibold text-muted-foreground mb-2">Solicitar documento ao cliente</p>
               <div className="flex gap-2">
                 <input
-                  className="flex-1 h-9 text-sm border border-border rounded-lg px-3 bg-white"
+                  className="flex-1 h-9 text-sm border border-border rounded-lg px-3 bg-background text-foreground"
                   placeholder="Nome do documento..."
                   value={novoDocNome}
                   onChange={e => setNovoDocNome(e.target.value)}

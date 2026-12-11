@@ -7,6 +7,7 @@ import AssistenteIA from '@/components/AssistenteIA';
 import PushNotifications from '@/components/PushNotifications';
 import { useAuth } from '@/lib/AuthContext';
 import TrialGuard from '@/components/TrialGuard';
+import ThemeToggle from '@/components/shared/ThemeToggle';
 import { isPlatformOwner } from '@/components/AdminGuard';
 
 export default function AppLayout() {
@@ -59,7 +60,7 @@ export default function AppLayout() {
               </div>
               <span className="truncate text-sm sm:text-base">DespachanteWebrex</span>
             </div>
-            <div className="w-10 shrink-0" />
+            <ThemeToggle className="shrink-0 text-muted-foreground hover:bg-muted" />
           </div>
 
           <main className="flex-1 overflow-y-auto">

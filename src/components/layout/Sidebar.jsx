@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { isPlatformOwner } from '@/components/AdminGuard';
 import { canAccessPath } from '@/utils/permissoes';
+import ThemeToggle from '@/components/shared/ThemeToggle';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
@@ -164,6 +165,10 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
 
         {/* Footer links */}
         <div className="px-2 pb-3 space-y-0.5 border-t border-sidebar-border pt-3">
+          <ThemeToggle
+            comTexto={!collapsed}
+            className="text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          />
           <Link
             to="/app/minha-conta"
             onClick={onMobileClose}

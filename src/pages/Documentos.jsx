@@ -472,7 +472,7 @@ export default function Documentos() {
                                     <p className="text-xs font-semibold text-red-800 mb-2">Motivo da rejeição:</p>
                                     <div className="flex gap-2">
                                       <select
-                                        className="flex-1 h-8 text-xs border border-red-200 rounded px-2 bg-white"
+                                        className="flex-1 h-8 text-xs border border-red-500/30 rounded px-2 bg-background text-foreground"
                                         value={motivoRejeicao}
                                         onChange={e => setMotivoRejeicao(e.target.value)}
                                       >
