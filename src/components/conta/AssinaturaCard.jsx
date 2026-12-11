@@ -201,6 +201,17 @@ export default function AssinaturaCard() {
           </p>
         </>
       )}
+
+      {!carregando && !assinatura && registro?.plano_teste_liberado === true && (
+        <button
+          type="button"
+          onClick={() => assinar('teste')}
+          disabled={assinandoPlano !== null || abrindo}
+          className="mt-4 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+        >
+          {assinandoPlano === 'teste' ? 'Abrindo...' : 'Assinar teste interno (R$ 1,00)'}
+        </button>
+      )}
     </div>
   );
 }

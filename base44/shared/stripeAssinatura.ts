@@ -21,8 +21,20 @@ export function precosConfigurados(modo?: ModoStripe) {
   return { mapa, faltando };
 }
 
+// Price id do plano interno de teste (segredo STRIPE_PRICE_TESTE, somente modo real).
+export function precoPlanoTeste(): string {
+  return secrets.get('STRIPE_PRICE_TESTE') || '';
+}
+
+export function ehPrecoPlanoTeste(priceId: string | null | undefined): boolean {
+  const p = precoPlanoTeste();
+  return !!p && !!priceId && p === priceId;
+}
+
 export function planoPorPriceId(priceId: string | null | undefined, modo?: ModoStripe) {
   if (!priceId) return null;
+  // O plano interno de teste é cobrado como Start.
+  if (ehPrecoPlanoTeste(priceId)) return 'start';
   const { mapa } = precosConfigurados(modo);
   return Object.keys(mapa).find((plano) => mapa[plano] === priceId) || null;
 }
@@ -55,6 +67,8 @@ export function dadosDaAssinatura(sub: any, modo?: ModoStripe) {
   const desconto = sub?.discount || (Array.isArray(sub?.discounts) ? sub.discounts[0] : null) || null;
   return {
     plano: planoPorPriceId(priceId, modo),
+    // Marcador interno: assinatura feita com o preço do plano de teste.
+    plano_teste: ehPrecoPlanoTeste(priceId),
     status_assinatura: sub?.status || null,
     stripe_subscription_id: sub?.id || null,
     stripe_customer_id: idDe(sub?.customer),
@@ -85,6 +99,7 @@ export async function sincronizarAssinatura(sdk: any, empresaId: string, dados: 
     'stripe_subscription_id',
     'stripe_customer_id',
     'stripe_modo',
+    'plano_teste',
     'periodo_atual_fim',
     'desconto_utilizado',
     'acesso_bloqueado',

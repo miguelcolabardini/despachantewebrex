@@ -15,6 +15,40 @@
       ],
       "default": "start"
     },
+    "plano_teste_liberado": {
+      "type": "boolean",
+      "default": false,
+      "description": "Libera o plano interno de teste (R$ 1,00/m\u00eas). Alterado somente pelo super_admin (gravado pelo backend)",
+      "rls": {
+        "create": {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        "update": {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        }
+      }
+    },
+    "plano_teste": {
+      "type": "boolean",
+      "default": false,
+      "description": "Marcador interno: assinatura ativa do plano de teste (R$ 1,00). Gravado somente pelo backend",
+      "rls": {
+        "create": {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        },
+        "update": {
+          "user_condition": {
+            "role": "super_admin"
+          }
+        }
+      }
+    },
     "processos_limite": {
       "type": "number",
       "default": 30,

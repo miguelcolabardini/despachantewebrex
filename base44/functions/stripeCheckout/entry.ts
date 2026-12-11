@@ -1,12 +1,13 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { erroInterno, ehDonoEmpresa, empresaDoUsuario } from '../../shared/seguranca.ts';
 import { secrets } from 'base44:runtime';
-import { PLANOS_VALIDOS, descontoDisponivel } from '../../shared/stripePlanos.ts';
+import { PLANOS_VALIDOS, PLANO_TESTE, descontoDisponivel } from '../../shared/stripePlanos.ts';
 import { precosConfigurados, criarSessaoPortal, registrarEventoStripe } from '../../shared/stripeAssinatura.ts';
 import { stripePost } from '../../shared/stripeApi.ts';
 import { configStripe, modoStripe, modoDoRegistro } from '../../shared/stripeModo.ts';
 
 const MSG_INDISPONIVEL = 'Pagamento indisponível no momento.';
+const MSG_PLANO_INVALIDO = 'Plano inválido';
 const STATUS_COM_ASSINATURA = ['active', 'trialing', 'past_due', 'unpaid'];
 
 export default async function (req) {
@@ -20,19 +21,43 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     const plano = String(body.plano || '');
-    if (!PLANOS_VALIDOS.includes(plano)) return Response.json({ error: 'Plano inválido' }, { status: 400 });
+    const ehTesteInterno = plano === PLANO_TESTE;
+    if (!ehTesteInterno && !PLANOS_VALIDOS.includes(plano)) {
+      return Response.json({ error: MSG_PLANO_INVALIDO }, { status: 400 });
+    }
 
     // Interruptor de modo: "live" por padrão, "test" quando STRIPE_MODE = test.
     const modo = modoStripe();
+    const sdk = base44.asServiceRole;
+    const empresaId = empresaDoUsuario(user);
+    const planosEmpresa = await sdk.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
+    const registro = planosEmpresa?.[0];
 
-    // Os price_ids vêm dos segredos do modo atual. Sem eles o pagamento fica indisponível.
-    const { mapa, faltando } = precosConfigurados(modo);
-    if (faltando.length > 0) {
-      console.error(`stripeCheckout: price ids ausentes (modo ${modo}):`, faltando.join(', '));
-      await registrarEventoStripe(base44.asServiceRole, 'checkout_indisponivel', `Price ids ausentes (${modo}): ${faltando.join(', ')}`);
-      return Response.json({ error: MSG_INDISPONIVEL }, { status: 503 });
+    // Plano interno de teste (R$ 1,00/mês): só no modo real e somente para
+    // super_admin ou empresa liberada explicitamente (plano_teste_liberado).
+    if (ehTesteInterno) {
+      const liberado = modo === 'live' && (user.role === 'super_admin' || registro?.plano_teste_liberado === true);
+      if (!liberado) return Response.json({ error: MSG_PLANO_INVALIDO }, { status: 400 });
     }
-    const priceId = mapa[plano];
+
+    // Os price_ids vêm dos segredos do modo atual. O plano teste tem segredo próprio.
+    let priceId;
+    if (ehTesteInterno) {
+      priceId = secrets.get('STRIPE_PRICE_TESTE') || '';
+      if (!priceId) {
+        console.error('stripeCheckout: STRIPE_PRICE_TESTE ausente');
+        await registrarEventoStripe(sdk, 'checkout_indisponivel', 'Price id do plano teste ausente');
+        return Response.json({ error: MSG_INDISPONIVEL }, { status: 503 });
+      }
+    } else {
+      const { mapa, faltando } = precosConfigurados(modo);
+      if (faltando.length > 0) {
+        console.error(`stripeCheckout: price ids ausentes (modo ${modo}):`, faltando.join(', '));
+        await registrarEventoStripe(sdk, 'checkout_indisponivel', `Price ids ausentes (${modo}): ${faltando.join(', ')}`);
+        return Response.json({ error: MSG_INDISPONIVEL }, { status: 503 });
+      }
+      priceId = mapa[plano];
+    }
 
     const origin = req.headers.get('X-Base44-App-Url');
     if (!origin) {
@@ -40,11 +65,7 @@ export default async function (req) {
       return Response.json({ error: MSG_INDISPONIVEL }, { status: 500 });
     }
 
-    const empresaId = empresaDoUsuario(user);
     const appId = secrets.get('BASE44_APP_ID') || '';
-    const sdk = base44.asServiceRole;
-    const planosEmpresa = await sdk.entities.PlanoEmpresa.filter({ empresa_id: empresaId });
-    const registro = planosEmpresa?.[0];
     // Customer e assinatura só valem dentro do modo em que foram criados.
     const mesmoModo = modoDoRegistro(registro) === modo;
 
@@ -85,6 +106,8 @@ export default async function (req) {
 
     // Cupom fixo de 50% por 6 meses: só no Premium e só dentro do prazo de resgate.
     const usarCupom = plano === 'premium' && descontoDisponivel(registro);
+    // O plano interno de teste é gravado como Start (limites do Start).
+    const planoGravado = ehTesteInterno ? 'start' : plano;
 
     const params = new URLSearchParams();
     params.set('mode', 'subscription');
@@ -99,12 +122,16 @@ export default async function (req) {
     params.set('customer_update[name]', 'auto');
     params.set('metadata[base44_app_id]', appId);
     params.set('metadata[empresa_id]', empresaId);
-    params.set('metadata[plano]', plano);
+    params.set('metadata[plano]', planoGravado);
     params.set('metadata[modo]', modo);
     params.set('subscription_data[metadata][base44_app_id]', appId);
     params.set('subscription_data[metadata][empresa_id]', empresaId);
-    params.set('subscription_data[metadata][plano]', plano);
+    params.set('subscription_data[metadata][plano]', planoGravado);
     params.set('subscription_data[metadata][modo]', modo);
+    if (ehTesteInterno) {
+      params.set('metadata[plano_teste]', 'true');
+      params.set('subscription_data[metadata][plano_teste]', 'true');
+    }
     if (usarCupom) {
       // O cupom de teste tem o mesmo id do real, mas vive no modo de teste.
       params.set('discounts[0][coupon]', configStripe(modo).cupom);

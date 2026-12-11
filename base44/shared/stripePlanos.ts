@@ -6,6 +6,12 @@
 
 export const PLANOS_VALIDOS = ['start', 'pro', 'premium'];
 
+// Plano interno de validação de pagamento real (R$ 1,00/mês).
+// Nunca entra em PLANOS_VALIDOS nem na lista pública (landing, trial, Minha Conta).
+// O price id fica no segredo STRIPE_PRICE_TESTE; ao assinar, a empresa é gravada
+// como "start" (limites do Start) com o marcador plano_teste = true.
+export const PLANO_TESTE = 'teste';
+
 // Limites aplicados na empresa quando o plano é ativado.
 export const PLANO_LIMITES = {
   start: { processos: 30, usuarios: 1, creditos: 0, automacoes: 0 },
