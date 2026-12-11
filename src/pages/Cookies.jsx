@@ -54,8 +54,8 @@ export default function Cookies() {
         qualquer script de terceiros para rastreamento.
       </p>
 
-      <div className="overflow-x-auto pt-4">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto pt-4 -mx-4 px-4 sm:mx-0 sm:px-0">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-white/10 text-left text-xs uppercase tracking-wide text-slate-500">
               <th className="py-2 pr-4 font-medium">Nome</th>
@@ -68,7 +68,7 @@ export default function Cookies() {
           <tbody className="divide-y divide-white/5">
             {ARMAZENAMENTOS.map((item) => (
               <tr key={item.nome}>
-                <td className="py-2.5 pr-4 font-mono text-xs text-white">{item.nome}</td>
+                <td className="py-2.5 pr-4 font-mono text-xs text-white min-w-[150px] break-words">{item.nome}</td>
                 <td className="py-2.5 pr-4 text-slate-400">{item.onde}</td>
                 <td className="py-2.5 pr-4">{item.finalidade}</td>
                 <td className="py-2.5 pr-4">{item.categoria}</td>
