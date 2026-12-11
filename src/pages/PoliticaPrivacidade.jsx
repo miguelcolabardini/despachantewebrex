@@ -44,8 +44,8 @@ export default function PoliticaPrivacidade() {
       </ul>
 
       <h2 className={H2}>4. Para que usamos cada dado e a base legal</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+        <table className="w-full min-w-[620px] text-sm">
           <thead>
             <tr className="border-b border-white/10 text-left text-xs uppercase tracking-wide text-slate-500">
               <th className="py-2 pr-4 font-medium">Finalidade</th>

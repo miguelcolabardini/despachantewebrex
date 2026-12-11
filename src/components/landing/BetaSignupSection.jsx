@@ -114,7 +114,7 @@ export default function BetaSignupSection() {
     <section id="inscricao-beta" className="py-28 bg-[#050d1a] relative overflow-hidden">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-blue-800/8 rounded-full blur-3xl" />
 
-      <div className="relative max-w-7xl mx-auto px-6">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-16">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Acesso Antecipado</span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight uppercase">

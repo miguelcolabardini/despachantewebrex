@@ -13,7 +13,7 @@ export default function CtaSection() {
       }} />
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-px h-full bg-gradient-to-b from-transparent via-red-600/20 to-transparent" />
 
-      <div className="relative max-w-4xl mx-auto px-6 text-center">
+      <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
         <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Acesso Antecipado</span>
         <h2 className="text-3xl sm:text-4xl md:text-6xl font-black text-white mt-4 mb-6 leading-tight uppercase">
           Pronto para modernizar seu despachante?

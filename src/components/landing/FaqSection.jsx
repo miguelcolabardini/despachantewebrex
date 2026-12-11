@@ -38,7 +38,7 @@ export default function FaqSection() {
 
   return (
     <section id="faq" className="py-28 bg-[#07111f]">
-      <div className="max-w-3xl mx-auto px-6">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-16">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">FAQ</span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mt-3 mb-5 leading-tight">Dúvidas frequentes</h2>

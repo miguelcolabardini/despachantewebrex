@@ -48,18 +48,18 @@ export default function AppLayout() {
           <div className="lg:hidden flex items-center justify-between h-14 px-4 border-b border-border bg-card flex-shrink-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="w-9 h-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+              className="w-10 h-10 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors"
               aria-label="Abrir menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 font-bold text-foreground">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-highlight flex items-center justify-center">
+            <div className="flex items-center gap-2 font-bold text-foreground min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-highlight flex items-center justify-center shrink-0">
                 <Zap className="w-4 h-4 text-white" />
               </div>
-              DespachanteWebrex
+              <span className="truncate text-sm sm:text-base">DespachanteWebrex</span>
             </div>
-            <div className="w-9" />
+            <div className="w-10 shrink-0" />
           </div>
 
           <main className="flex-1 overflow-y-auto">

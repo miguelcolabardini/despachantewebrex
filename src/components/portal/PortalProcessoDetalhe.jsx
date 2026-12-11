@@ -243,7 +243,7 @@ export default function PortalProcessoDetalhe({ processo, portalToken, onReload,
         <h3 className="text-white font-bold text-base mb-4 flex items-center gap-2">
           <FileText className="w-5 h-5 text-blue-400" /> Informações do Processo
         </h3>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InfoItem label="Protocolo" value={`#${processo.numero || processo.id.slice(-6).toUpperCase()}`} />
           <InfoItem label="Serviço" value={processo.tipo_servico?.nome || '—'} />
           <InfoItem label="Abertura" value={processo.created_date ? format(parseISO(processo.created_date), 'dd/MM/yyyy') : '—'} />

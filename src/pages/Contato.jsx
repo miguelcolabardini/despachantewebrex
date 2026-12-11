@@ -51,7 +51,7 @@ export default function Contato() {
   return (
     <div className="min-h-screen bg-[#030810] text-white">
       <nav className="border-b border-white/5 bg-[#050d1a]/95 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 h-16">
           <Link to="/" className="flex items-center gap-2.5">
             <LogoWebrex className="h-8 w-auto" />
             <span className="font-black text-lg tracking-tight">DespachanteWebrex</span>
@@ -65,7 +65,7 @@ export default function Contato() {
         </div>
       </nav>
 
-      <main className="max-w-4xl mx-auto px-6 py-20">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
         <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
           Fale{' '}
           <span className="bg-gradient-to-r from-red-500 to-red-400 bg-clip-text text-transparent">

@@ -27,7 +27,7 @@ export default function LandingNavbar() {
     <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
       scrolled ? 'bg-[#050d1a]/95 backdrop-blur border-b border-white/5 shadow-xl' : 'bg-transparent'
     }`}>
-      <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 h-16">
         {/* Logo */}
         <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
           <LogoWebrex className="h-8 w-auto" />
@@ -54,7 +54,12 @@ export default function LandingNavbar() {
         </div>
 
         {/* Mobile */}
-        <button className="md:hidden text-white" onClick={() => setOpen(!open)}>
+        <button
+          className="md:hidden text-white w-11 h-11 flex items-center justify-center -mr-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          onClick={() => setOpen(!open)}
+          aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+          aria-expanded={open}
+        >
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>

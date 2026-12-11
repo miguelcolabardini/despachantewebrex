@@ -181,7 +181,7 @@ export default function CampanhasSazonais() {
               <Textarea value={form.mensagem_template} onChange={e => setForm({ ...form, mensagem_template: e.target.value })} className="mt-1 h-28 resize-none" placeholder="Olá {nome_cliente}! O IPVA do seu veículo {placa} vence em breve..." />
               <p className="text-xs text-muted-foreground mt-1">Variáveis: {`{nome_cliente}`}, {`{placa}`}, {`{veiculo}`}, {`{data_atual}`}</p>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Início *</Label>
                 <Input type="date" value={form.data_inicio} onChange={e => setForm({ ...form, data_inicio: e.target.value })} className="mt-1" />
@@ -191,7 +191,7 @@ export default function CampanhasSazonais() {
                 <Input type="date" value={form.data_fim} onChange={e => setForm({ ...form, data_fim: e.target.value })} className="mt-1" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Critério</Label>
                 <Select value={form.criterio_filtro} onValueChange={v => setForm({ ...form, criterio_filtro: v })}>

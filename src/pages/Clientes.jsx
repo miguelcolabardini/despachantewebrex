@@ -189,7 +189,7 @@ export default function Clientes() {
             <DialogTitle>{editing ? 'Editar Cliente' : 'Novo Cliente'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="col-span-2">
                 <Label>Nome completo *</Label>
                 <Input value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} placeholder="João da Silva" className="mt-1" />

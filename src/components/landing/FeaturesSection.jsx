@@ -48,7 +48,7 @@ const features = [
 export default function FeaturesSection() {
   return (
     <section id="funcionalidades" className="py-28 bg-[#07111f]">
-      <div className="max-w-7xl mx-auto px-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="text-center mb-20">
           <span className="text-red-500 font-bold text-xs uppercase tracking-[0.25em]">Funcionalidades</span>

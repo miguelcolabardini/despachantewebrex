@@ -214,7 +214,7 @@ export default function NovoOrcamento() {
         {/* SEÇÃO 1 — Dados do Orçamento */}
         <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">1. Dados do Orçamento</h2>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label>Nº Orçamento</Label>
               <Input value={form.numero_orcamento || ''} readOnly className="mt-1 bg-muted/50 cursor-not-allowed" />
@@ -237,7 +237,7 @@ export default function NovoOrcamento() {
         {/* SEÇÃO 2 — Dados do Veículo */}
         <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">2. Dados do Veículo</h2>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label>Placa <span className="text-destructive">*</span></Label>
               <Input value={form.placa} onChange={set('placa')} placeholder="ABC-1234" className="mt-1 uppercase" />
@@ -264,7 +264,7 @@ export default function NovoOrcamento() {
         {/* SEÇÃO 3 — Dados do Cliente */}
         <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">3. Dados do Cliente</h2>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="col-span-2">
               <Label>Nome <span className="text-destructive">*</span></Label>
               <Input value={form.nome_cliente} onChange={set('nome_cliente')} placeholder="João da Silva" className="mt-1" />
@@ -297,7 +297,7 @@ export default function NovoOrcamento() {
         {/* SEÇÃO 5 — Totais, Obs e Assinatura */}
         <div className="bg-card rounded-xl border border-border p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">5. Totais e Observações</h2>
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
               <Label>Desconto (R$)</Label>
               <Input type="number" value={form.desconto} onChange={set('desconto')} placeholder="0,00" className="mt-1" min="0" />

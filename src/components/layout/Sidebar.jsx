@@ -93,7 +93,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
         'flex flex-col h-full bg-sidebar text-sidebar-foreground transition-all duration-300 z-50',
         'fixed lg:relative inset-y-0 left-0',
         mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-        collapsed ? 'w-20' : 'w-64'
+        collapsed ? 'w-72 lg:w-20' : 'w-64'
       )}>
         {/* Logo */}
         <div className="flex items-center gap-3 px-4 py-5 border-b border-sidebar-border h-16">
@@ -129,7 +129,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
         <nav className="flex-1 overflow-y-auto py-3 px-2 scrollbar-thin">
           {visibleGroups.map((group, gi) => (
             <div key={gi} className="mb-4">
-              {!collapsed && (
+              {(!collapsed || mobileOpen) && (
                 <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
                   {group.label}
                 </p>
@@ -150,7 +150,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
                       )}
                     >
                       <Icon className={cn('w-[18px] h-[18px] flex-shrink-0 transition-colors', active ? 'text-white' : 'text-sidebar-foreground/50 group-hover:text-sidebar-foreground')} />
-                      {!collapsed && <span className="truncate">{label}</span>}
+                      {(!collapsed || mobileOpen) && <span className="truncate">{label}</span>}
                       {active && !collapsed && (
                         <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white/80" />
                       )}

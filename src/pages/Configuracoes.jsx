@@ -196,7 +196,7 @@ export default function Configuracoes() {
               <Label>Nome do serviço *</Label>
               <Input value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} placeholder="Ex: Transferência de Veículo" className="mt-1" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Categoria</Label>
                 <Select value={form.categoria} onValueChange={v => setForm({ ...form, categoria: v })}>
@@ -211,7 +211,7 @@ export default function Configuracoes() {
                 <Input type="number" value={form.prazo_dias} onChange={e => setForm({ ...form, prazo_dias: e.target.value })} placeholder="30" className="mt-1" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Valor Cobrado (R$) *</Label>
                 <Input type="number" step="0.01" value={form.preco_padrao} onChange={e => setForm({ ...form, preco_padrao: e.target.value })} placeholder="0,00" className="mt-1" />

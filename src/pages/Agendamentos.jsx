@@ -200,7 +200,7 @@ export default function Agendamentos() {
               <Label>Título *</Label>
               <Input value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} placeholder="Ex: Entrega de documentos" className="mt-1" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Tipo</Label>
                 <Select value={form.tipo} onValueChange={v => setForm({ ...form, tipo: v })}>

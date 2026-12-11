@@ -19,7 +19,7 @@ export default function Sobre() {
         </div>
       </nav>
 
-      <main className="max-w-4xl mx-auto px-6 py-20">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
         <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-8">
           Sobre a{' '}
           <span className="bg-gradient-to-r from-red-500 to-red-400 bg-clip-text text-transparent">

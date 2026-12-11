@@ -127,7 +127,7 @@ export default function Veiculos() {
           <DialogHeader>
             <DialogTitle>{editing ? 'Editar Veículo' : 'Novo Veículo'}</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-3 py-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2">
             <div className="col-span-2">
               <Label>Cliente *</Label>
               <Select value={form.cliente_id} onValueChange={v => setForm({ ...form, cliente_id: v })}>

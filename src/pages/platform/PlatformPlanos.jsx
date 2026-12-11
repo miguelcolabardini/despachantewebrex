@@ -65,6 +65,7 @@ export default function PlatformPlanos() {
           {precos.length === 0 ? (
             <SemDados texto="Nenhum preço ativo encontrado no Stripe." />
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -81,6 +82,7 @@ export default function PlatformPlanos() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </Secao>
       </div>
