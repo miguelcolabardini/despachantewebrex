@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { excluirDocumentosSeguro } from '@/utils/documentosDrive';
 import WhatsAppActions from '@/components/processos/WhatsAppActions';
 import PortalShortcut from '@/components/processos/PortalShortcut';
+import PlacaInline from '@/components/processos/PlacaInline';
 
 const STATUS_CARDS = [
   { value: 'aguardando_docs', label: 'Aguardando Docs', short: 'Docs', color: 'text-orange-400', bg: 'bg-orange-500/10', dot: 'bg-orange-500', ring: 'ring-orange-500/30' },
@@ -270,7 +271,7 @@ export default function Processos() {
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-foreground">#{p.numero || p.id.slice(-6).toUpperCase()}</span>
-                          {placa && <span className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">{placa}</span>}
+                          <PlacaInline processo={p} placa={placa} editavel={!p.veiculo_id} />
                           <StatusBadge status={p.status} />
                         </div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1">

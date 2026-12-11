@@ -65,7 +65,13 @@
       "description": "Data do servi\u00e7o (importa\u00e7\u00e3o)"
     },
     "valor_cobrado": {
-      "type": "number"
+      "type": "number",
+      "description": "Valor final cobrado do cliente, j\u00e1 com o desconto aplicado"
+    },
+    "desconto": {
+      "type": "number",
+      "default": 0,
+      "description": "Desconto aplicado sobre o valor do processo (R$)"
     },
     "valor_pago": {
       "type": "number",

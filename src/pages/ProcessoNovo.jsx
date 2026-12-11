@@ -20,7 +20,7 @@ export default function ProcessoNovo() {
   const { user } = useAuth();
   const [form, setForm] = useState({
     cliente_id: '', veiculo_id: '', tipo_servico_id: '',
-    prazo_estimado: '', valor_cobrado: '', observacoes: '',
+    prazo_estimado: '', valor_cobrado: '', desconto: '', observacoes: '',
   });
   const [servicosSelecionados, setServicosSelecionados] = useState([]);
   const [documentos, setDocumentos] = useState([]);
@@ -69,6 +69,9 @@ export default function ProcessoNovo() {
   const createMutation = useMutation({
     mutationFn: async (data) => {
       const numero = `P${Date.now().toString().slice(-6)}`;
+      const valorBruto = parseFloat(data.valor_cobrado) || 0;
+      const desconto = Math.min(parseFloat(data.desconto) || 0, valorBruto);
+      const valorFinal = Math.max(0, valorBruto - desconto);
       const processo = await base44.entities.Processo.create({
         ...data,
         numero,
@@ -76,18 +79,19 @@ export default function ProcessoNovo() {
         tipo_servico_id: servicosSelecionados[0] || data.tipo_servico_id,
         tipo_servico_ids: servicosSelecionados,
         status: 'aguardando_docs',
-        valor_cobrado: data.valor_cobrado ? parseFloat(data.valor_cobrado) : undefined,
+        valor_cobrado: valorFinal || undefined,
+        desconto: desconto || 0,
         documentos,
         historico: [{ data: new Date().toISOString(), status_anterior: null, status_novo: 'aguardando_docs', observacao: 'Processo criado', usuario: 'Sistema' }],
       });
       // Criar cobrança automática
-      if (data.valor_cobrado) {
+      if (valorFinal > 0) {
         await base44.entities.Cobranca.create({
           processo_id: processo.id,
           cliente_id: data.cliente_id,
           empresa_id: resolveEmpresaId(user),
           descricao: `Processo #${numero}`,
-          valor: parseFloat(data.valor_cobrado),
+          valor: valorFinal,
           status: 'pendente',
         });
       }
@@ -159,16 +163,28 @@ export default function ProcessoNovo() {
           <p className="text-xs text-muted-foreground mt-1">Você pode adicionar múltiplos serviços ao mesmo processo, inclusive o mesmo serviço mais de uma vez.</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <Label>Valor (R$)</Label>
             <Input type="number" value={form.valor_cobrado} onChange={e => setForm(f => ({ ...f, valor_cobrado: e.target.value }))} placeholder="0,00" className="mt-1" />
+          </div>
+          <div>
+            <Label>Desconto (R$)</Label>
+            <Input type="number" min="0" value={form.desconto} onChange={e => setForm(f => ({ ...f, desconto: e.target.value }))} placeholder="0,00" className="mt-1" />
           </div>
           <div>
             <Label>Prazo Estimado</Label>
             <Input type="date" value={form.prazo_estimado} onChange={e => setForm(f => ({ ...f, prazo_estimado: e.target.value }))} className="mt-1" />
           </div>
         </div>
+        {Number(form.desconto) > 0 && (
+          <p className="-mt-2 text-sm text-muted-foreground">
+            Total a cobrar:{' '}
+            <span className="font-semibold text-foreground">
+              R$ {Math.max(0, (Number(form.valor_cobrado) || 0) - (Number(form.desconto) || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </span>
+          </p>
+        )}
 
         <div>
           <Label>Observações</Label>

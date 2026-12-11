@@ -326,6 +326,11 @@ export default function ProcessoDetalhe() {
             {processo.valor_cobrado && (
               <p className="text-xl font-bold text-foreground">R$ {processo.valor_cobrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
             )}
+            {Number(processo.desconto) > 0 && (
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Desconto aplicado: R$ {Number(processo.desconto).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </p>
+            )}
             {processo.prazo_estimado && (
               <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1 justify-end">
                 <Clock className="w-3.5 h-3.5" />
