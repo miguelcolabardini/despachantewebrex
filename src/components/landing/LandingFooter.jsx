@@ -1,5 +1,6 @@
 import LogoWebrex from '@/components/shared/LogoWebrex';
 import { abrirConfiguracoesCookies } from '@/lib/consentimento';
+import { EMPRESA } from '@/lib/empresa-legal';
 
 export default function LandingFooter() {
   return (
@@ -71,7 +72,17 @@ export default function LandingFooter() {
 
         <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-xs tracking-wide">© 2026 DespachanteWebrex. Todos os direitos reservados.</p>
-          <p className="text-xs text-slate-600">Webexprex Technology · CNPJ 70.329.305/0001-27 · Andradas/MG</p>
+          <p className="text-xs text-slate-600">
+            Webexprex Technology · CNPJ {EMPRESA.cnpj} · {EMPRESA.cidade}/{EMPRESA.uf} ·{' '}
+            <a
+              href={EMPRESA.whatsapp_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded"
+            >
+              WhatsApp {EMPRESA.whatsapp_exibicao}
+            </a>
+          </p>
         </div>
       </div>
     </footer>

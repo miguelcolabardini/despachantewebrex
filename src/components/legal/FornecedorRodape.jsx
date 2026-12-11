@@ -11,6 +11,17 @@ export default function FornecedorRodape() {
           {EMPRESA.site}
         </a>
       </p>
+      <p>
+        WhatsApp:{' '}
+        <a
+          href={EMPRESA.whatsapp_link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 hover:text-white"
+        >
+          {EMPRESA.whatsapp_exibicao}
+        </a>
+      </p>
     </footer>
   );
 }

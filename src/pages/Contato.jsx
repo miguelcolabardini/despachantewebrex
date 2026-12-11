@@ -4,9 +4,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Mail, Phone, MapPin, Send, CheckCircle } from 'lucide-react';
+import { Mail, MessageCircle, MapPin, Send, CheckCircle, Loader2 } from 'lucide-react';
 import LogoWebrex from '@/components/shared/LogoWebrex';
 import { base44 } from '@/api/base44Client';
+import { EMPRESA, ENDERECO_EXIBICAO } from '@/lib/empresa-legal';
+
+const CAMPO =
+  'bg-white/5 border-white/10 text-white placeholder:text-slate-500 h-11 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-0 focus-visible:border-red-500/50';
+const LINK =
+  'text-sm text-slate-400 hover:text-white underline underline-offset-2 break-all transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded';
 
 export default function Contato() {
   const [form, setForm] = useState({ nome: '', email: '', assunto: '', mensagem: '' });
@@ -16,6 +22,7 @@ export default function Contato() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (enviando) return;
     setErro('');
     setEnviando(true);
     try {
@@ -26,10 +33,16 @@ export default function Contato() {
         mensagem: form.mensagem,
         website: e.target.website?.value || '',
       });
-      if (!res?.data?.success) throw new Error('falha');
+      if (!res?.data?.success) {
+        setErro(res?.data?.error || 'Não foi possível enviar sua mensagem. Tente novamente.');
+        return;
+      }
       setEnviado(true);
     } catch (err) {
-      setErro(err?.response?.data?.error || 'Erro ao enviar. Tente novamente.');
+      setErro(
+        err?.response?.data?.error ||
+          'Não foi possível enviar sua mensagem agora. Tente novamente em alguns minutos.'
+      );
     } finally {
       setEnviando(false);
     }
@@ -37,25 +50,31 @@ export default function Contato() {
 
   return (
     <div className="min-h-screen bg-[#030810] text-white">
-      {/* Navbar mínima */}
       <nav className="border-b border-white/5 bg-[#050d1a]/95 backdrop-blur">
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2.5">
             <LogoWebrex className="h-8 w-auto" />
             <span className="font-black text-lg tracking-tight">DespachanteWebrex</span>
           </Link>
-          <Link to="/">
-            <Button variant="ghost" className="text-slate-400 hover:text-white text-xs">← Voltar</Button>
+          <Link
+            to="/"
+            className="inline-flex h-11 items-center rounded-md px-3 text-xs text-slate-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          >
+            Voltar ao site
           </Link>
         </div>
       </nav>
 
       <main className="max-w-4xl mx-auto px-6 py-20">
         <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
-          Fale <span className="bg-gradient-to-r from-red-500 to-red-400 bg-clip-text text-transparent">Conosco</span>
+          Fale{' '}
+          <span className="bg-gradient-to-r from-red-500 to-red-400 bg-clip-text text-transparent">
+            Conosco
+          </span>
         </h1>
         <p className="text-slate-400 mb-12 max-w-xl">
-          Tem dúvidas sobre a plataforma, sugestões ou quer saber como a DespachanteWebrex pode ajudar seu escritório? Envie uma mensagem.
+          Tem dúvidas sobre a plataforma, sugestões ou quer saber como a DespachanteWebrex pode ajudar
+          seu escritório? Envie uma mensagem.
         </p>
 
         <div className="grid md:grid-cols-5 gap-12">
@@ -63,106 +82,166 @@ export default function Contato() {
           <div className="md:col-span-3">
             {enviado ? (
               <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-8 text-center">
-                <CheckCircle className="h-12 w-12 text-emerald-400 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-white mb-2">Mensagem enviada!</h3>
-                <p className="text-slate-400">Recebemos sua mensagem e retornaremos em breve.</p>
+                <CheckCircle className="h-12 w-12 text-emerald-400 mx-auto mb-4" aria-hidden="true" />
+                <h2 className="text-xl font-bold text-white mb-2">Mensagem enviada com sucesso</h2>
+                <p className="text-slate-300">
+                  Recebemos sua mensagem e vamos responder no e-mail que você informou. Se preferir
+                  agilidade, fale com a gente pelo WhatsApp.
+                </p>
                 <Button
                   variant="outline"
-                  className="mt-6 border-white/15 text-white hover:bg-white/5"
-                  onClick={() => { setEnviado(false); setForm({ nome: '', email: '', assunto: '', mensagem: '' }); }}
+                  className="mt-6 h-11 border-white/15 text-white hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-red-500"
+                  onClick={() => {
+                    setEnviado(false);
+                    setForm({ nome: '', email: '', assunto: '', mensagem: '' });
+                  }}
                 >
                   Enviar outra mensagem
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+              <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="nome" className="text-slate-300 mb-1.5 block text-sm">Nome</Label>
+                    <Label htmlFor="nome" className="text-slate-300 mb-1.5 block text-sm">
+                      Nome
+                    </Label>
                     <Input
                       id="nome"
+                      name="nome"
+                      autoComplete="name"
+                      maxLength={120}
                       placeholder="Seu nome completo"
                       value={form.nome}
-                      onChange={e => setForm({ ...form, nome: e.target.value })}
+                      onChange={(e) => setForm({ ...form, nome: e.target.value })}
                       required
-                      className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 h-10"
+                      className={CAMPO}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="email" className="text-slate-300 mb-1.5 block text-sm">Email</Label>
+                    <Label htmlFor="email" className="text-slate-300 mb-1.5 block text-sm">
+                      E-mail
+                    </Label>
                     <Input
                       id="email"
+                      name="email"
                       type="email"
-                      placeholder="seu@email.com"
+                      autoComplete="email"
+                      placeholder="voce@email.com"
                       value={form.email}
-                      onChange={e => setForm({ ...form, email: e.target.value })}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
                       required
-                      className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 h-10"
+                      className={CAMPO}
                     />
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="assunto" className="text-slate-300 mb-1.5 block text-sm">Assunto</Label>
+                  <Label htmlFor="assunto" className="text-slate-300 mb-1.5 block text-sm">
+                    Assunto
+                  </Label>
                   <Input
                     id="assunto"
+                    name="assunto"
+                    maxLength={150}
                     placeholder="Sobre o que quer falar?"
                     value={form.assunto}
-                    onChange={e => setForm({ ...form, assunto: e.target.value })}
+                    onChange={(e) => setForm({ ...form, assunto: e.target.value })}
                     required
-                    className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 h-10"
+                    className={CAMPO}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="mensagem" className="text-slate-300 mb-1.5 block text-sm">Mensagem</Label>
+                  <Label htmlFor="mensagem" className="text-slate-300 mb-1.5 block text-sm">
+                    Mensagem
+                  </Label>
                   <Textarea
                     id="mensagem"
-                    placeholder="Escreva sua mensagem aqui..."
+                    name="mensagem"
+                    maxLength={5000}
+                    placeholder="Escreva sua mensagem aqui"
                     rows={5}
                     value={form.mensagem}
-                    onChange={e => setForm({ ...form, mensagem: e.target.value })}
+                    onChange={(e) => setForm({ ...form, mensagem: e.target.value })}
                     required
-                    className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 resize-none"
+                    className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 resize-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-0"
                   />
                 </div>
-                {erro && <p className="text-red-400 text-sm">{erro}</p>}
+
+                {erro && (
+                  <p role="alert" className="text-red-400 text-sm">
+                    {erro}
+                  </p>
+                )}
+
                 <Button
                   type="submit"
                   disabled={enviando}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold gap-2 h-11 px-8 rounded-lg"
+                  className="bg-red-600 hover:bg-red-700 text-white font-bold gap-2 h-11 px-8 rounded-lg focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#030810] disabled:opacity-60"
                 >
-                  {enviando ? 'Enviando...' : (
-                    <><Send className="h-4 w-4" /> Enviar Mensagem</>
+                  {enviando ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Enviando...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" aria-hidden="true" /> Enviar mensagem
+                    </>
                   )}
                 </Button>
               </form>
             )}
           </div>
 
-          {/* Info de contato */}
-          <div className="md:col-span-2 space-y-6">
+          {/* Canais de atendimento */}
+          <div className="md:col-span-2">
             <div className="bg-white/5 border border-white/10 rounded-xl p-6 space-y-5">
-              <h3 className="font-bold text-white text-sm uppercase tracking-widest">Canais de Atendimento</h3>
+              <h2 className="font-bold text-white text-sm uppercase tracking-widest">
+                Canais de atendimento
+              </h2>
+
               <div className="flex items-start gap-3">
-                <Mail className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
+                <Mail className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-medium text-white">Email</p>
-                  <p className="text-sm text-slate-400">contato@despachantewebrex.com.br</p>
+                  <p className="text-sm font-medium text-white">E-mail</p>
+                  <a href={`mailto:${EMPRESA.email}`} className={LINK}>
+                    {EMPRESA.email}
+                  </a>
                 </div>
               </div>
+
               <div className="flex items-start gap-3">
-                <Phone className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
+                <MessageCircle
+                  className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0"
+                  aria-hidden="true"
+                />
                 <div>
                   <p className="text-sm font-medium text-white">WhatsApp</p>
-                  <p className="text-sm text-slate-400">+55 (11) 99999-0000</p>
+                  <a
+                    href={EMPRESA.whatsapp_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={LINK}
+                  >
+                    {EMPRESA.whatsapp_exibicao}
+                    <span className="sr-only"> (abre o WhatsApp em nova aba)</span>
+                  </a>
                 </div>
               </div>
+
               <div className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
+                <MapPin className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-medium text-white">Endereço</p>
-                  <p className="text-sm text-slate-400">São Paulo, SP — Brasil</p>
+                  <p className="text-sm text-slate-400">{ENDERECO_EXIBICAO}</p>
                 </div>
               </div>
             </div>
@@ -171,7 +250,9 @@ export default function Contato() {
       </main>
 
       <footer className="border-t border-white/5 bg-[#050d1a] py-6 text-center">
-        <p className="text-xs text-slate-500">© 2026 DespachanteWebrex. Todos os direitos reservados.</p>
+        <p className="text-xs text-slate-500">
+          © 2026 DespachanteWebrex. Todos os direitos reservados.
+        </p>
       </footer>
     </div>
   );

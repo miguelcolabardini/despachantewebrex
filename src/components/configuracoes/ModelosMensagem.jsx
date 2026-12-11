@@ -42,7 +42,7 @@ const VARIAVEIS = [
 
 const PREVIEW_DATA = {
   nome_cliente: 'João Silva',
-  telefone: '(11) 99999-0000',
+  telefone: '(00) 00000-0000',
   numero_processo: 'PROC-2026-001',
   tipo_processo: 'Transferência de Veículo',
   status: 'Em Andamento',

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { Mail, Zap, Sparkles, Crown, Check, Lock } from 'lucide-react';
 import { PLANOS, precoPlano, TEXTO_PREMIUM_COM_DESCONTO } from '@/lib/planos-config';
+import { EMPRESA } from '@/lib/empresa-legal';
 
 const ICONES = { start: Zap, pro: Sparkles, premium: Crown };
 const dataBR = (iso) => new Date(iso).toLocaleDateString('pt-BR');
@@ -94,7 +95,7 @@ export default function TrialExpiredScreen({ status = {} }) {
             O pagamento é processado com segurança pelo Stripe. Qualquer dúvida, fale com a gente.
           </p>
           <Button asChild variant="outline" className="mt-4">
-            <a href="mailto:contato@despachantewebrex.com.br?subject=Assinatura">
+            <a href={`mailto:${EMPRESA.email}?subject=Assinatura`}>
               <Mail className="h-4 w-4 mr-2" /> Falar com a gente
             </a>
           </Button>

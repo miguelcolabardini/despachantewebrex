@@ -176,7 +176,7 @@ export default function BetaSignupSection() {
                   </div>
                   <div className="space-y-2">
                     <Label className={labelClass}>Telefone *</Label>
-                    <Input className={inputClass} value={telefone} onChange={(e) => setTelefone(maskTelefone(e.target.value))} placeholder="(11) 99999-9999" required />
+                    <Input className={inputClass} value={telefone} onChange={(e) => setTelefone(maskTelefone(e.target.value))} placeholder="(00) 00000-0000" required />
                   </div>
                   <div className="space-y-2">
                     <Label className={labelClass}>Tipo de documento *</Label>

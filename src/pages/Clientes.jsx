@@ -200,7 +200,7 @@ export default function Clientes() {
               </div>
               <div>
                 <Label>Telefone</Label>
-                <Input value={form.telefone} onChange={e => setForm({ ...form, telefone: e.target.value })} placeholder="(11) 99999-9999" className="mt-1" />
+                <Input value={form.telefone} onChange={e => setForm({ ...form, telefone: e.target.value })} placeholder="(00) 00000-0000" className="mt-1" />
               </div>
               <div className="col-span-2">
                 <Label>E-mail</Label>
