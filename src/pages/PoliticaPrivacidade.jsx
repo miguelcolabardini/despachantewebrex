@@ -92,8 +92,8 @@ export default function PoliticaPrivacidade() {
       </ul>
       <p>
         Não vendemos dados pessoais. Alguns desses fornecedores tratam dados fora do Brasil
-        (transferência internacional). A salvaguarda adotada são as cláusulas contratuais de proteção de
-        dados dos fornecedores, que obrigam o tratamento apenas para as finalidades do serviço e com
+        (transferência internacional). Nesses casos adotamos salvaguardas contratuais e técnicas
+        oferecidas pelos fornecedores, que limitam o tratamento às finalidades do serviço e mantêm
         medidas de segurança compatíveis com a LGPD.
       </p>
 

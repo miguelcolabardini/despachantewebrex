@@ -3,6 +3,8 @@ import { erroInterno, ipDaRequisicao } from '../../shared/seguranca.ts';
 import { verificarBloqueio, registrarTentativa } from '../../shared/limiteTentativas.ts';
 
 const QUINZE_MIN_MS = 15 * 60 * 1000;
+// Versão vigente dos Termos de Uso e da Política de Privacidade (igual a src/lib/empresa-legal.js).
+const VERSAO_TERMOS_ATUAL = '2026-12-11';
 
 // Código de convite com gerador criptográfico: DF- + 12 caracteres (~60 bits).
 function gerarTokenConvite() {
@@ -114,11 +116,18 @@ Deno.serve(async (req) => {
 
       await base44.asServiceRole.entities.ConviteBeta.update(convite.id, updateData);
 
-      // Configurar usuário
-      await base44.asServiceRole.entities.User.update(user.id, {
+      // Configurar usuário — grava também o aceite dos Termos e da Política,
+      // informado pela tela de convite (única com a caixa de aceite).
+      const dadosUsuario: Record<string, any> = {
         empresa_id: user.id,
         perfil_interno: convite.perfil || 'administrador'
-      });
+      };
+      if (body.aceite_termos === true) {
+        dadosUsuario.aceite_termos = true;
+        dadosUsuario.aceite_termos_em = now;
+        dadosUsuario.versao_termos = VERSAO_TERMOS_ATUAL;
+      }
+      await base44.asServiceRole.entities.User.update(user.id, dadosUsuario);
 
       // Criar PlanoEmpresa se não existir
       const planosExistentes = await base44.asServiceRole.entities.PlanoEmpresa.filter({

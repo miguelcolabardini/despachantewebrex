@@ -141,7 +141,8 @@ export default function AceitarConvite() {
       try {
         await base44.functions.invoke('gerenciarConviteBeta', {
           action: 'aceitar_convite',
-          token
+          token,
+          aceite_termos: aceitouTermos
         });
       } catch (_e) {}
       window.location.href = "/app";
