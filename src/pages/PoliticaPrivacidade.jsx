@@ -1,117 +1,173 @@
 import { Link } from 'react-router-dom';
 import InfoPageLayout from '@/components/landing/InfoPageLayout';
+import FornecedorRodape from '@/components/legal/FornecedorRodape';
+import { EMPRESA, ATUALIZADO_EM, CONTATO_PRIVACIDADE } from '@/lib/empresa-legal';
 
 const H2 = 'text-lg font-bold text-white pt-6';
+const LINK = 'text-white underline underline-offset-2 hover:text-red-400';
 
 export default function PoliticaPrivacidade() {
   return (
     <InfoPageLayout title="Política de" highlight="Privacidade">
-      <p className="text-slate-500 text-sm">Última atualização: 08/12/2026</p>
+      <p className="text-slate-500 text-sm">Última atualização: {ATUALIZADO_EM}</p>
 
-      <h2 className={H2}>Quem somos</h2>
+      <h2 className={H2}>1. Quem somos</h2>
       <p>
-        O DespachanteWebrex é um produto da Webexprex Technology, nome empresarial 70.329.305 GABRIEL MOIA
-        TEIXEIRA, inscrita no CNPJ 70.329.305/0001-27, microempresa individual (MEI) com sede em Andradas/MG.
-        Para assuntos de privacidade, o contato é webexprextechnology@gmail.com.
+        O {EMPRESA.nome_fantasia} é operado por {EMPRESA.razao_social}, inscrita no CNPJ {EMPRESA.cnpj},
+        com sede em {EMPRESA.cidade}/{EMPRESA.uf}, site {EMPRESA.site}.
       </p>
       <p>
-        A Webexprex Technology é controladora dos dados da conta do despachante (cadastro, acesso e uso da
-        plataforma). Os dados dos clientes do despachante que são cadastrados na plataforma pertencem ao
-        despachante, que é o controlador desses dados; a Webexprex Technology atua como operadora, tratando esses
-        dados apenas conforme as instruções do despachante e para fornecer o serviço.
+        O encarregado pelo tratamento de dados pessoais (DPO) pode ser contatado pelo e-mail{' '}
+        <span className="text-white">{CONTATO_PRIVACIDADE}</span>.
       </p>
 
-      <h2 className={H2}>Dados que coletamos</h2>
+      <h2 className={H2}>2. Nossos papéis na LGPD</h2>
       <p>
-        Na inscrição do acesso antecipado: nome, e-mail, telefone e CPF/CNPJ. No uso da plataforma: os dados que você
-        cadastra como despachante — dados dos seus clientes (nome, contatos, documentos, veículos e processos),
-        cobranças e documentos vinculados aos processos — além de informações técnicas básicas de acesso
-        (autenticação e uso do sistema).
+        Para os dados dos clientes finais dos despachantes (clientes, veículos, processos e documentos
+        cadastrados na plataforma), o despachante é o controlador e o {EMPRESA.nome_fantasia} atua como
+        operador, tratando esses dados apenas conforme as instruções do despachante e para fornecer o
+        serviço.
+      </p>
+      <p>
+        Para os dados da conta do próprio despachante (cadastro, acesso, cobrança e uso da plataforma),
+        o {EMPRESA.nome_fantasia} é o controlador.
       </p>
 
-      <h2 className={H2}>Finalidade do uso</h2>
+      <h2 className={H2}>3. Quais dados coletamos</h2>
+      <ul className="list-disc pl-6 space-y-1">
+        <li>Cadastro: nome, nome da empresa, e-mail, telefone e CPF ou CNPJ.</li>
+        <li>Dados de veículos e processos: placa, RENAVAM, chassi, marca, modelo, ano e serviços contratados.</li>
+        <li>Documentos enviados: arquivos que o despachante anexa aos processos.</li>
+        <li>Dados de pagamento: processados pelo Stripe. Não armazenamos número de cartão.</li>
+        <li>Logs de acesso e de auditoria: data, hora e ação executada no sistema.</li>
+        <li>Cookies e armazenamento local, conforme a Política de Cookies.</li>
+      </ul>
+
+      <h2 className={H2}>4. Para que usamos cada dado e a base legal</h2>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-white/10 text-left text-xs uppercase tracking-wide text-slate-500">
+              <th className="py-2 pr-4 font-medium">Finalidade</th>
+              <th className="py-2 pr-4 font-medium">Dados usados</th>
+              <th className="py-2 font-medium">Base legal (LGPD, art. 7)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/5">
+            <tr>
+              <td className="py-2.5 pr-4">Fornecer o serviço contratado e o portal do cliente</td>
+              <td className="py-2.5 pr-4">Cadastro, clientes, veículos, processos, documentos</td>
+              <td className="py-2.5">Execução de contrato (art. 7, V)</td>
+            </tr>
+            <tr>
+              <td className="py-2.5 pr-4">Cobrança das assinaturas e emissão de recibos</td>
+              <td className="py-2.5 pr-4">Nome, e-mail, CPF/CNPJ, dados de cobrança</td>
+              <td className="py-2.5">Execução de contrato e obrigação legal (art. 7, V e II)</td>
+            </tr>
+            <tr>
+              <td className="py-2.5 pr-4">Autenticação, segurança e prevenção a fraude</td>
+              <td className="py-2.5 pr-4">E-mail, logs de acesso, endereço IP</td>
+              <td className="py-2.5">Legítimo interesse (art. 7, IX) e obrigação legal</td>
+            </tr>
+            <tr>
+              <td className="py-2.5 pr-4">Comunicações sobre a conta e o acesso antecipado</td>
+              <td className="py-2.5 pr-4">Nome, e-mail, telefone</td>
+              <td className="py-2.5">Execução de contrato e consentimento (art. 7, I)</td>
+            </tr>
+            <tr>
+              <td className="py-2.5 pr-4">Cookies não essenciais (estatística e marketing)</td>
+              <td className="py-2.5 pr-4">Dados de navegação</td>
+              <td className="py-2.5">Consentimento (art. 7, I)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 className={H2}>5. Com quem compartilhamos</h2>
+      <ul className="list-disc pl-6 space-y-1">
+        <li>Stripe: processamento de pagamentos das assinaturas.</li>
+        <li>Google Drive: somente se o próprio despachante conectar a conta dele.</li>
+        <li>Base44: hospedagem, banco de dados e envio de e-mails da plataforma.</li>
+        <li>Autoridades públicas: quando exigido por lei ou ordem judicial.</li>
+      </ul>
       <p>
-        Os dados são usados exclusivamente para: fornecer o serviço contratado (gestão de processos, clientes,
-        financeiro, documentos e portal do cliente); autenticar o acesso à sua conta; enviar avisos do próprio
-        sistema (como notificações de processos e cobranças que você configura) e comunicações sobre o acesso
-        antecipado. Não vendemos dados a terceiros.
+        Não vendemos dados pessoais. Alguns desses fornecedores tratam dados fora do Brasil
+        (transferência internacional). A salvaguarda adotada são as cláusulas contratuais de proteção de
+        dados dos fornecedores, que obrigam o tratamento apenas para as finalidades do serviço e com
+        medidas de segurança compatíveis com a LGPD.
       </p>
 
-      <h2 className={H2}>Armazenamento e segurança</h2>
+      <h2 className={H2}>6. Por quanto tempo guardamos</h2>
+      <ul className="list-disc pl-6 space-y-1">
+        <li>Dados da conta: enquanto a conta estiver ativa.</li>
+        <li>Após a exclusão da conta: até 30 dias, para conclusão de backups.</li>
+        <li>Dados fiscais e de cobrança: 5 anos, por obrigação legal.</li>
+        <li>Logs de segurança: 6 meses, conforme o art. 15 do Marco Civil da Internet.</li>
+      </ul>
+
+      <h2 className={H2}>7. Direitos do titular</h2>
+      <p>Nos termos do art. 18 da LGPD, você pode solicitar:</p>
+      <ul className="list-disc pl-6 space-y-1">
+        <li>confirmação da existência de tratamento;</li>
+        <li>acesso aos dados;</li>
+        <li>correção de dados incompletos, inexatos ou desatualizados;</li>
+        <li>anonimização, bloqueio ou eliminação de dados desnecessários ou excessivos;</li>
+        <li>portabilidade dos dados;</li>
+        <li>eliminação dos dados tratados com consentimento;</li>
+        <li>informação sobre com quem compartilhamos os dados;</li>
+        <li>revogação do consentimento.</li>
+      </ul>
+      <p>O prazo de resposta é de até 15 dias contados do recebimento do pedido.</p>
+
+      <h2 className={H2}>8. Segurança</h2>
       <p>
-        Os dados ficam armazenados na infraestrutura da plataforma, com acesso restrito a quem precisa dele para
-        operar o serviço. Cada empresa (despachante) acessa apenas os seus próprios dados — os registros de uma
-        empresa não ficam visíveis para outras.
+        Adotamos criptografia em trânsito, isolamento dos dados por empresa (cada despachante acessa
+        somente os seus próprios registros), controle de acesso por perfil e registro de auditoria das
+        ações sensíveis. Nenhum sistema é totalmente imune a falhas; por isso mantemos essas camadas em
+        revisão contínua.
       </p>
 
-      <h2 className={H2}>Integração com Google Drive</h2>
+      <h2 className={H2}>9. Cookies</h2>
       <p>
-        A integração com o Google Drive é opcional e só funciona se você conectar a sua própria conta Google. Ao
-        conectar, o DespachanteWebrex usa o escopo <span className="text-white">drive.file</span>, que dá acesso
-        apenas aos arquivos que você mesmo envia ou escolhe por meio do DespachanteWebrex — e não a todo o seu
-        Google Drive.
-      </p>
-      <p>
-        A finalidade é armazenar e compartilhar os documentos dos processos. Você pode revogar o acesso a qualquer
-        momento em{' '}
-        <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-white underline">
-          myaccount.google.com/permissions
-        </a>
+        Usamos apenas cookies e armazenamento local necessários para o funcionamento da plataforma, além
+        do registro da sua escolha de consentimento. O detalhamento está na{' '}
+        <Link to="/politica-de-cookies" className={LINK}>
+          Política de Cookies
+        </Link>
         .
       </p>
+
+      <h2 className={H2}>10. Incidentes de segurança</h2>
       <p>
-        O uso e a transferência, para qualquer outro aplicativo, de informações recebidas das APIs do Google
-        respeitarão a Política de Dados do Usuário dos Serviços de API do Google (Google API Services User Data
-        Policy), incluindo os requisitos de Uso Limitado.
-      </p>
-      <p>
-        Não vendemos dados obtidos do Google, não os usamos para publicidade e não os transferimos a terceiros,
-        exceto para operar o serviço ou por obrigação legal.
+        Em caso de incidente que possa acarretar risco ou dano relevante aos titulares, comunicaremos a
+        Autoridade Nacional de Proteção de Dados (ANPD) e os titulares afetados, nos termos da LGPD,
+        informando a natureza dos dados afetados, os titulares envolvidos, as medidas técnicas e de
+        segurança adotadas e os riscos relacionados.
       </p>
 
-      <h2 className={H2}>Inteligência artificial</h2>
+      <h2 className={H2}>11. Menores de idade</h2>
       <p>
-        Os recursos de inteligência artificial (assistente e geração de textos) enviam o conteúdo que você digita a
-        provedores de IA contratados por meio da plataforma, apenas para gerar a resposta solicitada. Recomendamos
-        não inserir dados sensíveis sem necessidade.
+        O serviço é destinado a maiores de 18 anos. Não coletamos intencionalmente dados de crianças ou
+        adolescentes. Se identificarmos esse tipo de dado, ele será eliminado.
       </p>
 
-      <h2 className={H2}>Com quem compartilhamos</h2>
-      <p>Compartilhamos dados apenas com os fornecedores necessários para o serviço funcionar:</p>
-      <ul className="list-disc pl-6 space-y-1">
-        <li>Base44 — hospedagem e infraestrutura da plataforma;</li>
-        <li>Google — Google Drive e login com Google, quando usados;</li>
-        <li>Stripe — processamento de pagamentos, quando a cobrança estiver ativa;</li>
-        <li>Provedores de e-mail e WhatsApp — somente quando você ativa esses envios.</li>
-      </ul>
-      <p>Não vendemos dados pessoais.</p>
-
-      <h2 className={H2}>Retenção e exclusão</h2>
+      <h2 className={H2}>12. Alterações desta política</h2>
       <p>
-        Os dados são mantidos enquanto a sua conta estiver ativa. Após o encerramento da conta ou um pedido de
-        exclusão, eles são apagados em até 30 dias, exceto o que a lei exigir guardar (por exemplo, registros
-        fiscais e de pagamento). Quando você exclui um documento, o vínculo com ele na plataforma e os links de
-        compartilhamento são revogados.
+        Podemos atualizar esta política para refletir mudanças no serviço ou na legislação. Alterações
+        relevantes serão comunicadas na plataforma ou por e-mail. A versão vigente é a {ATUALIZADO_EM}.
       </p>
 
-      <h2 className={H2}>Seus direitos</h2>
+      <h2 className={H2}>13. Como exercer seus direitos</h2>
       <p>
-        Nos termos da LGPD, você pode solicitar: acesso aos seus dados; correção de dados incompletos ou
-        incorretos; exclusão dos seus dados; e informações sobre com quais finalidades eles são tratados.
+        Use o formulário em{' '}
+        <Link to="/lgpd" className={LINK}>
+          /lgpd
+        </Link>{' '}
+        ou escreva para <span className="text-white">{CONTATO_PRIVACIDADE}</span>. Você recebe um
+        protocolo e a resposta em até 15 dias.
       </p>
 
-      <h2 className={H2}>Cookies</h2>
-      <p>
-        Usamos cookies e armazenamento local para manter você conectado e para o funcionamento da plataforma. Veja os
-        detalhes na página de{' '}
-        <Link to="/cookies" className="text-white underline">Cookies</Link>.
-      </p>
-
-      <h2 className={H2}>Contato</h2>
-      <p>
-        Para exercer qualquer um desses direitos, escreva para{' '}
-        <span className="text-white">webexprextechnology@gmail.com</span> e atenderemos o pedido.
-      </p>
+      <FornecedorRodape />
     </InfoPageLayout>
   );
 }

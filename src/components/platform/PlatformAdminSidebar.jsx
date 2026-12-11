@@ -9,6 +9,7 @@ import {
   Activity,
   LifeBuoy,
   ClipboardList,
+  ClipboardCheck,
   Mail,
   Zap,
   Crown,
@@ -30,6 +31,7 @@ const GRUPOS = [
     itens: [
       { label: 'Segurança', path: '/platform/seguranca', icon: ShieldCheck },
       { label: 'LGPD', path: '/platform/lgpd', icon: Scale },
+      { label: 'Pedidos LGPD', path: '/platform/pedidos-lgpd', icon: ClipboardCheck },
       { label: 'Modo suporte', path: '/platform/suporte', icon: LifeBuoy },
     ],
   },

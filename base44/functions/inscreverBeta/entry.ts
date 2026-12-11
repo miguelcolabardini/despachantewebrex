@@ -3,7 +3,7 @@ import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 import { erroInterno, ipDaRequisicao, validarEmail, validarCPF, validarCNPJ } from '../../shared/seguranca.ts';
 import { verificarBloqueio, registrarTentativa } from '../../shared/limiteTentativas.ts';
 
-const VERSAO_TERMOS = '2026-11-26';
+const VERSAO_TERMOS = '2026-12-11';
 const HORA_MS = 60 * 60 * 1000;
 const MSG_DUPLICADA = 'Já existe uma inscrição ativa para estes dados. Aguarde nosso retorno por e-mail.';
 

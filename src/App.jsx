@@ -61,6 +61,8 @@ import PlatformInscricoesBeta from '@/pages/platform/PlatformInscricoesBeta';
 import PlatformFunil from '@/pages/platform/PlatformFunil';
 import PlatformSeguranca from '@/pages/platform/PlatformSeguranca';
 import PlatformLGPD from '@/pages/platform/PlatformLGPD';
+import PlatformPedidosLGPD from '@/pages/platform/PlatformPedidosLGPD';
+import CookieBanner from '@/components/CookieBanner';
 import PlatformOperacao from '@/pages/platform/PlatformOperacao';
 import PlatformSuporte from '@/pages/platform/PlatformSuporte';
 
@@ -93,6 +95,7 @@ const AuthenticatedApp = () => {
       <Route path="/termos-de-uso" element={<TermosDeUso />} />
       <Route path="/politica-de-privacidade" element={<PoliticaPrivacidade />} />
       <Route path="/cookies" element={<Cookies />} />
+      <Route path="/politica-de-cookies" element={<Cookies />} />
       <Route path="/lgpd" element={<Lgpd />} />
       <Route path="/ajuda" element={<CentralAjuda />} />
       <Route path="/documentacao" element={<Documentacao />} />
@@ -122,6 +125,7 @@ const AuthenticatedApp = () => {
         <Route path="empresas/:empresaId" element={<PlatformEmpresaDetalhe />} />
         <Route path="seguranca" element={<PlatformSeguranca />} />
         <Route path="lgpd" element={<PlatformLGPD />} />
+        <Route path="pedidos-lgpd" element={<PlatformPedidosLGPD />} />
         <Route path="operacao" element={<PlatformOperacao />} />
         <Route path="suporte" element={<PlatformSuporte />} />
         <Route path="creditos" element={<PlatformCreditos />} />
@@ -177,6 +181,7 @@ function App() {
         <Router>
           <AuthenticatedApp />
         </Router>
+        <CookieBanner />
         <Toaster />
       </QueryClientProvider>
     </AuthProvider>

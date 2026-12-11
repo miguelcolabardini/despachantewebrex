@@ -1,4 +1,5 @@
 import LogoWebrex from '@/components/shared/LogoWebrex';
+import { abrirConfiguracoesCookies } from '@/lib/consentimento';
 
 export default function LandingFooter() {
   return (
@@ -50,11 +51,20 @@ export default function LandingFooter() {
               {[
                 { label: 'Termos de Uso', href: '/termos-de-uso' },
                 { label: 'Política de Privacidade', href: '/politica-de-privacidade' },
-                { label: 'Cookies', href: '/cookies' },
+                { label: 'Política de Cookies', href: '/politica-de-cookies' },
                 { label: 'LGPD', href: '/lgpd' },
               ].map(l => (
                 <li key={l.label}><a href={l.href} className="hover:text-white transition-colors text-xs">{l.label}</a></li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={abrirConfiguracoesCookies}
+                  className="text-xs hover:text-white transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                >
+                  Configurações de cookies
+                </button>
+              </li>
             </ul>
           </div>
         </div>

@@ -10,7 +10,8 @@
         "inscricao_email",
         "contato_ip",
         "convite_ip",
-        "convite_equipe"
+        "convite_equipe",
+        "lgpd_ip"
       ],
       "enumColors": [
         "blue",
@@ -18,7 +19,8 @@
         "pink",
         "gray",
         "yellow",
-        "green"
+        "green",
+        "red"
       ],
       "description": "Tipo de controle"
     },

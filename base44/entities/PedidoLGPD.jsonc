@@ -1,0 +1,100 @@
+{
+  "name": "PedidoLGPD",
+  "type": "object",
+  "properties": {
+    "protocolo": {
+      "type": "string",
+      "description": "Protocolo unico gerado no registro e informado ao titular"
+    },
+    "nome": {
+      "type": "string",
+      "description": "Nome do titular"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "acesso",
+        "correcao",
+        "exclusao",
+        "portabilidade",
+        "compartilhamento",
+        "revogacao",
+        "outro"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "red",
+        "yellow",
+        "gray",
+        "pink",
+        "gray"
+      ]
+    },
+    "descricao": {
+      "type": "string",
+      "description": "Descricao do pedido pelo titular"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "recebido",
+        "em_analise",
+        "concluido",
+        "negado"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "recebido"
+    },
+    "criado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "prazo_resposta": {
+      "type": "string",
+      "format": "date-time",
+      "description": "criado_em + 15 dias"
+    },
+    "resposta": {
+      "type": "string",
+      "description": "Resposta enviada ao titular"
+    },
+    "atendido_por": {
+      "type": "string",
+      "description": "Quem respondeu o pedido"
+    }
+  },
+  "required": [
+    "nome",
+    "email",
+    "tipo",
+    "descricao"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "super_admin"
+      }
+    }
+  }
+}

@@ -11,6 +11,7 @@ import { getPerfil, getPerfilLabel, getPerfilColor } from '@/utils/permissoes';
 import BackupDados from '@/components/conta/BackupDados';
 import ImportarCSV from '@/components/conta/ImportarCSV';
 import AssinaturaCard from '@/components/conta/AssinaturaCard';
+import PrivacidadeDados from '@/components/conta/PrivacidadeDados';
 
 export default function MinhaConta() {
   const { user, logout } = useAuth();
@@ -72,6 +73,8 @@ export default function MinhaConta() {
       <AssinaturaCard />
 
       <BackupDados />
+
+      <PrivacidadeDados />
 
       <ImportarCSV />
 
