@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { erroInterno, ipDaRequisicao } from '../../shared/seguranca.ts';
+import { erroInterno, ipDaRequisicao, empresaDoUsuario, ehAdministradorDaEmpresa } from '../../shared/seguranca.ts';
 import { verificarBloqueio, registrarTentativa } from '../../shared/limiteTentativas.ts';
 
 const QUINZE_MIN_MS = 15 * 60 * 1000;
@@ -104,6 +104,18 @@ Deno.serve(async (req) => {
         }, { status: 403 });
       }
 
+      // Funcionário já vinculado a outra empresa: o convite Beta não pode convertê-lo
+      // em dono de uma conta própria. Preserva empresa_id, role e perfil_interno,
+      // não cria PlanoEmpresa e não altera o estado do convite Beta.
+      if (user.empresa_id && user.empresa_id !== user.id) {
+        return Response.json({
+          success: false,
+          ja_vinculado: true,
+          motivo: 'ja_vinculado_empresa',
+          error: 'Sua conta já pertence a uma empresa como funcionário. Este convite de acesso antecipado não pode ser usado com esta conta — continue acessando pelo login normal.'
+        }, { status: 409 });
+      }
+
       // Atualizar email do convite se estava vazio
       const updateData = {
         status: 'aceito',
@@ -185,6 +197,32 @@ Deno.serve(async (req) => {
       // Usuário já vinculado a uma empresa (existente ou via ConviteEquipe)
       if (user.empresa_id) {
         return Response.json({ autorizado: true });
+      }
+
+      // Convite de equipe pendente: vincula à empresa do proprietário que convidou,
+      // com o perfil escolhido no convite, em vez de criar empresa própria e plano.
+      // Mesma validação de dono usada em processarConvitePendente.
+      const convitesEquipe = await base44.asServiceRole.entities.ConviteEquipe.filter({
+        email: user.email,
+        status: 'pendente'
+      });
+      if (convitesEquipe && convitesEquipe.length > 0) {
+        const conviteEquipe = convitesEquipe[0];
+        const criadorConvite = conviteEquipe.created_by_id
+          ? (await base44.asServiceRole.entities.User.filter({ id: conviteEquipe.created_by_id }))[0]
+          : null;
+        if (criadorConvite && empresaDoUsuario(criadorConvite) === conviteEquipe.empresa_id && ehAdministradorDaEmpresa(criadorConvite)) {
+          await base44.asServiceRole.entities.User.update(user.id, {
+            empresa_id: conviteEquipe.empresa_id,
+            perfil_interno: conviteEquipe.perfil_interno
+          });
+          await base44.asServiceRole.entities.ConviteEquipe.update(conviteEquipe.id, {
+            status: 'aceito',
+            aceito_em: new Date().toISOString(),
+            usuario_id: user.id
+          });
+          return Response.json({ autorizado: true, processado: true });
+        }
       }
 
       // Verificar convite Beta pendente ou aceito (por email ou por usuario_id)
