@@ -4,10 +4,10 @@ import { erroInterno } from '../../shared/seguranca.ts';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { pergunta } = body || {};
 
     if (!pergunta) return Response.json({ error: 'Pergunta é obrigatória.' }, { status: 400 });

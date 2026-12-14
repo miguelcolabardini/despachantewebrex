@@ -1,15 +1,26 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { erroInterno } from '../../shared/seguranca.ts';
-import { formatarMoedaBR, templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { erroInterno, ehAdministradorDaEmpresa } from '../../shared/seguranca.ts';
+import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { verificarBloqueio, registrarTentativa } from '../../shared/limiteTentativas.ts';
+
+const HORA_MS = 60 * 60 * 1000;
 
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
+    if (!ehAdministradorDaEmpresa(user)) {
+      return Response.json({ error: 'Acesso restrito ao administrador da empresa.' }, { status: 403 });
+    }
 
     const empresaId = user.empresa_id || user.id;
     const sdk = base44.asServiceRole;
+
+    const ctx = await verificarBloqueio(sdk, 'backup_empresa', empresaId);
+    if (ctx.bloqueado) {
+      return Response.json({ error: 'Já houve uma solicitação de backup nesta hora. Tente novamente mais tarde.' }, { status: 429 });
+    }
 
     const ownerEmail = Deno.env.get("OWNER_EMAIL");
     if (!ownerEmail) {
@@ -41,6 +52,8 @@ export default async function(req) {
       return Response.json({ sucesso: false, message: 'Não há dados para backup.' });
     }
 
+    await registrarTentativa(sdk, ctx, 1, HORA_MS, HORA_MS);
+
     let body = `SOLICITAÇÃO DE BACKUP DE DADOS\n`;
     body += `================================\n\n`;
     body += `Empresa/Usuário: ${user.full_name || 'Sem nome'}\n`;
@@ -61,53 +74,7 @@ export default async function(req) {
     body += `• Agendamentos: ${agendamentos.length}\n`;
     body += `• Leads: ${leads.length}\n\n`;
 
-    body += `DETALHES — CLIENTES\n`;
-    body += `-------------------\n`;
-    clientes.forEach((c, i) => {
-      body += `${i + 1}. ${c.nome || '—'} | CPF/CNPJ: ${c.cpf_cnpj || '—'} | Tel: ${c.telefone || '—'} | Email: ${c.email || '—'} | Ativo: ${c.ativo ? 'Sim' : 'Não'}\n`;
-    });
-    body += `\n`;
 
-    body += `DETALHES — VEÍCULOS\n`;
-    body += `-------------------\n`;
-    veiculos.forEach((v, i) => {
-      body += `${i + 1}. ${v.marca || ''} ${v.modelo || ''} ${v.ano || ''} | Placa: ${v.placa || '—'} | RENAVAM: ${v.renavam || '—'} | Chassi: ${v.chassi || '—'}\n`;
-    });
-    body += `\n`;
-
-    body += `DETALHES — PROCESSOS\n`;
-    body += `--------------------\n`;
-    processos.forEach((p, i) => {
-      body += `${i + 1}. Nº ${p.numero || '—'} | Status: ${p.status || '—'} | Valor: ${formatarMoedaBR(p.valor_cobrado)} | Prazo: ${p.prazo_estimado || '—'}\n`;
-    });
-    body += `\n`;
-
-    body += `DETALHES — COBRANÇAS\n`;
-    body += `--------------------\n`;
-    cobrancas.forEach((c, i) => {
-      body += `${i + 1}. ${c.descricao || '—'} | Valor: ${formatarMoedaBR(c.valor)} | Venc: ${c.vencimento || '—'} | Status: ${c.status || '—'}\n`;
-    });
-    body += `\n`;
-
-    body += `DETALHES — ORÇAMENTOS\n`;
-    body += `---------------------\n`;
-    orcamentos.forEach((o, i) => {
-      body += `${i + 1}. Nº ${o.numero_orcamento || '—'} | Cliente: ${o.nome_cliente || '—'} | Placa: ${o.placa || '—'} | Total: ${formatarMoedaBR(o.total)}\n`;
-    });
-    body += `\n`;
-
-    body += `DETALHES — AGENDAMENTOS\n`;
-    body += `-----------------------\n`;
-    agendamentos.forEach((a, i) => {
-      body += `${i + 1}. ${a.titulo || '—'} | Data: ${a.data_hora || '—'} | Tipo: ${a.tipo || '—'} | Concluído: ${a.concluido ? 'Sim' : 'Não'}\n`;
-    });
-    body += `\n`;
-
-    body += `DETALHES — LEADS\n`;
-    body += `----------------\n`;
-    leads.forEach((l, i) => {
-      body += `${i + 1}. ${l.nome || '—'} | Tel: ${l.telefone || '—'} | Status: ${l.status || '—'} | Origem: ${l.origem || '—'}\n`;
-    });
 
     const subject = `Backup de Dados — ${user.full_name || user.email}`;
 
@@ -116,6 +83,16 @@ export default async function(req) {
       subject,
       html: templateEmailWebrex(textoParaHtml(body)),
       from_name: 'DespachanteWebrex',
+    });
+
+    await sdk.entities.LogAuditoria.create({
+      categoria: 'lgpd',
+      acao: 'backup_solicitado',
+      descricao: 'Solicitação de backup enviada ao administrador da plataforma.',
+      ator_id: user.id,
+      ator_email: user.email,
+      empresa_id: empresaId,
+      data_hora: new Date().toISOString(),
     });
 
     return Response.json({

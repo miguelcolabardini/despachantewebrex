@@ -13,7 +13,7 @@ const STATUS_COM_ASSINATURA = ['active', 'trialing', 'past_due', 'unpaid'];
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Não autenticado' }, { status: 401 });
     if (!ehDonoEmpresa(user)) {
       return Response.json({ error: 'Apenas o administrador da empresa pode gerenciar a assinatura.' }, { status: 403 });
