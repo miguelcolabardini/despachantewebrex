@@ -1,0 +1,38 @@
+{
+  "name": "Proteger v\u00ednculo de empresa",
+  "description": "Impede que o empresa_id de um registro seja alterado em uma edi\u00e7\u00e3o, preservando o v\u00ednculo original com a empresa. Cria\u00e7\u00f5es e edi\u00e7\u00f5es normais continuam liberadas.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "proteger_vinculo_empresa",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "validar_vinculo": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": "${ ((.trigger.data.proposed.empresa_id // \"\") == (.trigger.data.existing.empresa_id // \"\")) or (((.trigger.data.proposed // {}) | has(\"empresa_id\") | not)) }",
+              "reason": "O v\u00ednculo do registro com a empresa n\u00e3o pode ser alterado."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Validar v\u00ednculo com a empresa"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": "${ .trigger.data.operation == \"update\" and (.trigger.data.entity_name | IN(\"Cliente\",\"Cobranca\",\"Processo\",\"Documento\")) }",
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "entity_before_write"
+    }
+  }
+}
