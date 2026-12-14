@@ -120,7 +120,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
           {/* Mobile close */}
           <button
             onClick={onMobileClose}
-            className="lg:hidden w-6 h-6 flex items-center justify-center text-sidebar-foreground/50 hover:text-sidebar-foreground"
+            className="lg:hidden w-11 h-11 -mr-2 flex items-center justify-center rounded-lg text-sidebar-foreground/50 hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
             <X className="w-5 h-5" />
           </button>
@@ -135,7 +135,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
                   {group.label}
                 </p>
               )}
-              <div className="space-y-0.5">
+              <div className="space-y-1 lg:space-y-0.5">
                 {group.items.map(({ icon: Icon, label, path }) => {
                   const active = isActive(path);
                   return (
@@ -144,7 +144,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
                       to={path}
                       onClick={onMobileClose}
                       className={cn(
-                        'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group',
+                        'flex items-center gap-3 px-3 py-2.5 min-h-12 lg:min-h-0 rounded-lg text-sm font-medium transition-all group',
                         active
                           ? 'bg-gradient-to-r from-primary to-primary/90 text-white shadow-md shadow-primary/20'
                           : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'

@@ -139,7 +139,7 @@ export default function Processos() {
   const selectedCount = selected.size;
 
   return (
-    <div className="p-6 max-w-6xl mx-auto pb-32">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto pb-32 w-full min-w-0">
       <PageHeader
         title="Processos"
         subtitle={`${processos.length} processos cadastrados`}

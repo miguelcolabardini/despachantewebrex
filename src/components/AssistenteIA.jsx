@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Bot, X, Send, Sparkles, Loader2, MessageSquare } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -12,8 +12,12 @@ const SUGESTOES = [
   'Quem acessou o portal hoje?',
 ];
 
+const ROTAS_SEM_BOTAO = /\/app\/(processos\/[^/]+|clientes\/[^/]+|orcamentos\/[^/]+|configuracoes|minha-conta|equipe)$/;
+
 export default function AssistenteIA() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [modalAberto, setModalAberto] = useState(false);
   const [aberto, setAberto] = useState(false);
   const [mensagens, setMensagens] = useState([]);
   const [input, setInput] = useState('');
@@ -25,6 +29,15 @@ export default function AssistenteIA() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [mensagens, loading]);
+
+  // Some enquanto um modal estiver aberto, para não cobrir botões de ação
+  useEffect(() => {
+    const verificar = () => setModalAberto(!!document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'));
+    verificar();
+    const obs = new MutationObserver(verificar);
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
+    return () => obs.disconnect();
+  }, []);
 
   async function enviar(pergunta) {
     const texto = (pergunta || input).trim();
@@ -63,15 +76,16 @@ export default function AssistenteIA() {
   return (
     <>
       {/* Botão flutuante */}
-      {!aberto && (
+      {!aberto && !modalAberto && !ROTAS_SEM_BOTAO.test(location.pathname) && (
         <button
           onClick={() => setAberto(true)}
-          className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 text-white shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:scale-105 transition-all flex items-center justify-center group"
+          className="fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-40 w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 text-white shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:scale-105 transition-all flex items-center justify-center group"
           title="Assistente IA"
+          aria-label="Abrir assistente IA"
         >
           <Bot className="w-6 h-6" />
           <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border-2 border-white" />
-          <span className="absolute right-full mr-3 px-3 py-1.5 bg-popover text-popover-foreground text-xs font-medium rounded-lg shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          <span className="hidden lg:block absolute right-full mr-3 px-3 py-1.5 bg-popover text-popover-foreground text-xs font-medium rounded-lg shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
             Assistente IA
           </span>
         </button>

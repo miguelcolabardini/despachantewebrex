@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Cloud, UploadCloud, Loader2, Link2, CheckCircle2, Unlink, FileText } from 'lucide-react';
+import { Cloud, UploadCloud, Loader2, Link2, CheckCircle2, Unlink, FileText, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 
 const CONNECTOR_ID = '6a6aa9d2226f2241245f80d7';
@@ -15,6 +15,7 @@ export default function DriveUpload({ value, onChange }) {
   const [uploading, setUploading] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [fileName, setFileName] = useState('');
+  const [mostrarLink, setMostrarLink] = useState(false);
   const fileRef = useRef(null);
 
   const checkStatus = async () => {
@@ -101,8 +102,8 @@ export default function DriveUpload({ value, onChange }) {
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
+    <div className="space-y-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label>Arquivo do documento</Label>
         {connected === null ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
@@ -119,10 +120,10 @@ export default function DriveUpload({ value, onChange }) {
 
       {connected && (
         <>
-          <div className="flex items-center gap-2 text-xs text-emerald-600">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span className="font-medium truncate">Drive conectado{email ? `: ${email}` : ''}</span>
-            <button type="button" onClick={handleTrocarConta} disabled={connecting} className="ml-auto text-primary hover:underline font-medium flex-shrink-0">
+          <div className="flex items-center gap-2 text-xs text-emerald-600 min-w-0">
+            <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="font-medium truncate min-w-0 flex-1">Drive conectado{email ? `: ${email}` : ''}</span>
+            <button type="button" onClick={handleTrocarConta} disabled={connecting} className="ml-auto text-primary hover:underline font-medium flex-shrink-0 min-h-11 sm:min-h-0">
               Trocar conta
             </button>
           </div>
@@ -160,11 +161,31 @@ export default function DriveUpload({ value, onChange }) {
         </div>
       )}
 
-      <div className="space-y-1">
-        <Label className="text-xs text-muted-foreground flex items-center gap-1">
-          <Link2 className="w-3 h-3" /> {connected ? 'Ou cole um link manualmente' : 'Link do arquivo'}
-        </Label>
-        <Input value={value} onChange={e => { onChange(e.target.value); setFileName(''); }} placeholder="https://drive.google.com/..." />
+      <div className="rounded-lg border border-border min-w-0">
+        <button
+          type="button"
+          onClick={() => setMostrarLink(v => !v)}
+          className="flex w-full min-h-11 items-center justify-between gap-2 px-3 py-2 text-left"
+        >
+          <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Link2 className="w-3.5 h-3.5" /> Ou cole um link
+          </span>
+          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${mostrarLink ? 'rotate-180' : ''}`} />
+        </button>
+        {!mostrarLink && value && (
+          <p className="px-3 pb-2 text-xs text-muted-foreground break-all line-clamp-2">{value}</p>
+        )}
+        {mostrarLink && (
+          <div className="px-3 pb-3 space-y-1.5 min-w-0">
+            <Input
+              value={value}
+              onChange={e => { onChange(e.target.value); setFileName(''); }}
+              placeholder="https://drive.google.com/..."
+              className="text-sm"
+            />
+            {value && <p className="text-[11px] text-muted-foreground break-all">{value}</p>}
+          </div>
+        )}
       </div>
     </div>
   );

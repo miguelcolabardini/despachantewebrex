@@ -35,7 +35,7 @@ export default function MinhaConta() {
   }
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-2xl mx-auto w-full min-w-0">
       <PageHeader title="Minha Conta" subtitle="Seus dados de acesso e preferências" />
 
       <div className="bg-card rounded-xl border border-border shadow-sm p-6 mb-5">

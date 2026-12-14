@@ -105,6 +105,15 @@
   }
 }
 
+/* Mobile: evita zoom automatico no iOS e garante alvos de toque confortaveis */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @layer utilities {
   .shadow-premium {
     box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px 0 rgb(0 0 0 / 0.03);

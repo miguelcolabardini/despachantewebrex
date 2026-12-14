@@ -94,7 +94,7 @@ export default function Configuracoes() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto w-full min-w-0">
       <PageHeader title="Configurações" subtitle="Gerencie WhatsApp, serviços e modelos de mensagem" />
 
       {/* Abas */}

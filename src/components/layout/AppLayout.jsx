@@ -49,7 +49,7 @@ export default function AppLayout() {
           <div className="lg:hidden flex items-center justify-between h-14 px-4 border-b border-border bg-card flex-shrink-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="w-10 h-10 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+              className="w-11 h-11 -ml-1 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors"
               aria-label="Abrir menu"
             >
               <Menu className="w-5 h-5" />
@@ -63,7 +63,7 @@ export default function AppLayout() {
             <ThemeToggle className="shrink-0 text-muted-foreground hover:bg-muted" />
           </div>
 
-          <main className="flex-1 overflow-y-auto">
+          <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pb-24 lg:pb-0">
             <ProfileGuard>
               <Outlet />
             </ProfileGuard>

@@ -274,7 +274,7 @@ export default function ProcessoDetalhe() {
   const currentStep = STATUS_FLOW.indexOf(processo.status);
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto w-full min-w-0">
       <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-5">
         <ArrowLeft className="w-4 h-4" /> Voltar
       </button>
@@ -529,16 +529,16 @@ export default function ProcessoDetalhe() {
             {/* Solicitar novo documento */}
             <div className="border-t border-border pt-4 mt-2">
               <p className="text-xs font-semibold text-muted-foreground mb-2">Solicitar documento ao cliente</p>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
-                  className="flex-1 h-9 text-sm border border-border rounded-lg px-3 bg-background text-foreground"
+                  className="w-full min-w-0 flex-1 h-11 sm:h-9 text-base sm:text-sm border border-border rounded-lg px-3 bg-background text-foreground"
                   placeholder="Nome do documento..."
                   value={novoDocNome}
                   onChange={e => setNovoDocNome(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && solicitarDoc()}
                 />
                 <Select value={novoDocTipo} onValueChange={setNovoDocTipo}>
-                  <SelectTrigger className="w-36 h-9 text-xs">
+                  <SelectTrigger className="w-full sm:w-36 h-11 sm:h-9 text-sm sm:text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -552,7 +552,7 @@ export default function ProcessoDetalhe() {
                     <SelectItem value="outro">Outro</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button size="sm" className="h-9 gap-1" onClick={solicitarDoc} disabled={!novoDocNome.trim() || docCreateMutation.isPending}>
+                <Button size="sm" className="h-11 sm:h-9 w-full sm:w-auto gap-1" onClick={solicitarDoc} disabled={!novoDocNome.trim() || docCreateMutation.isPending}>
                   <Upload className="w-3.5 h-3.5" /> Solicitar
                 </Button>
               </div>
@@ -768,9 +768,9 @@ export default function ProcessoDetalhe() {
             {/* Solicitar */}
             <div className="border-t border-border pt-3">
               <p className="text-[11px] text-muted-foreground mb-2">Solicitar assinatura de documento:</p>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <Select value={assinaturaDocId} onValueChange={setAssinaturaDocId}>
-                  <SelectTrigger className="flex-1 h-8 text-xs">
+                  <SelectTrigger className="w-full sm:flex-1 h-11 sm:h-8 text-sm sm:text-xs">
                     <SelectValue placeholder="Selecionar documento..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -784,7 +784,7 @@ export default function ProcessoDetalhe() {
                 </Select>
                 <Button
                   size="sm"
-                  className="h-8 text-xs gap-1"
+                  className="h-11 sm:h-8 w-full sm:w-auto text-sm sm:text-xs gap-1"
                   onClick={solicitarAssinatura}
                   disabled={!assinaturaDocId || assinaturaCreateMutation.isPending}
                 >

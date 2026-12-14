@@ -65,7 +65,7 @@ export default function Relatorios() {
   ].filter(x => x.value > 0);
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto w-full min-w-0">
       <PageHeader title="Relatórios" subtitle="Visão analítica do seu escritório" />
 
       {/* Filtros */}

@@ -108,7 +108,7 @@ export default function Financeiro() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto w-full min-w-0">
       <PageHeader title="Financeiro" subtitle="Gestão de cobranças e receitas" />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
