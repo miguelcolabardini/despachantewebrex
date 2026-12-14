@@ -48,7 +48,7 @@ export default function TermosDeUso() {
       </ul>
       <p>
         Os valores são cobrados por mês e podem ser reajustados mediante aviso prévio de 30 dias. Os
-        limites de cada plano (processos, usuários, créditos de IA e automações) estão descritos na
+        limites de cada plano (processos, usuários, assistente e automações) estão descritos na
         página de planos e podem ser consultados a qualquer momento dentro da plataforma.
       </p>
 

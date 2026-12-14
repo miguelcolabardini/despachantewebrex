@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import MarcaWebrex from '@/components/shared/MarcaWebrex';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Shield, Smartphone, FileText, Clock, MessageCircle, BellRing, Lock, Zap } from 'lucide-react';
+import { Search, Shield, Smartphone, FileText, Clock, MessageCircle, BellRing, Lock } from 'lucide-react';
 
 export default function Portal() {
   const navigate = useNavigate();
@@ -63,9 +64,7 @@ export default function Portal() {
             {empresa?.logo_url ? (
               <img src={empresa.logo_url} alt={empresa.nome_empresa || 'Logo'} className="h-11 w-11 rounded-xl object-cover" />
             ) : (
-              <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                <Shield className="w-6 h-6 text-white" />
-              </div>
+              <MarcaWebrex altura="h-11" />
             )}
             <div>
               <h1 className="text-white font-bold text-lg leading-tight">
@@ -180,7 +179,7 @@ export default function Portal() {
 
         {/* Trust badge */}
         <div className="flex items-center justify-center gap-2 mt-8 text-xs text-slate-500">
-          <Zap className="w-3.5 h-3.5" />
+          <Lock className="w-3.5 h-3.5" />
           <span>Conexão segura e criptografada · Seus dados estão protegidos</span>
         </div>
       </main>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import MarcaWebrex from '@/components/shared/MarcaWebrex';
 import { ArrowLeft, Shield, Clock, CheckCircle, AlertCircle, FileText, DollarSign, Car, MessageCircle, Phone, Mail, MapPin, XCircle, Paperclip, Upload, PenLine, Download, BellRing, BellOff } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -254,9 +255,7 @@ export default function PortalConsulta() {
               {empresa?.logo_url ? (
                 <img src={empresa.logo_url} alt="" className="h-8 w-8 rounded-lg object-cover" />
               ) : (
-                <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center">
-                  <Shield className="w-4 h-4 text-white" />
-                </div>
+                <MarcaWebrex altura="h-8" />
               )}
               <span className="text-white font-semibold text-sm hidden sm:inline">{empresa?.nome_empresa || 'Portal'}</span>
             </div>

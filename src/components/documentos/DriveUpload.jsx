@@ -156,7 +156,7 @@ export default function DriveUpload({ value, onChange }) {
         <div className="p-3 rounded-lg bg-muted/40 border border-dashed border-border text-center">
           <Cloud className="w-6 h-6 text-muted-foreground mx-auto mb-1.5" />
           <p className="text-xs text-muted-foreground">
-            Conecte seu Google Drive para enviar arquivos direto (sem gastar créditos). Ou cole um link manualmente abaixo.
+            Conecte seu Google Drive para enviar arquivos direto. Ou cole um link manualmente abaixo.
           </p>
         </div>
       )}

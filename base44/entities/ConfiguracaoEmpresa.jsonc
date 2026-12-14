@@ -33,6 +33,16 @@
     },
     "site_url": {
       "type": "string"
+    },
+    "automacao_cobrancas_ativa": {
+      "type": "boolean",
+      "default": true,
+      "description": "Lembrete di\u00e1rio de cobran\u00e7as em aberto por e-mail"
+    },
+    "automacao_status_cliente_ativa": {
+      "type": "boolean",
+      "default": true,
+      "description": "Aviso ao cliente (portal, e-mail e link de WhatsApp) quando o status do processo mudar"
     }
   },
   "required": [],

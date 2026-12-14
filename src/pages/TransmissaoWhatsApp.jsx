@@ -165,7 +165,7 @@ export default function TransmissaoWhatsApp() {
     <div className="p-6 max-w-6xl mx-auto">
       <PageHeader
         title="Transmissão no WhatsApp"
-        subtitle="Dispare mensagens em massa via wa.me — sem API paga, sem crédito de integração."
+        subtitle="Dispare mensagens em massa via wa.me, sem API paga."
       />
 
       {/* Card: mensagem */}

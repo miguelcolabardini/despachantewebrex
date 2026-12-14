@@ -80,13 +80,13 @@ export default function AssistenteIA() {
         <button
           onClick={() => setAberto(true)}
           className="fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-40 w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 text-white shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:scale-105 transition-all flex items-center justify-center group"
-          title="Assistente IA"
-          aria-label="Abrir assistente IA"
+          title="Assistente"
+          aria-label="Abrir assistente"
         >
           <Bot className="w-6 h-6" />
           <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border-2 border-white" />
           <span className="hidden lg:block absolute right-full mr-3 px-3 py-1.5 bg-popover text-popover-foreground text-xs font-medium rounded-lg shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-            Assistente IA
+            Assistente
           </span>
         </button>
       )}
@@ -107,7 +107,7 @@ export default function AssistenteIA() {
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                    Assistente IA
+                    Assistente
                     <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">Online</span>
                   </h2>
                   <p className="text-xs text-muted-foreground">Usa dados reais do sistema</p>
@@ -125,7 +125,7 @@ export default function AssistenteIA() {
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center mx-auto mb-4">
                     <Sparkles className="w-7 h-7 text-purple-600" />
                   </div>
-                  <h3 className="text-sm font-bold text-foreground mb-1">Olá! Sou seu assistente IA</h3>
+                  <h3 className="text-sm font-bold text-foreground mb-1">Olá! Sou seu assistente</h3>
                   <p className="text-xs text-muted-foreground mb-5 max-w-xs mx-auto">
                     Posso responder sobre processos, clientes, financeiro, documentos, assinaturas e portal. Tudo baseado nos dados reais do sistema.
                   </p>
@@ -209,7 +209,7 @@ export default function AssistenteIA() {
                 </button>
               </form>
               <p className="text-[10px] text-muted-foreground/60 text-center mt-2">
-                Respostas instantâneas com dados reais do sistema. Sem consumo de créditos de IA.
+                Respostas instantâneas com os dados reais da sua operação.
               </p>
             </div>
           </div>

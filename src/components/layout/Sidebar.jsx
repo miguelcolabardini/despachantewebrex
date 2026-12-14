@@ -3,6 +3,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { isPlatformOwner } from '@/components/AdminGuard';
 import { canAccessPath } from '@/utils/permissoes';
 import ThemeToggle from '@/components/shared/ThemeToggle';
+import MarcaWebrex from '@/components/shared/MarcaWebrex';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Car, FileText, CreditCard,
@@ -98,9 +99,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
       )}>
         {/* Logo */}
         <div className="flex items-center gap-3 px-4 py-5 border-b border-sidebar-border h-16">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-highlight flex items-center justify-center flex-shrink-0 shadow-lg shadow-primary/30">
-            <Zap className="w-5 h-5 text-white" />
-          </div>
+          <MarcaWebrex altura="h-9" />
           {!collapsed && (
             <div className="flex-1 min-w-0">
               <div className="font-bold text-white text-[13px] leading-tight">

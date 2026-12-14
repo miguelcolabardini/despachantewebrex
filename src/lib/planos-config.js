@@ -18,7 +18,7 @@ export const PLANOS = [
     preco: 150.0,
     desc: 'Para despachantes em crescimento',
     limites: { processos: 100, usuarios: 5, creditos_ia: 300 },
-    recursos: ['Tudo do Start', 'Até 100 processos ativos', '5 usuários', 'Assinatura eletrônica', '300 créditos de IA por mês'],
+    recursos: ['Tudo do Start', 'Até 100 processos ativos', '5 usuários', 'Assinatura eletrônica', 'Assistente: até 300 usos por mês'],
   },
   {
     id: 'premium',
@@ -26,7 +26,7 @@ export const PLANOS = [
     preco: 400.0,
     desc: 'Para escritórios profissionais',
     limites: { processos: -1, usuarios: -1, creditos_ia: 2000 },
-    recursos: ['Processos e usuários ilimitados', '2.000 créditos de IA por mês', 'Automações e integrações', 'Relatórios executivos'],
+    recursos: ['Processos e usuários ilimitados', 'Assistente: até 2.000 usos por mês', 'Automações e integrações', 'Relatórios executivos'],
   },
 ];
 

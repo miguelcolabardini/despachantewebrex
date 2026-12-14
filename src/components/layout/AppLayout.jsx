@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
-import { Menu, Zap } from 'lucide-react';
+import { Menu } from 'lucide-react';
+import MarcaWebrex from '@/components/shared/MarcaWebrex';
 import Sidebar from './Sidebar';
 import ProfileGuard from '@/components/ProfileGuard';
 import AssistenteIA from '@/components/AssistenteIA';
@@ -18,7 +19,8 @@ export default function AppLayout() {
   // Aguarda resolução completa do auth antes de qualquer decisão
   if (isLoadingAuth) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex flex-col items-center justify-center h-screen gap-4">
+        <MarcaWebrex altura="h-12" />
         <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
       </div>
     );
@@ -55,9 +57,7 @@ export default function AppLayout() {
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 font-bold text-foreground min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-highlight flex items-center justify-center shrink-0">
-                <Zap className="w-4 h-4 text-white" />
-              </div>
+              <MarcaWebrex altura="h-7" />
               <span className="truncate text-sm sm:text-base">DespachanteWebrex</span>
             </div>
             <ThemeToggle className="shrink-0 text-muted-foreground hover:bg-muted" />

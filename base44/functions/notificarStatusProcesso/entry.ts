@@ -72,6 +72,22 @@ export default async function(req) {
       return Response.json({ error: 'Processo não encontrado.' }, { status: 404 });
     }
 
+    // Interruptor "Aviso de andamento ao cliente" definido pela própria empresa
+    const configAuto = (await sdk.entities.ConfiguracaoEmpresa
+      .filter({ empresa_id: empresaId })
+      .catch(() => []))[0];
+    if (configAuto && configAuto.automacao_status_cliente_ativa === false) {
+      return Response.json({
+        success: true,
+        automacao_desativada: true,
+        email_enviado: false,
+        whatsapp_link: null,
+        whatsapp_enabled: false,
+        whatsapp_gatilho_ativo: false,
+        mensagem: '',
+      });
+    }
+
     // Buscar dados relacionados
     const cliente = processo.cliente_id
       ? (await sdk.entities.Cliente.filter({ id: processo.cliente_id }))[0]

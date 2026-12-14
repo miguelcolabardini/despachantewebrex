@@ -340,7 +340,7 @@ export default function Integracoes() {
                 <div className="p-3 rounded-lg bg-amber-500/5 border border-amber-500/20">
                   <p className="text-xs text-amber-600 flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5" />
-                    Modo manual apenas — sincronizações automáticas foram desativadas para otimizar créditos.
+                    Modo manual apenas — a sincronização acontece quando você solicitar.
                   </p>
                 </div>
               </div>

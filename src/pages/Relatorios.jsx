@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { BarChart3, FileText, CreditCard, Download, Sheet } from 'lucide-react';
 
 import { exportarRelatorio, pdfRelatorioProcessos } from '@/utils/exportacoes';
+import InsightsIA from '@/components/relatorios/InsightsIA';
 
 
 
@@ -93,6 +94,8 @@ export default function Relatorios() {
           </Select>
         </div>
       </div>
+
+      <InsightsIA processos={processos} clientes={clientes} cobrancas={cobrancas} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         {/* Receita mensal */}

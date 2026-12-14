@@ -63,6 +63,7 @@ import PlatformSeguranca from '@/pages/platform/PlatformSeguranca';
 import PlatformLGPD from '@/pages/platform/PlatformLGPD';
 import PlatformPedidosLGPD from '@/pages/platform/PlatformPedidosLGPD';
 import CookieBanner from '@/components/CookieBanner';
+import MarcaWebrex from '@/components/shared/MarcaWebrex';
 import PlatformOperacao from '@/pages/platform/PlatformOperacao';
 import PlatformSuporte from '@/pages/platform/PlatformSuporte';
 
@@ -72,7 +73,8 @@ const AuthenticatedApp = () => {
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-4">
+          <MarcaWebrex altura="h-12" />
           <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
           <p className="text-sm text-muted-foreground">Carregando...</p>
         </div>

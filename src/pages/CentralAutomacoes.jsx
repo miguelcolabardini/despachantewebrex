@@ -1,257 +1,184 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/shared/PageHeader';
-import {
-  Zap, Bell, CheckCircle2, ArrowRight, Sparkles, ShieldCheck,
-  AlertCircle, Clock, XCircle, Bot, MessageSquare, FileStack,
-  TrendingUp, Settings, RefreshCw, Loader2
-} from 'lucide-react';
-import { format, parseISO } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import AutomacaoToggle from '@/components/automacoes/AutomacaoToggle';
+import AssistenteDialog from '@/components/automacoes/AssistenteDialog';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
+import { Bell, MessageSquare, FileText, Loader2, ChevronRight } from 'lucide-react';
 
-const AUTOMACOES_ATIVAS = [
+const ACOES_ASSISTENTE = [
   {
-    id: 1,
-    gatilho: 'Cobrança vencida',
-    acao: 'Notificar administradores',
-    icon: Bell,
-    cor: 'text-red-400',
-    bgCor: 'bg-red-500/10',
-    borderCor: 'border-red-500/20',
-    descricao: 'Envia e-mail diário aos administradores com resumo de cobranças pendentes e vencidas.',
-    custo: '~1 crédito/dia',
-    frequencia: 'Diário',
-    ativa: true,
+    tipo: 'mensagem',
+    titulo: 'Gerar mensagem',
+    ajuda: 'Escreve uma mensagem pronta para enviar ao cliente sobre o processo.',
+    icone: MessageSquare,
   },
   {
-    id: 2,
-    gatilho: 'Status do processo alterado',
-    acao: 'Notificar cliente (WhatsApp + Email)',
-    icon: MessageSquare,
-    cor: 'text-blue-400',
-    bgCor: 'bg-blue-500/10',
-    borderCor: 'border-blue-500/20',
-    descricao: 'Quando o despachante altera o status, o cliente recebe notificação push no portal, e-mail e link de WhatsApp.',
-    custo: '0 créditos',
-    frequencia: 'Em tempo real',
-    ativa: true,
+    tipo: 'followup',
+    titulo: 'Follow-up de cobrança',
+    ajuda: 'Escreve um lembrete cordial para o cliente com cobrança em aberto.',
+    icone: Bell,
   },
-];
-
-const AUTOMACOES_DESATIVADAS = [];
-
-const IA_RECURSOS = [
-  { titulo: 'Gerar Mensagem', descricao: 'Cria mensagens personalizadas para o cliente', icon: MessageSquare },
-  { titulo: 'Follow-up', descricao: 'Gera lembretes inteligentes de cobrança', icon: Bell },
-  { titulo: 'Resumo de Processo', descricao: 'Sintetiza o histórico do processo', icon: FileStack },
-  { titulo: 'Priorização', descricao: 'Classifica processos por urgência (regras locais)', icon: TrendingUp },
-  { titulo: 'Insight Financeiro', descricao: 'Análise de receita e inadimplência (regras locais)', icon: TrendingUp },
-  { titulo: 'Insight Executivo', descricao: 'Visão geral operacional (regras locais)', icon: Settings },
+  {
+    tipo: 'resumo',
+    titulo: 'Resumo do processo',
+    ajuda: 'Resume o histórico e a situação atual do processo.',
+    icone: FileText,
+  },
 ];
 
 export default function CentralAutomacoes() {
-  const [logs, setLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [configId, setConfigId] = useState(null);
+  const [flags, setFlags] = useState({ cobrancas: true, status: true });
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState('');
+  const [erroSalvar, setErroSalvar] = useState('');
+  const [usos, setUsos] = useState({ qtd: 0, limite: 0, ilimitado: false });
+  const [assistente, setAssistente] = useState(null);
 
   useEffect(() => {
-    const fetchLogs = async () => {
+    (async () => {
       try {
-        const res = await base44.functions.invoke('verificarIntegracoes', {});
-        setLogs(res.data?.logsRecentes || []);
-      } catch (_) {}
-      setLoading(false);
-    };
-    fetchLogs();
+        const me = await base44.auth.me();
+        const empresaId = resolveEmpresaId(me);
+        const [configs, registrosUso, planos] = await Promise.all([
+          base44.entities.ConfiguracaoEmpresa.list().catch(() => []),
+          base44.entities.UsoIA.filter({ empresa_id: me.id }).catch(() => []),
+          base44.entities.PlanoEmpresa.filter({ empresa_id: empresaId }).catch(() => []),
+        ]);
+
+        const config = (configs || []).find(c => !empresaId || c.empresa_id === empresaId);
+        if (config) {
+          setConfigId(config.id);
+          setFlags({
+            cobrancas: config.automacao_cobrancas_ativa !== false,
+            status: config.automacao_status_cliente_ativa !== false,
+          });
+        }
+
+        const inicioMes = new Date();
+        inicioMes.setDate(1);
+        inicioMes.setHours(0, 0, 0, 0);
+        const qtd = (registrosUso || []).filter(u => (u.data || u.created_date || '') >= inicioMes.toISOString()).length;
+        const plano = (planos || [])[0];
+        setUsos({
+          qtd,
+          limite: plano?.creditos_ia_limite ?? 0,
+          ilimitado: plano?.plano === 'premium',
+        });
+      } catch {
+        /* mantém os padrões */
+      } finally {
+        setCarregando(false);
+      }
+    })();
   }, []);
 
-  async function refreshLogs() {
-    setRefreshing(true);
+  async function alternar(chave, valor) {
+    const campo = chave === 'cobrancas' ? 'automacao_cobrancas_ativa' : 'automacao_status_cliente_ativa';
+    const anterior = flags[chave];
+    setFlags(f => ({ ...f, [chave]: valor }));
+    setSalvando(chave);
+    setErroSalvar('');
     try {
-      const res = await base44.functions.invoke('verificarIntegracoes', {});
-      setLogs(res.data?.logsRecentes || []);
-    } catch (_) {}
-    setRefreshing(false);
+      if (configId) {
+        await base44.entities.ConfiguracaoEmpresa.update(configId, { [campo]: valor });
+      } else {
+        const me = await base44.auth.me();
+        const criada = await base44.entities.ConfiguracaoEmpresa.create({
+          empresa_id: resolveEmpresaId(me),
+          automacao_cobrancas_ativa: chave === 'cobrancas' ? valor : true,
+          automacao_status_cliente_ativa: chave === 'status' ? valor : true,
+        });
+        setConfigId(criada.id);
+      }
+    } catch {
+      setFlags(f => ({ ...f, [chave]: anterior }));
+      setErroSalvar('Não foi possível salvar agora. Tente novamente.');
+    } finally {
+      setSalvando('');
+    }
   }
 
+  const textoUsos = usos.ilimitado || usos.limite <= 0
+    ? `Usos do assistente neste mês: ${usos.qtd}`
+    : `Usos do assistente neste mês: ${usos.qtd} de ${usos.limite}`;
+
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto w-full min-w-0 space-y-6">
       <PageHeader
-        title="Central de Automações"
-        subtitle="Gerencie integrações automáticas e otimize o uso de créditos"
-        action={
-          <Button variant="outline" size="sm" className="gap-2" onClick={refreshLogs} disabled={refreshing}>
-            {refreshing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-            Atualizar
-          </Button>
-        }
+        title="Automações"
+        subtitle="Escolha o que o sistema faz sozinho pela sua operação"
       />
 
-      {/* Aviso de Otimização */}
-      <Card className="p-5 border-emerald-500/20 bg-gradient-to-r from-emerald-500/5 to-transparent">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+      <Card className="p-5">
+        <h2 className="text-sm font-semibold text-foreground mb-1">Avisos automáticos</h2>
+        <p className="text-xs text-muted-foreground mb-2">
+          Você pode desligar e religar quando quiser.
+        </p>
+
+        {carregando ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
           </div>
-          <div className="flex-1">
-            <h4 className="font-semibold text-sm mb-1">Estratégia de Otimização de Créditos</h4>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              As integrações externas (Google Docs, Sheets, Airtable, OneDrive) foram desativadas.
-              Apenas as notificações críticas permanecem automatizadas para otimizar créditos.
-            </p>
+        ) : (
+          <div className="divide-y divide-border">
+            <AutomacaoToggle
+              titulo="Lembrete de cobranças vencidas"
+              descricao="Resumo diário por e-mail com as cobranças em aberto."
+              ativo={flags.cobrancas}
+              onToggle={v => alternar('cobrancas', v)}
+              salvando={salvando === 'cobrancas'}
+            />
+            <AutomacaoToggle
+              titulo="Aviso de andamento ao cliente"
+              descricao="Portal, e-mail e link de WhatsApp quando o status mudar."
+              ativo={flags.status}
+              onToggle={v => alternar('status', v)}
+              salvando={salvando === 'status'}
+            />
           </div>
-        </div>
+        )}
+
+        {erroSalvar && <p className="text-xs text-destructive mt-3">{erroSalvar}</p>}
       </Card>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-4 border-emerald-500/20">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-              <Zap className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{AUTOMACOES_ATIVAS.length}</p>
-              <p className="text-xs text-muted-foreground">Ativas</p>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-              <Bot className="w-5 h-5 text-blue-400" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{IA_RECURSOS.length}</p>
-              <p className="text-xs text-muted-foreground">Recursos de IA</p>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
-              <Clock className="w-5 h-5 text-amber-400" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{logs.length}</p>
-              <p className="text-xs text-muted-foreground">Execuções</p>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <Card className="p-5">
+        <h2 className="text-sm font-semibold text-foreground mb-1">Assistente</h2>
+        <p className="text-xs text-muted-foreground mb-4">
+          Textos prontos escritos a partir dos dados do processo que você escolher.
+        </p>
 
-      {/* Automações Ativas */}
-      <div>
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-1.5 h-6 rounded-full bg-emerald-500" />
-          <h3 className="font-bold text-lg text-foreground">Automações Ativas</h3>
-          <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-500/30">{AUTOMACOES_ATIVAS.length} ativas</Badge>
+        <div className="space-y-2">
+          {ACOES_ASSISTENTE.map(({ tipo, titulo, ajuda, icone: Icone }) => (
+            <button
+              key={tipo}
+              type="button"
+              onClick={() => setAssistente(tipo)}
+              className="w-full flex items-center gap-3 p-3 min-h-12 rounded-lg border border-border hover:border-primary/40 hover:bg-muted/30 transition-colors text-left"
+            >
+              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <Icone className="w-4 h-4 text-primary" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground">{titulo}</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">{ajuda}</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+            </button>
+          ))}
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {AUTOMACOES_ATIVAS.map((auto) => {
-            const Icon = auto.icon;
-            return (
-              <Card key={auto.id} className={`p-5 border ${auto.borderCor} hover:shadow-premium-lg transition-all`}>
-                <div className="flex items-start gap-4">
-                  <div className={`w-12 h-12 rounded-xl ${auto.bgCor} flex items-center justify-center flex-shrink-0`}>
-                    <Icon className={`w-6 h-6 ${auto.cor}`} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-semibold text-sm text-foreground">{auto.gatilho}</h4>
-                      <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span className="text-sm font-medium text-foreground">{auto.acao}</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed mb-3">{auto.descricao}</p>
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> Ativa
-                      </span>
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {auto.frequencia}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                        <Zap className="w-3 h-3" /> {auto.custo}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
 
-      {/* IA Operacional */}
-      <div>
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-1.5 h-6 rounded-full bg-purple-500" />
-          <h3 className="font-bold text-lg text-foreground">IA Operacional — Execução Sob Demanda</h3>
-        </div>
-        <Card className="p-5 border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-transparent">
-          <div className="flex items-start gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-              <Sparkles className="w-5 h-5 text-purple-400" />
-            </div>
-            <div>
-              <h4 className="font-semibold text-sm mb-1">Recursos de IA disponíveis</h4>
-              <p className="text-xs text-muted-foreground">
-                Executam <strong>apenas quando o usuário clica</strong>. Prioridades, Insights Financeiros e
-                Insights Executivos utilizam regras de negócio locais (zero créditos). Sistema de cache ativo evita chamadas repetidas.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {IA_RECURSOS.map((recurso, i) => {
-              const Icon = recurso.icon;
-              return (
-                <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-card border border-border hover:border-purple-500/30 transition-colors">
-                  <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-4 h-4 text-purple-400" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground">{recurso.titulo}</p>
-                    <p className="text-xs text-muted-foreground">{recurso.descricao}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      </div>
+        <p className="text-xs text-muted-foreground mt-4">{textoUsos}</p>
+      </Card>
 
-
-
-      {/* Logs de Execução */}
-      {logs.length > 0 && (
-        <div>
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-1.5 h-6 rounded-full bg-blue-500" />
-            <h3 className="font-bold text-lg text-foreground">Execuções Recentes</h3>
-          </div>
-          <Card className="overflow-hidden">
-            <div className="divide-y divide-border max-h-80 overflow-y-auto scrollbar-thin">
-              {logs.slice(0, 20).map((log, i) => (
-                <div key={i} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors">
-                  <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                    log.status === 'sucesso' ? 'bg-emerald-500' : log.status === 'erro' ? 'bg-red-500' : 'bg-amber-500'
-                  }`} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{log.acao || log.detalhes || 'Execução'}</p>
-                    <p className="text-xs text-muted-foreground">{log.integration_type} · {log.entidade || '—'}</p>
-                  </div>
-                  <span className="text-xs text-muted-foreground flex-shrink-0">
-                    {log.data_evento ? format(parseISO(log.data_evento), "dd/MM HH:mm", { locale: ptBR }) : ''}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      )}
+      <AssistenteDialog
+        tipo={assistente}
+        aberto={!!assistente}
+        onOpenChange={v => { if (!v) setAssistente(null); }}
+        onConcluido={() => setUsos(u => ({ ...u, qtd: u.qtd + 1 }))}
+      />
     </div>
   );
 }

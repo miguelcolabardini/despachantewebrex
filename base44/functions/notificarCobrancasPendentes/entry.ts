@@ -54,10 +54,23 @@ export default async function(req) {
     // Destinatário: somente o dono de cada empresa (sobe do funcionário para o dono em registros antigos)
     const donos = await resolverDonos(sdk, Object.keys(porEmpresa));
 
+    // Interruptor "Lembrete de cobranças vencidas" definido pela própria empresa
+    const configs = await sdk.entities.ConfiguracaoEmpresa
+      .filter(global ? {} : tenantFilter, '-created_date', 500)
+      .catch(() => []);
+    const configPorEmpresa = Object.fromEntries(
+      (configs || []).filter(c => c.empresa_id).map(c => [c.empresa_id, c])
+    );
+
     for (const [empresaId, cobsEmpresa] of Object.entries(porEmpresa)) {
       // Destinatário: somente o administrador/dono desta empresa.
       const admin = donos.get(empresaId);
       if (!admin?.email) continue;
+
+      if (configPorEmpresa[empresaId]?.automacao_cobrancas_ativa === false) {
+        resultados.push({ empresa: empresaId, enviado: false, motivo: 'Automação desativada pela empresa' });
+        continue;
+      }
 
       // Apenas as cobranças desta empresa entram no e-mail dela.
       const resumo = resumoCobrancas(cobsEmpresa, hoje);
