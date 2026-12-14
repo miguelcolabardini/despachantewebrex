@@ -1,6 +1,6 @@
 import { exigirSuperAdmin, registrarAuditoria } from '../../shared/plataformaAuth.ts';
 import { erroInterno } from '../../shared/seguranca.ts';
-import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
+import { APP_URL, emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 
 const brl = (centavos: number) =>
   ((centavos || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -62,7 +62,7 @@ export default async function (req: Request) {
       intro,
       campos,
       linkTexto: 'Abrir o painel da plataforma',
-      linkUrl: 'https://despachantewebrex.com/platform',
+      linkUrl: `${APP_URL}/platform`,
     });
 
     await sdk.integrations.Core.SendEmail({

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { estaVencida } from '@/utils/cobrancas';
 import PageHeader from '@/components/shared/PageHeader';
 import StatusBadge from '@/components/shared/StatusBadge';
 import KpiCard from '@/components/shared/KpiCard';
@@ -75,7 +76,7 @@ export default function Financeiro() {
     .reduce((acc, c) => acc + pagoDe(c), 0);
 
   const totalPendente = cobrancas.filter(c => c.status === 'pendente').reduce((acc, c) => acc + emAberto(c), 0);
-  const totalVencido = cobrancas.filter(c => c.status === 'vencido').reduce((acc, c) => acc + emAberto(c), 0);
+  const totalVencido = cobrancas.filter(c => estaVencida(c)).reduce((acc, c) => acc + emAberto(c), 0);
   const totalPago = cobrancas.reduce((acc, c) => acc + pagoDe(c), 0);
 
   const filtered = cobrancas.filter(c => {
@@ -185,6 +186,11 @@ export default function Financeiro() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-sm font-semibold text-foreground">{c.descricao || 'Cobrança'}</p>
                   <StatusBadge status={c.status} />
+                  {estaVencida(c) && c.status !== 'vencido' && (
+                    <span className="text-[10px] font-semibold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-full">
+                      Em atraso
+                    </span>
+                  )}
                   {parcial && (
                     <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full">
                       Pago parcial

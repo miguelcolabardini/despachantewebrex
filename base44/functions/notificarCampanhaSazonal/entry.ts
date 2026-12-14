@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { APP_URL, templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, resolverDonos } from '../../shared/seguranca.ts';
 
 export default async function(req: Request): Promise<Response> {
@@ -78,7 +78,7 @@ export default async function(req: Request): Promise<Response> {
       body += `Período: ${campanha.data_inicio} a ${campanha.data_fim}\n`;
       body += `Critério: ${campanha.criterio_filtro === 'veiculo_com_ipva_no_mes' ? 'Veículos com IPVA no mês' : 'Todos os clientes'}\n\n`;
       body += `Acesse a Transmissão no WhatsApp para disparar as mensagens manualmente:\n`;
-      body += `https://despachantewebrex.app/app/transmissao-whatsapp\n\n`;
+      body += `${APP_URL}/app/transmissao-whatsapp\n\n`;
       body += `Modelo sugerido:\n"${campanha.mensagem_template.slice(0, 200)}${campanha.mensagem_template.length > 200 ? '...' : ''}"\n\n`;
       body += `— DespachanteWebrex`;
 

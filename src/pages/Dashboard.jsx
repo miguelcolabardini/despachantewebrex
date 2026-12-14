@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { estaVencida } from '@/utils/cobrancas';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
@@ -60,7 +61,7 @@ export default function Dashboard() {
     const pendencias = processos.filter(p => p.status === 'aguardando_docs' || p.status === 'aguardando_taxas').length;
     const docsPendentes = documentos.filter(d => d.status === 'pendente' || !d.status).length;
     const assinaturasPendentes = assinaturasDash.filter(a => a.status === 'pendente' || a.status === 'visualizado').length;
-    const cobrancasVencidas = cobrancas.filter(c => c.status === 'vencido').length;
+    const cobrancasVencidas = cobrancas.filter(c => estaVencida(c)).length;
 
     return { ativos, finalizados, clientesAtivos, recebidoMes, pendencias, docsPendentes, assinaturasPendentes, cobrancasVencidas };
   }, [processos, clientes, cobrancas, documentos, assinaturasDash, inicioMesStr, fimMesStr]);

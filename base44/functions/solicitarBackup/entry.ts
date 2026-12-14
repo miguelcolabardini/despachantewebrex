@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { erroInterno } from '../../shared/seguranca.ts';
-import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { formatarMoedaBR, templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 export default async function(req) {
   try {
@@ -78,21 +78,21 @@ export default async function(req) {
     body += `DETALHES — PROCESSOS\n`;
     body += `--------------------\n`;
     processos.forEach((p, i) => {
-      body += `${i + 1}. Nº ${p.numero || '—'} | Status: ${p.status || '—'} | Valor: R$ ${(p.valor_cobrado || 0).toFixed(2)} | Prazo: ${p.prazo_estimado || '—'}\n`;
+      body += `${i + 1}. Nº ${p.numero || '—'} | Status: ${p.status || '—'} | Valor: ${formatarMoedaBR(p.valor_cobrado)} | Prazo: ${p.prazo_estimado || '—'}\n`;
     });
     body += `\n`;
 
     body += `DETALHES — COBRANÇAS\n`;
     body += `--------------------\n`;
     cobrancas.forEach((c, i) => {
-      body += `${i + 1}. ${c.descricao || '—'} | Valor: R$ ${(c.valor || 0).toFixed(2)} | Venc: ${c.vencimento || '—'} | Status: ${c.status || '—'}\n`;
+      body += `${i + 1}. ${c.descricao || '—'} | Valor: ${formatarMoedaBR(c.valor)} | Venc: ${c.vencimento || '—'} | Status: ${c.status || '—'}\n`;
     });
     body += `\n`;
 
     body += `DETALHES — ORÇAMENTOS\n`;
     body += `---------------------\n`;
     orcamentos.forEach((o, i) => {
-      body += `${i + 1}. Nº ${o.numero_orcamento || '—'} | Cliente: ${o.nome_cliente || '—'} | Placa: ${o.placa || '—'} | Total: R$ ${(o.total || 0).toFixed(2)}\n`;
+      body += `${i + 1}. Nº ${o.numero_orcamento || '—'} | Cliente: ${o.nome_cliente || '—'} | Placa: ${o.placa || '—'} | Total: ${formatarMoedaBR(o.total)}\n`;
     });
     body += `\n`;
 

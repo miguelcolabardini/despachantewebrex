@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { estaVencida } from '@/utils/cobrancas';
 import {
   Clock, CreditCard, FileX, PenLine, CheckCircle2, ArrowRight,
   AlertTriangle, MessageSquare, RefreshCw, ExternalLink
@@ -82,9 +83,7 @@ export default function SistemaAlerts({
       const diff = differenceInDays(parseISO(p.prazo_estimado), hoje);
       return diff <= 7;
     });
-    const cobrancasVencidas = (cobrancas || []).filter(c =>
-      c.status === 'pendente' && c.vencimento && new Date(c.vencimento) < hoje
-    );
+    const cobrancasVencidas = (cobrancas || []).filter(c => estaVencida(c));
     const docsPend = (documentos || []).filter(d => d.status === 'pendente' || !d.status);
     const docsRej = (documentos || []).filter(d => d.status === 'rejeitado');
     const assinaturasPend = (assinaturas || []).filter(a => a.status === 'pendente');

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { emailCobrancasPendentes, formatarMoedaBR } from '../../shared/emailTemplateWebrex.ts';
+import { hojeISO, ordenarPorAtraso, resumoCobrancas } from '../../shared/cobrancas.ts';
 import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, resolverDonos } from '../../shared/seguranca.ts';
 
 export default async function(req) {
@@ -29,12 +30,12 @@ export default async function(req) {
     ]);
 
     const clienteMap = Object.fromEntries((clientes || []).map(c => [c.id, c.nome]));
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = hojeISO();
 
-    // Filtrar cobranças pendentes e vencidas
+    // Pendentes = status pendente ou vencido. A situação (vencida / a vencer /
+    // sem vencimento) vem da regra única em shared/cobrancas.ts.
     const pendentes = (cobrancas || []).filter(c =>
-      c.status === 'pendente' || c.status === 'vencido' ||
-      (c.status === 'pendente' && (c.vencimento || '') < hoje)
+      c.status === 'pendente' || c.status === 'vencido'
     );
 
     if (pendentes.length === 0) {
@@ -54,46 +55,40 @@ export default async function(req) {
     const donos = await resolverDonos(sdk, Object.keys(porEmpresa));
 
     for (const [empresaId, cobsEmpresa] of Object.entries(porEmpresa)) {
+      // Destinatário: somente o administrador/dono desta empresa.
       const admin = donos.get(empresaId);
-      if (!admin) continue;
+      if (!admin?.email) continue;
 
-      const totalPendente = cobsEmpresa.reduce((acc, c) => acc + (c.valor || 0), 0);
-      const vencidas = cobsEmpresa.filter(c => (c.vencimento || '') < hoje);
-      const totalVencido = vencidas.reduce((acc, c) => acc + (c.valor || 0), 0);
+      // Apenas as cobranças desta empresa entram no e-mail dela.
+      const resumo = resumoCobrancas(cobsEmpresa, hoje);
+      const itens = ordenarPorAtraso(resumo.itens).map(c => ({
+        cliente: clienteMap[c.cliente_id] || c.nome_cliente || '—',
+        valor: Number(c.valor) || 0,
+        vencimento: c.vencimento || '',
+        situacao: c.situacao,
+      }));
 
-      let body = `Olá,\n\n`;
-      body += `Você possui ${cobsEmpresa.length} cobrança(s) pendente(s) no sistema DespachanteWebrex.\n\n`;
-      body += `RESUMO:\n`;
-      body += `• Total pendente: R$ ${totalPendente.toFixed(2)}\n`;
-      if (vencidas.length > 0) {
-        body += `• Vencidas: ${vencidas.length} cobrança(s) — R$ ${totalVencido.toFixed(2)}\n`;
-      }
-      body += `\nDETALHES:\n\n`;
-
-      cobsEmpresa.slice(0, 30).forEach(c => {
-        const vencido = (c.vencimento || '') < hoje ? ' (VENCIDA)' : '';
-        body += `• Cliente: ${clienteMap[c.cliente_id] || '—'}\n`;
-        body += `  Valor: R$ ${(c.valor || 0).toFixed(2)} | Vencimento: ${c.vencimento || '—'} | Status: ${c.status}${vencido}\n\n`;
-      });
-
-      if (cobsEmpresa.length > 30) {
-        body += `... e mais ${cobsEmpresa.length - 30} cobrança(s).\n\n`;
-      }
-
-      body += `Acesse o sistema para gerenciar as cobranças:\n`;
-      body += `https://despachantewebrex.app/app/financeiro\n\n`;
-      body += `— DespachanteWebrex`;
-
-      const subject = `${cobsEmpresa.length} Cobrança(s) Pendente(s) — R$ ${totalPendente.toFixed(2)}`;
+      const { html, text } = emailCobrancasPendentes({ nome: admin.full_name, resumo, cobrancas: itens });
+      const subject = `Resumo de cobranças: ${resumo.itens.length} pendentes (${formatarMoedaBR(resumo.totalPendente)})`;
 
       try {
         await sdk.integrations.Core.SendEmail({
           to: admin.email,
           subject,
-          html: templateEmailWebrex(textoParaHtml(body)),
+          html,
+          text,
+          category: 'transactional',
           from_name: 'DespachanteWebrex',
         });
-        resultados.push({ admin: admin.email, empresa: empresaId, enviado: true, total: cobsEmpresa.length });
+        resultados.push({
+          admin: admin.email,
+          empresa: empresaId,
+          enviado: true,
+          total: resumo.itens.length,
+          vencidas: resumo.vencidas.length,
+          aVencer: resumo.aVencer.length,
+          semVencimento: resumo.semVencimento.length,
+        });
       } catch (e) {
         resultados.push({ admin: admin.email, empresa: empresaId, enviado: false, erro: e.message });
       }

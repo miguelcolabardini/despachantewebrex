@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, validarEmail } from '../../shared/seguranca.ts';
 import { verificarBloqueio, registrarTentativa } from '../../shared/limiteTentativas.ts';
-import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { APP_URL, templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 
 const HORA_MS = 60 * 60 * 1000;
 
@@ -34,7 +34,7 @@ export default async function(req) {
     }
     await registrarTentativa(sdk, ctx, 20, HORA_MS, HORA_MS);
 
-    const texto = `Olá!\n\nVocê foi convidado para fazer parte da equipe no DespachanteWebrex.\n\nPara entrar:\n1. Acesse: https://despachantewebrex.com/login\n2. Faça login com Google OU crie uma conta usando exatamente este e-mail (${emailLimpo})\n3. Pronto! Você será vinculado automaticamente à empresa.\n\nSe já tem uma conta com este e-mail, basta fazer login normalmente.`;
+    const texto = `Olá!\n\nVocê foi convidado para fazer parte da equipe no DespachanteWebrex.\n\nPara entrar:\n1. Acesse: ${APP_URL}/login\n2. Faça login com Google OU crie uma conta usando exatamente este e-mail (${emailLimpo})\n3. Pronto! Você será vinculado automaticamente à empresa.\n\nSe já tem uma conta com este e-mail, basta fazer login normalmente.`;
 
     await sdk.integrations.Core.SendEmail({
       to: emailLimpo,

@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { estaVencida } from '@/utils/cobrancas';
 import PageHeader from '@/components/shared/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Bell, Globe, AlertTriangle } from 'lucide-react';
@@ -66,9 +67,7 @@ export default function CentralNotificacoes() {
       const diff = (new Date(p.prazo_estimado) - hoje) / 86400000;
       return diff <= 7;
     }).length;
-    const cobrancasVencidas = cobrancas.filter(c =>
-      c.status === 'pendente' && c.vencimento && new Date(c.vencimento) < hoje
-    ).length;
+    const cobrancasVencidas = cobrancas.filter(c => estaVencida(c)).length;
     const docsPend = documentos.filter(d => d.status === 'pendente' || !d.status).length;
     const assinaturasPend = assinaturas.filter(a => a.status === 'pendente').length;
     return prazos + cobrancasVencidas + docsPend + assinaturasPend;

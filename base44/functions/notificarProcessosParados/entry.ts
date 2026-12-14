@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { APP_URL, templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, resolverDonos } from '../../shared/seguranca.ts';
 
 // Dias sem atualização para considerar um processo "parado". Ajuste fácil.
@@ -83,7 +83,7 @@ export default async function(req: Request): Promise<Response> {
       }
 
       body += `Acesse o sistema para dar andamento:\n`;
-      body += `https://despachantewebrex.app/app/processos\n\n`;
+      body += `${APP_URL}/app/processos\n\n`;
       body += `— DespachanteWebrex`;
 
       const subject = `${procsEmpresa.length} Processo(s) Parado(s) há mais de ${DIAS_PARADO} dia(s)`;

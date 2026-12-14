@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import {
+  APP_URL,
   emailNotificacaoAdmin,
   templateEmailWebrex,
   textoParaHtml,
@@ -113,7 +114,7 @@ export default async function (req) {
             ['Prazo', prazo.toLocaleDateString('pt-BR')],
           ],
           linkTexto: 'Abrir Pedidos LGPD',
-          linkUrl: 'https://despachantewebrex.com/platform/pedidos-lgpd',
+          linkUrl: `${APP_URL}/platform/pedidos-lgpd`,
         }),
         from_name: 'DespachanteWebrex',
         category: 'transactional',

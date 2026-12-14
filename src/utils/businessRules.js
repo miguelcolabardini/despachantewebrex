@@ -3,6 +3,8 @@
  * Consumo de créditos: ZERO.
  */
 
+import { estaVencida } from '@/utils/cobrancas';
+
 const STATUS_FINAL = ['finalizado', 'cancelado'];
 
 function diasEntre(a, b) {
@@ -56,7 +58,7 @@ export function calcularPrioridades({ processos, cobrancas, documentos, clientes
   }
 
   // 4. Cobranças vencidas
-  const cobrancasVencidas = cobrancas.filter(c => c.status === 'vencido' || (c.status === 'pendente' && (c.vencimento || '') < hojeStr));
+  const cobrancasVencidas = cobrancas.filter(c => estaVencida(c, hojeStr));
   if (cobrancasVencidas.length > 0) {
     const total = cobrancasVencidas.reduce((a, c) => a + (c.valor || 0), 0);
     prioridades.push({
@@ -101,7 +103,7 @@ export function calcularInsightsFinanceiros({ cobrancas, clientes }) {
   const total = cobrancas.length;
   const pagos = cobrancas.filter(c => c.status === 'pago');
   const pendentes = cobrancas.filter(c => c.status === 'pendente');
-  const vencidos = cobrancas.filter(c => c.status === 'vencido' || (c.status === 'pendente' && (c.vencimento || '') < hojeStr));
+  const vencidos = cobrancas.filter(c => estaVencida(c, hojeStr));
 
   const valorPago = pagos.reduce((a, c) => a + (c.valor || 0), 0);
   const valorPendente = pendentes.reduce((a, c) => a + (c.valor || 0), 0);
@@ -166,7 +168,7 @@ export function calcularInsightsExecutivos({ processos, cobrancas, notificacoes,
   }).length;
   if (parados > 0) insights.push(`${parados} processo(s) sem atualização há mais de 7 dias.`);
 
-  const vencidos = cobrancas.filter(c => c.status === 'vencido' || (c.status === 'pendente' && (c.vencimento || '') < hojeStr)).length;
+  const vencidos = cobrancas.filter(c => estaVencida(c, hojeStr)).length;
   if (vencidos > 0) insights.push(`${vencidos} cobrança(s) vencida(s).`);
 
   const finalizadosMes = processos.filter(p => p.status === 'finalizado' && (p.updated_date || p.created_date) >= inicioMes).length;

@@ -14,7 +14,7 @@ function gerarTokenConvite() {
   for (let i = 0; i < 12; i++) codigo += chars[aleatorios[i] % chars.length];
   return 'DF-' + codigo;
 }
-import { emailConviteBeta, emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
+import { APP_URL, emailConviteBeta, emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -306,7 +306,7 @@ Deno.serve(async (req) => {
         criado_por: user.id
       });
 
-      const appUrl = req.headers.get("origin") || `https://${req.headers.get("host")}`;
+      const appUrl = APP_URL;
       const inviteLink = `${appUrl}/convite/${token}`;
 
       return Response.json({ success: true, token, inviteLink, codigo: token });
@@ -391,7 +391,7 @@ Deno.serve(async (req) => {
       const convitesCriados = await base44.asServiceRole.entities.ConviteBeta.filter({ token });
       const conviteId = convitesCriados && convitesCriados.length > 0 ? convitesCriados[0].id : '';
 
-      const appUrl = req.headers.get("origin") || `https://${req.headers.get("host")}`;
+      const appUrl = APP_URL;
       const inviteLink = `${appUrl}/convite/${token}`;
 
       let emailEnviado = true;

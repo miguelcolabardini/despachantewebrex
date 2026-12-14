@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { erroInterno, resolverDonos } from '../../shared/seguranca.ts';
-import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
+import { APP_URL, emailNotificacaoAdmin, formatarMoedaBR } from '../../shared/emailTemplateWebrex.ts';
 import { stripeGet } from '../../shared/stripeApi.ts';
 import { configStripe, modoStripe } from '../../shared/stripeModo.ts';
 import {
@@ -96,13 +96,13 @@ async function avisarFalhaPagamento(sdk, req, empresaId, invoice) {
     const donos = await resolverDonos(sdk, [empresaId]);
     const dono = donos.get(empresaId);
     if (!dono?.email) return;
-    const origem = req.headers.get('X-Base44-App-Url') || 'https://despachantewebrex.com';
+    const origem = APP_URL;
     const html = emailNotificacaoAdmin({
       titulo: 'Falha no pagamento da sua assinatura',
       intro:
         'O pagamento mensal da sua assinatura DespachanteWebrex foi recusado. O acesso continua ativo enquanto o Stripe tenta a cobrança novamente. Se a cobrança não for regularizada, a assinatura pode ser cancelada e o acesso suspenso.',
       campos: [
-        ['Valor da fatura', `R$ ${((invoice.amount_due || 0) / 100).toFixed(2)}`],
+        ['Valor da fatura', formatarMoedaBR((invoice.amount_due || 0) / 100)],
         ['O que fazer', 'Abra Minha Conta e use o botão "Gerenciar assinatura" para atualizar a forma de pagamento'],
       ],
       linkTexto: 'Atualizar forma de pagamento',

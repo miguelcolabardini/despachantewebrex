@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
+import { APP_URL, emailNotificacaoAdmin } from '../../shared/emailTemplateWebrex.ts';
 import { erroInterno, ipDaRequisicao, validarEmail, validarCPF, validarCNPJ } from '../../shared/seguranca.ts';
 import { verificarBloqueio, registrarTentativa } from '../../shared/limiteTentativas.ts';
 
@@ -108,7 +108,7 @@ export default async function(req) {
               [`Documento (${tipo_documento.toUpperCase()})`, docLimpo],
             ],
             linkTexto: 'Acessar a Plataforma',
-            linkUrl: 'https://despachantewebrex.com/platform/inscricoes',
+            linkUrl: `${APP_URL}/platform/inscricoes`,
           }),
         });
       } catch (e) {

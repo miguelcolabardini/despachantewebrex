@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { APP_URL, formatarDataBR, formatarMoedaBR, templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
 import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa } from '../../shared/seguranca.ts';
 
 const GATILHO = 'lembrete_vencimento_cobranca';
@@ -102,11 +102,11 @@ Deno.serve(async (req) => {
         let texto = `Olá${cliente.nome ? ', ' + cliente.nome : ''}.\n\n`;
         texto += `Este é um lembrete de vencimento de fatura.\n\n`;
         texto += `Descrição: ${cob.descricao || 'Cobrança de processo'}\n`;
-        texto += `Valor: R$ ${(cob.valor || 0).toFixed(2)}\n`;
-        texto += `Vencimento: ${formatarData(cob.vencimento)}\n`;
+        texto += `Valor: ${formatarMoedaBR(cob.valor)}\n`;
+        texto += `Vencimento: ${formatarDataBR(cob.vencimento)}\n`;
         if (cob.valor_pago > 0) {
           const restante = (cob.valor || 0) - cob.valor_pago;
-          texto += `Já pago: R$ ${cob.valor_pago.toFixed(2)} (restante: R$ ${Math.max(restante, 0).toFixed(2)})\n`;
+          texto += `Já pago: ${formatarMoedaBR(cob.valor_pago)} (restante: ${formatarMoedaBR(Math.max(restante, 0))})\n`;
         }
         texto += `\nCaso o pagamento já tenha sido realizado, desconsidere esta mensagem.\n\n`;
         texto += `Atenciosamente,\n${nomeEmpresa}`;
@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
         try {
           await sdk.integrations.Core.SendEmail({
             to: cliente.email,
-            subject: `Lembrete de vencimento — R$ ${(cob.valor || 0).toFixed(2)} (${formatarData(cob.vencimento)})`,
+            subject: `Lembrete de vencimento — ${formatarMoedaBR(cob.valor)} (${formatarDataBR(cob.vencimento)})`,
             html: templateEmailWebrex(textoParaHtml(texto)),
             from_name: nomeEmpresa,
           });
@@ -169,7 +169,7 @@ Deno.serve(async (req) => {
         if (falhas.length > 30) {
           resumo += `... e mais ${falhas.length - 30} falha(s).\n\n`;
         }
-        resumo += `Acesse o Financeiro para conferir: https://despachantewebrex.com.br/app/financeiro`;
+        resumo += `Acesse o Financeiro para conferir: ${APP_URL}/app/financeiro`;
         try {
           await sdk.integrations.Core.SendEmail({
             to: ownerEmail,
