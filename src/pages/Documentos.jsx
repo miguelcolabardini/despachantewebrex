@@ -65,6 +65,7 @@ export default function Documentos() {
   const [importOpen, setImportOpen] = useState(false);
   const [docRelacionando, setDocRelacionando] = useState(null);
   const [linkForm, setLinkForm] = useState({ cliente_id: '', processo_id: '' });
+  const [salvando, setSalvando] = useState(false);
 
   const { data: documentos = [], isLoading } = useQuery({
     queryKey: ['documentos'],
@@ -248,9 +249,11 @@ export default function Documentos() {
   }
 
   async function handleSalvar() {
+    if (salvando) return;
     if (!form.nome || !form.link_url) return;
     let link = form.link_url.trim();
     try { new URL(link); } catch { toast.error('Link inválido. Use um endereço completo (https://...).'); return; }
+    setSalvando(true);
     try {
       const novo = await base44.entities.Documento.create({
         nome: form.nome,
@@ -277,6 +280,8 @@ export default function Documentos() {
       toast.success('Documento cadastrado com sucesso!');
     } catch {
       toast.error('Erro ao cadastrar documento.');
+    } finally {
+      setSalvando(false);
     }
   }
 
@@ -532,7 +537,7 @@ export default function Documentos() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSalvar} disabled={!form.nome || !form.link_url}>Cadastrar</Button>
+            <Button onClick={handleSalvar} disabled={!form.nome || !form.link_url || salvando}>Cadastrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
