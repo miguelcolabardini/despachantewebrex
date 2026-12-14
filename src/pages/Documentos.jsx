@@ -528,11 +528,26 @@ export default function Documentos() {
             </div>
             <div>
               <Label>Cliente</Label>
-              <Select value={form.cliente_id} onValueChange={v => setForm({ ...form, cliente_id: v })}>
+              <Select value={form.cliente_id} onValueChange={v => setForm({ ...form, cliente_id: v, processo_id: '' })}>
                 <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione (opcional)" /></SelectTrigger>
                 <SelectContent>{clientes.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
               </Select>
             </div>
+            {form.cliente_id && (processosPorCliente[form.cliente_id] || []).length > 0 && (
+              <div>
+                <Label>Processo (opcional)</Label>
+                <Select value={form.processo_id} onValueChange={v => setForm({ ...form, processo_id: v })}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Sem processo específico" /></SelectTrigger>
+                  <SelectContent>
+                    {(processosPorCliente[form.cliente_id] || []).map(p => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.numero || p.id.slice(-6)}{p.servico_descricao ? ` — ${p.servico_descricao}` : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <DriveUpload value={form.link_url} onChange={(link, meta) => setForm({ ...form, link_url: link, drive_file_id: meta?.drive_file_id || '', tamanho_kb: meta?.tamanho_kb })} />
           </div>
           <DialogFooter>
