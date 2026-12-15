@@ -23,7 +23,11 @@ export default function Equipe() {
 
   const { data: usuarios = [], isLoading } = useQuery({
     queryKey: ['equipe_usuarios'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listarEquipe', {});
+      if (res.data?.error) throw new Error(res.data.error);
+      return res.data?.usuarios || [];
+    },
   });
 
   const { data: convites = [] } = useQuery({
