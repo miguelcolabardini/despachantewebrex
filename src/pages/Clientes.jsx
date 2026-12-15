@@ -38,7 +38,7 @@ export default function Clientes() {
 
   const saveMutation = useMutation({
     mutationFn: (data) => editing
-      ? base44.entities.Cliente.update(editing.id, data)
+      ? base44.functions.invoke('atualizarCliente', { id: editing.id, dados: data })
       : base44.entities.Cliente.create({ ...data, empresa_id: resolveEmpresaId(user) }),
     onSuccess: () => {
       qc.invalidateQueries(['clientes']);

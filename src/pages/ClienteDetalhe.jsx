@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowLeft, User, Phone, Mail, MapPin, Car, FileText,
-  Pencil, Trash2, Plus
+  Pencil, Trash2, Plus, Clock
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -116,6 +116,19 @@ export default function ClienteDetalhe() {
                 <Badge variant={cliente.ativo ? 'default' : 'secondary'}>
                   {cliente.ativo ? 'Ativo' : 'Inativo'}
                 </Badge>
+              </div>
+            )}
+            {cliente.ultima_alteracao_em && (
+              <div className="pt-3 border-t border-border print:hidden">
+                <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1.5">
+                  <Clock className="w-3 h-3" /> Última atualização
+                </p>
+                <p className="text-xs text-foreground">
+                  Alterado por: {cliente.ultima_alteracao_por_nome || 'Não identificado'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {new Date(cliente.ultima_alteracao_em).toLocaleString('pt-BR')}
+                </p>
               </div>
             )}
           </div>
