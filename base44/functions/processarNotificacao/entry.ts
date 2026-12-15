@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { erroInterno } from '../../shared/seguranca.ts';
+import { erroInterno, empresaDoUsuario } from '../../shared/seguranca.ts';
 
 const STATUS_LABELS = {
   aguardando_docs: 'Aguardando Documentos',
@@ -8,6 +8,28 @@ const STATUS_LABELS = {
   finalizado: 'Finalizado',
   cancelado: 'Cancelado',
 };
+
+const ID_VALIDO = /^[0-9a-f]{24}$/i;
+
+// Sentinela: o registro existe, mas pertence a outra empresa.
+const OUTRA_EMPRESA = Symbol('outra_empresa');
+
+// Gatilhos que a função sabe processar (os mesmos já usados pelo aplicativo).
+const TRIGGERS_SUPORTADOS = new Set([
+  'boas_vindas',
+  'status_aguardando_docs',
+  'status_em_andamento',
+  'status_aguardando_taxas',
+  'status_finalizado',
+  'status_cancelado',
+  'cobranca_criada',
+  'documento_solicitado',
+  'assinatura_solicitada',
+  'lembrete_prazo',
+]);
+
+// Entidades que podem originar o gatilho e servir de referência de deduplicação.
+const ENTIDADES_ORIGEM = ['Cobranca', 'Documento', 'AssinaturaDocumento'];
 
 function replaceVariables(template, data) {
   let result = template;
@@ -43,11 +65,15 @@ function formatPhone(telefone: string) {
   return '55' + digits;
 }
 
+// O gatilho é sempre derivado do evento quando existe. O trigger_type do
+// chamador só é aceito sem evento e precisa estar na lista de suportados.
 function determineTrigger(payload) {
-  if (payload.trigger_type) return payload.trigger_type;
-
   const { event, data, changed_fields } = payload;
-  if (!event) return null;
+
+  if (!event) {
+    const informado = typeof payload.trigger_type === 'string' ? payload.trigger_type : null;
+    return informado && TRIGGERS_SUPORTADOS.has(informado) ? informado : null;
+  }
 
   const entityName = event.entity_name;
   const eventType = event.type;
@@ -68,6 +94,31 @@ function determineTrigger(payload) {
   return null;
 }
 
+// Empresa de contexto: a do próprio usuário. Super_admin só atua em outra
+// empresa informando o empresa_id explicitamente, e essa empresa precisa existir.
+async function resolverEmpresa(sdk, user, empresaInformada) {
+  const propria = empresaDoUsuario(user);
+  if (!empresaInformada) return { empresaId: propria };
+  if (user.role !== 'super_admin') return { empresaId: propria };
+  if (typeof empresaInformada !== 'string' || !ID_VALIDO.test(empresaInformada)) return { empresaId: propria };
+  const [empresa] = await sdk.entities.User.filter({ id: empresaInformada }).catch(() => []);
+  if (!empresa) return { empresaId: propria };
+  return { empresaId: empresaInformada };
+}
+
+// Busca um registro exigindo vínculo com a empresa autorizada.
+// - pertence à empresa  -> devolve o registro
+// - existe em outra     -> devolve OUTRA_EMPRESA (a operação deve parar)
+// - não existe (órfão)  -> devolve null (mantém o comportamento anterior)
+async function buscarVinculado(entidade, id, empresaId) {
+  if (!id) return null;
+  if (typeof id !== 'string' || !ID_VALIDO.test(id)) return OUTRA_EMPRESA;
+  const [doEscopo] = await entidade.filter({ id, empresa_id: empresaId }).catch(() => []);
+  if (doEscopo) return doEscopo;
+  const [existe] = await entidade.filter({ id }).catch(() => []);
+  return existe ? OUTRA_EMPRESA : null;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -76,20 +127,20 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Não autorizado.' }, { status: 401 });
     const sdk = base44.asServiceRole;
 
-    // Resolver empresa_id do chamador (dono ou funcionário vinculado)
-    const empresaId = user.empresa_id || user.id;
-
     const payload = await req.json();
+
+    // Resolver empresa_id do chamador (dono ou funcionário vinculado)
+    const { empresaId } = await resolverEmpresa(sdk, user, payload.empresa_id);
+    if (!empresaId) return Response.json({ processed: false, reason: 'empresa not identified' });
+
     const triggerType = determineTrigger(payload);
 
     if (!triggerType) {
       return Response.json({ processed: false, reason: 'no trigger determined' });
     }
 
-    // Verificar configuração
-    const configs = await sdk.entities.ConfiguracaoWhatsApp.filter({
-      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
-    });
+    // Verificar configuração (sempre no escopo da empresa)
+    const configs = await sdk.entities.ConfiguracaoWhatsApp.filter({ empresa_id: empresaId });
     const config = configs[0];
     if (!config || !config.whatsapp_enabled) {
       return Response.json({ processed: false, reason: 'whatsapp disabled' });
@@ -100,54 +151,65 @@ Deno.serve(async (req) => {
       return Response.json({ processed: false, reason: 'gatilho not enabled: ' + triggerType });
     }
 
-    // Buscar modelo ativo para este gatilho
-    const modelos = await sdk.entities.ModeloMensagem.filter({
+    // Modelo da própria empresa; sem modelo próprio, apenas os modelos da
+    // plataforma (sem empresa_id). Nunca modelo de outra empresa.
+    const modelosEmpresa = await sdk.entities.ModeloMensagem.filter({
       gatilho: triggerType,
       ativo: true,
-      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+      empresa_id: empresaId,
     });
+    let modelos = modelosEmpresa;
+    if (modelos.length === 0) {
+      const ativos = await sdk.entities.ModeloMensagem.filter({ gatilho: triggerType, ativo: true });
+      modelos = ativos.filter((m) => !m.empresa_id);
+    }
     if (!modelos || modelos.length === 0) {
       return Response.json({ processed: false, reason: 'no active model for gatilho: ' + triggerType });
     }
     const modelo = modelos[0];
 
-    // Resolver processo — sempre re-busca do DB com filtro de tenant (não confia no payload)
+    // Registro de origem: sempre re-buscado no banco, com vínculo de empresa.
     const { event, data: entityData } = payload;
     const entityName = event?.entity_name;
-    let processo = null;
-    const referenciaId = event?.entity_id || entityData?.id || '';
+    const idOrigem = typeof entityData?.id === 'string' ? entityData.id : '';
 
-    const processoId = (triggerType === 'lembrete_prazo' || entityName === 'Processo')
-      ? (entityData?.id || '')
-      : (entityData?.processo_id || '');
-
-    if (processoId) {
-      const procs = await sdk.entities.Processo.filter({
-        id: processoId,
-        $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
-      });
-      processo = procs[0] || null;
+    let registroOrigem = null;
+    if (ENTIDADES_ORIGEM.includes(entityName)) {
+      const entidade = entityName === 'Cobranca'
+        ? sdk.entities.Cobranca
+        : entityName === 'Documento'
+          ? sdk.entities.Documento
+          : sdk.entities.AssinaturaDocumento;
+      registroOrigem = await buscarVinculado(entidade, idOrigem, empresaId);
+      if (!registroOrigem || registroOrigem === OUTRA_EMPRESA) {
+        return Response.json({ processed: false, reason: 'origem not found for this company' });
+      }
     }
 
-    if (!processo) {
+    // Processo: do registro de origem validado ou do payload, sempre com escopo.
+    const processoIdInformado = registroOrigem
+      ? registroOrigem.processo_id
+      : (triggerType === 'lembrete_prazo' || entityName === 'Processo')
+        ? idOrigem
+        : entityData?.processo_id;
+
+    const processo = await buscarVinculado(sdk.entities.Processo, processoIdInformado, empresaId);
+    if (!processo || processo === OUTRA_EMPRESA) {
       return Response.json({ processed: false, reason: 'processo not found' });
     }
 
-    // Defense-in-depth: explicit ownership verification (never trust the filter alone)
-    if (processo.empresa_id !== empresaId && processo.created_by_id !== empresaId) {
-      return Response.json({ processed: false, reason: 'processo not found' });
+    // Cliente, veículo e tipo de serviço: vínculo com a empresa do processo
+    const empresaDoProcesso = processo.empresa_id || empresaId;
+    const cliente = await buscarVinculado(sdk.entities.Cliente, processo.cliente_id, empresaDoProcesso);
+    const veiculo = await buscarVinculado(sdk.entities.Veiculo, processo.veiculo_id, empresaDoProcesso);
+    const tipoServico = await buscarVinculado(sdk.entities.TipoServico, processo.tipo_servico_id, empresaDoProcesso);
+
+    if (cliente === OUTRA_EMPRESA || veiculo === OUTRA_EMPRESA || tipoServico === OUTRA_EMPRESA) {
+      return Response.json({ processed: false, reason: 'registro vinculado de outra empresa' });
     }
 
-    // Buscar cliente, veiculo, tipoServico
-    const cliente = processo.cliente_id
-      ? (await sdk.entities.Cliente.filter({ id: processo.cliente_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
-      : null;
-    const veiculo = processo.veiculo_id
-      ? (await sdk.entities.Veiculo.filter({ id: processo.veiculo_id, $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }] }))[0]
-      : null;
-    const tipoServico = processo.tipo_servico_id
-      ? (await sdk.entities.TipoServico.filter({ id: processo.tipo_servico_id }))[0]
-      : null;
+    // Valores de cobrança vêm sempre do registro validado no banco
+    const cobranca = entityName === 'Cobranca' ? registroOrigem : null;
 
     // Preparar dados para substituicao
     const templateData = {
@@ -160,21 +222,22 @@ Deno.serve(async (req) => {
       veiculo: veiculo ? [veiculo.marca, veiculo.modelo, veiculo.ano].filter(Boolean).join(' ') : '',
       despachante: 'DespachanteWebrex',
       data_atual: new Date().toLocaleDateString('pt-BR'),
-      valor_cobranca: entityName === 'Cobranca' && entityData?.valor
-        ? 'R$ ' + Number(entityData.valor).toFixed(2) : '',
-      vencimento: entityName === 'Cobranca' && entityData?.vencimento
-        ? entityData.vencimento : '',
+      valor_cobranca: cobranca?.valor ? 'R$ ' + Number(cobranca.valor).toFixed(2) : '',
+      vencimento: cobranca?.vencimento || '',
       prazo: processo.prazo_estimado
         ? new Date(processo.prazo_estimado).toLocaleDateString('pt-BR') : '',
     };
 
     const mensagemFinal = replaceVariables(modelo.mensagem, templateData);
 
+    // Referência de deduplicação: id real do registro validado no banco
+    const referenciaId = registroOrigem ? registroOrigem.id : processo.id;
+
     // Deduplicacao: verificar se ja existe notificacao ativa para esta referencia + gatilho
     const existing = await sdk.entities.HistoricoNotificacao.filter({
       gatilho: triggerType,
       referencia_id: referenciaId,
-      $or: [{ empresa_id: empresaId }, { created_by_id: empresaId }],
+      empresa_id: empresaId,
     });
     const hasActive = (existing || []).some(e =>
       ['pendente', 'aberto', 'enviado'].includes(e.status_envio)
