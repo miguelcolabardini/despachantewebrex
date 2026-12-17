@@ -8,6 +8,7 @@ import AssistenteIA from '@/components/AssistenteIA';
 import PushNotifications from '@/components/PushNotifications';
 import { useAuth } from '@/lib/AuthContext';
 import TrialGuard from '@/components/TrialGuard';
+import AcessoEncerrado from '@/components/AcessoEncerrado';
 import ThemeToggle from '@/components/shared/ThemeToggle';
 import { isPlatformOwner } from '@/components/AdminGuard';
 
@@ -34,6 +35,11 @@ export default function AppLayout() {
 
   if (isPlatformOwner(user)) {
     return <Navigate to="/platform" replace />;
+  }
+
+  // Desligado da empresa: nenhuma página do app é liberada, nem o menu.
+  if (String(user.empresa_id || '').startsWith('desligado:')) {
+    return <AcessoEncerrado />;
   }
 
   return (

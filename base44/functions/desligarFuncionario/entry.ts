@@ -41,7 +41,7 @@ export default async function(req) {
     // recebe um valor que não corresponde a nenhuma empresa — nunca vazio, que
     // faria o usuário ser tratado como dono de uma empresa nova.
     await sdk.entities.User.update(alvo.id, {
-      empresa_id: empresaIdDesligada(empresaDoAlvo),
+      empresa_id: empresaIdDesligada(empresaDoAlvo, alvo.id),
       perfil_interno: null,
     });
 

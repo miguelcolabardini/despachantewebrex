@@ -26,8 +26,10 @@ export function ehDonoEmpresa(user) {
 // revinculam o usuário.
 export const PREFIXO_DESLIGADO = 'desligado:';
 
-export function empresaIdDesligada(empresaId) {
-  return `${PREFIXO_DESLIGADO}${empresaId}`;
+// Valor único por pessoa: "desligado:<empresa>:<usuário>". Não corresponde a
+// nenhuma empresa real (ids são 24 hex), então o RLS não casa com registro algum.
+export function empresaIdDesligada(empresaId, usuarioId) {
+  return `${PREFIXO_DESLIGADO}${empresaId}:${usuarioId}`;
 }
 
 export function estaDesligado(user) {
