@@ -121,15 +121,18 @@ export default function Documentos() {
     if (pendentes.length === 0) return;
     setBulkLoading(true);
     try {
+      const loteId = crypto.randomUUID().replace(/-/g, '').slice(0, 24);
       const validadoEm = new Date().toISOString();
-      const registros = pendentes.map(d => ({
+      const registros = pendentes.map((d, i) => ({
         id: d.id,
+        indice: i,
         dados: { status: 'aprovado', validado_em: validadoEm, validado_por: 'Despachante' },
       }));
       for (let i = 0; i < registros.length; i += 500) {
         await base44.functions.invoke('salvarRegistro', {
           entidade: 'Documento',
           operacao: 'lote',
+          lote_id: loteId,
           registros: registros.slice(i, i + 500),
         });
       }

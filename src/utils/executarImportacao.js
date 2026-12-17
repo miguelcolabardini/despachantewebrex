@@ -88,13 +88,38 @@ function cobrancasDosProcessos(criados, dadosLote) {
   });
 }
 
+// Identificador da operação de importação. Fica na sessão para que um reenvio
+// após recarregar a página retome o mesmo lote em vez de duplicar registros.
+const LOTE_TTL_MS = 2 * 60 * 60 * 1000;
+
+function obterLoteId(entidade) {
+  const chave = `sec006:lote:${entidade}`;
+  try {
+    const salvo = JSON.parse(sessionStorage.getItem(chave) || 'null');
+    if (salvo?.id && Date.now() - salvo.em < LOTE_TTL_MS) return salvo.id;
+  } catch { /* sessionStorage indisponível */ }
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+  try { sessionStorage.setItem(chave, JSON.stringify({ id, em: Date.now() })); } catch { /* sessionStorage indisponível */ }
+  return id;
+}
+
+function limparLoteId(entidade) {
+  try { sessionStorage.removeItem(`sec006:lote:${entidade}`); } catch { /* sessionStorage indisponível */ }
+}
+
+// Lote derivado e determinístico (24 hex) para as cobranças da mesma importação.
+async function derivarLoteId(texto) {
+  const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return Array.from(new Uint8Array(buffer)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+}
+
 // Toda gravação da importação passa pela função salvarRegistro, que valida os
 // vínculos de todos os registros antes de gravar. Lote inválido não grava nada
-// e devolve as linhas recusadas.
-async function gravarLote(entidade, registros) {
+// e devolve as linhas recusadas. O lote_id permite retomar sem duplicar.
+async function gravarLote(entidade, registros, loteId) {
   let resposta;
   try {
-    resposta = await base44.functions.invoke('salvarRegistro', { entidade, operacao: 'lote', registros });
+    resposta = await base44.functions.invoke('salvarRegistro', { entidade, operacao: 'lote', lote_id: loteId, registros });
   } catch (e) {
     const data = e?.response?.data || {};
     if (Array.isArray(data.invalidos) && data.invalidos.length) {
@@ -120,16 +145,28 @@ export async function executarImportacao({ entidade, linhas, acaoDuplicados }) {
 
   await vincularRelacionamentos(entidade, novos);
 
+  const loteId = obterLoteId(entidade);
+  const loteCobrancas = await derivarLoteId(`cob:${loteId}`);
+  let indice = 0;
+  let indiceCobranca = 0;
+
   for (const lote of lotes(novos)) {
-    const criados = await gravarLote(entidade, lote.map((l) => ({ dados: l.dados, linha: l.linha })));
+    const registros = lote.map((l, i) => ({ indice: indice + i, dados: l.dados, linha: l.linha }));
+    indice += lote.length;
+    const criados = await gravarLote(entidade, registros, loteId);
     if (entidade === 'Processo' && Array.isArray(criados)) {
       const cobrancas = cobrancasDosProcessos(criados, lote.map((l) => l.dados));
-      if (cobrancas.length) await gravarLote('Cobranca', cobrancas.map((c) => ({ dados: c })));
+      if (cobrancas.length) {
+        const registrosCobranca = cobrancas.map((c, i) => ({ indice: indiceCobranca + i, dados: c }));
+        indiceCobranca += cobrancas.length;
+        await gravarLote('Cobranca', registrosCobranca, loteCobrancas);
+      }
     }
   }
   for (const lote of lotes(atualizar)) {
-    await gravarLote(entidade, lote.map((l) => ({ id: l.existenteId, dados: l.dados, linha: l.linha })));
+    await gravarLote(entidade, lote.map((l) => ({ id: l.existenteId, dados: l.dados, linha: l.linha })), loteId);
   }
+  limparLoteId(entidade);
   return {
     criados: novos.length,
     atualizados: atualizar.length,

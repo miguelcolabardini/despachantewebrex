@@ -17,6 +17,9 @@ export const OPERACOES_POR_ENTIDADE = {
 };
 
 // Campos que o frontend pode gravar em cada entidade.
+// servico_id é campo legado (id do processo/serviço no sistema anterior), usado
+// apenas para vincular documentos e cobranças na importação. NÃO é referência
+// para TipoServico e por isso não é validado como vínculo.
 const CAMPOS_POR_ENTIDADE = {
   Processo: [
     'numero', 'cliente_id', 'nome_cliente', 'veiculo_id', 'servico_id', 'tipo_servico_id',
@@ -34,23 +37,35 @@ const CAMPOS_POR_ENTIDADE = {
     'validado_em', 'validado_por', 'motivo_rejeicao',
   ],
   Veiculo: ['cliente_id', 'placa', 'renavam', 'chassi', 'ano', 'modelo', 'marca', 'cor', 'observacoes'],
-  AssinaturaDocumento: [
-    'documento_id', 'processo_id', 'cliente_id', 'status', 'assinado_em', 'ip_assinatura',
-    'nome_assinante', 'cpf_assinante', 'evidencia',
-  ],
+  // A conclusão da assinatura (status, assinado_em, ip, nome, cpf e evidência)
+  // é gravada apenas por portalAssinarDocumento, com service role.
+  AssinaturaDocumento: ['documento_id', 'processo_id', 'cliente_id'],
 };
 
-// Campos gravados exclusivamente pelo servidor (Drive, portal, auditoria de cliente).
+// Campos gravados exclusivamente pelo servidor em qualquer entidade.
 const CAMPOS_DO_SERVIDOR = [
   'created_by_id', 'created_by', 'id', 'created_date', 'updated_date',
   'drive_file_id', 'drive_conta_email', 'drive_permission_id', 'estado_compartilhamento',
   'compartilhado_em', 'revogado_em', 'drive_status_motivo', 'drive_verificado_em',
   'portal_token', 'portal_token_expira_em',
   'ultima_alteracao_por_id', 'ultima_alteracao_por_nome', 'ultima_alteracao_em',
+  'lote_id', 'lote_indice', 'lote_hash',
 ];
+
+// Campos gravados apenas pelo servidor em uma entidade específica.
+// (status é campo normal nas demais entidades; aqui, só o portal conclui.)
+const CAMPOS_DO_SERVIDOR_POR_ENTIDADE = {
+  AssinaturaDocumento: [
+    'status', 'assinado_em', 'ip_assinatura', 'nome_assinante', 'cpf_assinante', 'evidencia',
+  ],
+};
 
 export function ehIdValido(valor) {
   return typeof valor === 'string' && ID_VALIDO.test(valor);
+}
+
+export function ehHashValido(valor) {
+  return typeof valor === 'string' && /^[0-9a-f]{64}$/i.test(valor);
 }
 
 export function erro(mensagem, status = 400) {
@@ -61,15 +76,61 @@ export function erro(mensagem, status = 400) {
 // empresa_id é ignorado aqui: quem decide a empresa é a função, a partir da sessão.
 export function filtrarCampos(entidade, dados) {
   const permitidos = CAMPOS_POR_ENTIDADE[entidade] || [];
+  const exclusivos = [...CAMPOS_DO_SERVIDOR, ...(CAMPOS_DO_SERVIDOR_POR_ENTIDADE[entidade] || [])];
   const limpos = {};
   for (const [campo, valor] of Object.entries(dados || {})) {
     if (campo === 'empresa_id') continue;
-    if (CAMPOS_DO_SERVIDOR.includes(campo)) {
+    if (exclusivos.includes(campo)) {
       return erro(`O campo "${campo}" é gravado apenas pelo servidor.`, 403);
     }
     if (permitidos.includes(campo)) limpos[campo] = valor;
   }
   return { dados: limpos };
+}
+
+// Representação canônica: chaves ordenadas, vazios normalizados, sem campos
+// gerados pelo servidor. Garante o mesmo hash para o mesmo conteúdo.
+function canonico(valor) {
+  if (valor === null || valor === undefined) return '';
+  if (Array.isArray(valor)) return valor.map(canonico);
+  if (typeof valor === 'object') {
+    const saida = {};
+    Object.keys(valor).sort().forEach((chave) => { saida[chave] = canonico(valor[chave]); });
+    return saida;
+  }
+  return valor;
+}
+
+// SHA-256 completo (64 hex) do payload que será efetivamente gravado.
+// Guardado no registro para reconhecer um retry fiel e recusar conteúdo diferente.
+export async function hashDoPayload(entidade, dados) {
+  const permitidos = CAMPOS_POR_ENTIDADE[entidade] || [];
+  const base = {};
+  Object.keys(dados || {}).sort().forEach((campo) => {
+    if (permitidos.includes(campo)) base[campo] = canonico(dados[campo]);
+  });
+  const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(base)));
+  return Array.from(new Uint8Array(buffer)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Agrupa registros de um lote por índice e aponta duplicidades.
+// Duplicidade = mais de um registro para o mesmo lote_id + lote_indice,
+// ou registro com lote_id e sem lote_indice.
+export function agruparExistentesPorIndice(existentes) {
+  const porIndice = new Map();
+  const semIndice = [];
+  (existentes || []).forEach((registro) => {
+    const indice = registro.lote_indice;
+    if (indice === null || indice === undefined) { semIndice.push(registro.id); return; }
+    if (!porIndice.has(indice)) porIndice.set(indice, []);
+    porIndice.get(indice).push(registro);
+  });
+  const duplicados = [];
+  porIndice.forEach((lista, indice) => {
+    if (lista.length > 1) duplicados.push({ lote_indice: indice, registros: lista.map((r) => r.id) });
+  });
+  if (semIndice.length > 0) duplicados.push({ lote_indice: null, registros: semIndice });
+  return { porIndice, duplicados };
 }
 
 // Carrega registros por id em blocos, uma consulta por conjunto.
@@ -242,6 +303,9 @@ export function validarRegistro({ entidade, dados, existente, empresaId, mapas }
 
     if (documento.registro.processo_id && documento.registro.processo_id !== processo.registro.id) {
       return erro('O documento pertence a outro processo.');
+    }
+    if (documento.registro.cliente_id && documento.registro.cliente_id !== cliente.registro.id) {
+      return erro('O documento pertence a outro cliente.');
     }
     if (processo.registro.cliente_id && cliente.registro.id !== processo.registro.cliente_id) {
       return erro('O cliente da assinatura não é o cliente do processo.');

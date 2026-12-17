@@ -95,11 +95,13 @@ export default function Processos() {
     const ids = Array.from(selected);
     setBulkLoading(true);
     try {
-      const registros = ids.map(id => ({ id, dados: { status: newStatus } }));
+      const loteId = crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+      const registros = ids.map((id, i) => ({ id, indice: i, dados: { status: newStatus } }));
       for (let i = 0; i < registros.length; i += 500) {
         await base44.functions.invoke('salvarRegistro', {
           entidade: 'Processo',
           operacao: 'lote',
+          lote_id: loteId,
           registros: registros.slice(i, i + 500),
         });
       }

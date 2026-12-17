@@ -205,7 +205,6 @@ export default function ProcessoDetalhe() {
       documento_id: assinaturaDocId,
       processo_id: id,
       cliente_id: processo.cliente_id,
-      status: 'pendente',
     });
   }
 

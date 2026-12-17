@@ -26,27 +26,40 @@
         "assinado",
         "recusado"
       ],
-      "default": "pendente"
+      "default": "pendente",
+      "description": "Gravado somente pelo portal (portalAssinarDocumento)"
     },
     "assinado_em": {
       "type": "string",
-      "description": "Data/hora da assinatura"
+      "description": "Data/hora da assinatura (gravado somente pelo portal)"
     },
     "ip_assinatura": {
       "type": "string",
-      "description": "IP do assinante"
+      "description": "IP do assinante (gravado somente pelo portal)"
     },
     "nome_assinante": {
       "type": "string",
-      "description": "Nome completo do assinante"
+      "description": "Nome completo do assinante (gravado somente pelo portal)"
     },
     "cpf_assinante": {
       "type": "string",
-      "description": "CPF do assinante"
+      "description": "CPF do assinante (gravado somente pelo portal)"
     },
     "evidencia": {
       "type": "string",
-      "description": "JSON com evid\u00eancias da assinatura (hash, navegador, IP, data/hora)"
+      "description": "JSON com evid\u00eancias da assinatura (hash, navegador, IP, data/hora), gravado somente pelo portal"
+    },
+    "lote_id": {
+      "type": "string",
+      "description": "Identificador da opera\u00e7\u00e3o de cria\u00e7\u00e3o em lote (24 hex, gravado somente pelo servidor)"
+    },
+    "lote_indice": {
+      "type": "number",
+      "description": "Posi\u00e7\u00e3o do registro na opera\u00e7\u00e3o de lote (gravado somente pelo servidor)"
+    },
+    "lote_hash": {
+      "type": "string",
+      "description": "SHA-256 do payload original da cria\u00e7\u00e3o (64 hex, gravado somente pelo servidor)"
     }
   },
   "required": [

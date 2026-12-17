@@ -3,7 +3,7 @@
 // esta função usa service role somente depois de validar identidade, empresa
 // e todos os vínculos (ver base44/shared/vinculos.ts).
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { erroInterno, empresaDoUsuario } from '../../shared/seguranca.ts';
+import { erroInterno, empresaDoUsuario, ehDonoEmpresa, resolverDonos } from '../../shared/seguranca.ts';
 import {
   ENTIDADES_SUPORTADAS,
   OPERACOES_POR_ENTIDADE,
@@ -13,12 +13,30 @@ import {
   carregarMapas,
   somarRefs,
   ehIdValido,
+  hashDoPayload,
+  agruparExistentesPorIndice,
 } from '../../shared/vinculos.ts';
 
 const MAX_LOTE = 500;
 
 function respostaErro(mensagem, status) {
   return Response.json({ error: mensagem }, { status });
+}
+
+// Registros já gravados com este lote: o próprio banco é o progresso da operação.
+async function carregarDoLote(sdk, entidade, loteId, empresaId) {
+  const todos = [];
+  let cursor = null;
+  for (let pagina = 0; pagina < 6; pagina++) {
+    const opcoes = { limit: 100 };
+    if (cursor) opcoes.cursor = cursor;
+    const res = await sdk.entities[entidade].filter({ lote_id: loteId, empresa_id: empresaId }, opcoes);
+    const itens = Array.isArray(res) ? res : (res?.items || []);
+    todos.push(...itens);
+    if (Array.isArray(res) || !res?.has_more || !res?.next_cursor) break;
+    cursor = res.next_cursor;
+  }
+  return todos;
 }
 
 export default async function(req) {
@@ -29,7 +47,7 @@ export default async function(req) {
     const sdk = base44.asServiceRole;
 
     const body = await req.json().catch(() => ({}));
-    const { entidade, operacao, id, dados, registros, empresa_id: empresaInformada } = body || {};
+    const { entidade, operacao, id, dados, registros, lote_id, empresa_id: empresaInformada } = body || {};
 
     // Allowlist fixa: a função não é um proxy de escrita.
     if (!ENTIDADES_SUPORTADAS.includes(entidade)) {
@@ -51,6 +69,17 @@ export default async function(req) {
       }
       const [empresa] = await sdk.entities.User.filter({ id: empresaInformada });
       if (!empresa) return respostaErro('Empresa não encontrada.', 404);
+      // Destino tem de ser uma empresa (dono), não um funcionário qualquer.
+      if (!ehDonoEmpresa(empresa)) {
+        const donos = await resolverDonos(sdk, [empresaInformada]);
+        const dono = donos.get(empresaInformada);
+        return respostaErro(
+          dono && dono.id !== empresaInformada
+            ? `O usuário informado não é uma empresa. Use o id do proprietário (${dono.id}).`
+            : 'O usuário informado não é uma empresa.',
+          403,
+        );
+      }
       empresaId = empresaInformada;
     } else if (empresaInformada && empresaInformada !== propria) {
       return respostaErro('Sem permissão para indicar outra empresa.', 403);
@@ -79,7 +108,11 @@ export default async function(req) {
       const validacao = validarRegistro({ entidade, dados: limpos, existente: null, empresaId, mapas });
       if (validacao.erro) return respostaErro(validacao.erro, validacao.status);
 
-      const registro = await sdk.entities[entidade].create({ ...limpos, empresa_id: empresaId });
+      const dadosCriacao = { ...limpos, empresa_id: empresaId };
+      // A solicitação nasce sempre pendente; a conclusão é do portal.
+      if (entidade === 'AssinaturaDocumento') dadosCriacao.status = 'pendente';
+
+      const registro = await sdk.entities[entidade].create(dadosCriacao);
       return Response.json({ success: true, registro });
     }
 
@@ -115,7 +148,7 @@ export default async function(req) {
       return respostaErro(`O limite é de ${MAX_LOTE} registros por lote.`, 400);
     }
 
-    // 1) Normaliza e filtra os campos de cada registro.
+    // 1) Normaliza, filtra e confere os índices de cada registro.
     const itens = [];
     for (let i = 0; i < registros.length; i++) {
       const bruto = registros[i] || {};
@@ -124,6 +157,7 @@ export default async function(req) {
         return resto;
       })();
       const idItem = bruto.id || null;
+      const indice = Number.isInteger(bruto.indice) && bruto.indice >= 0 ? bruto.indice : i;
 
       if (idItem && !(OPERACOES_POR_ENTIDADE[entidade] || []).includes('update')) {
         return respostaErro(`Atualização não permitida para ${entidade}.`, 400);
@@ -134,10 +168,60 @@ export default async function(req) {
       const filtro = filtrarCampos(entidade, dadosItem);
       if (filtro.erro) return respostaErro(`${filtro.erro} (registro ${i + 1})`, filtro.status);
 
-      itens.push({ indice: i, id: idItem, dados: filtro.dados });
+      itens.push({ indice, id: idItem, dados: filtro.dados, hash: null });
     }
 
-    // 2) Registros existentes (updates): todos precisam existir e ser da empresa.
+    const indicesVistos = new Set();
+    for (const it of itens) {
+      if (indicesVistos.has(it.indice)) {
+        return respostaErro(`O índice ${it.indice} aparece mais de uma vez no lote.`, 400);
+      }
+      indicesVistos.add(it.indice);
+    }
+
+    const criaAlgo = itens.some((it) => !it.id);
+    if (criaAlgo && !ehIdValido(lote_id)) {
+      return respostaErro('Informe um lote_id válido (24 caracteres hexadecimais) para lotes com criação.', 400);
+    }
+
+    // 2) Registros já gravados por esta operação. Duplicidade interrompe tudo.
+    const doLote = new Map();
+    if (criaAlgo) {
+      const achados = await carregarDoLote(sdk, entidade, lote_id, empresaId);
+      const { porIndice, duplicados } = agruparExistentesPorIndice(achados);
+      if (duplicados.length > 0) {
+        return Response.json({
+          error: 'Duplicidade de operação detectada no lote. Nada foi gravado.',
+          lote_id,
+          duplicados,
+        }, { status: 409 });
+      }
+      porIndice.forEach((lista, indice) => doLote.set(indice, lista[0]));
+    }
+
+    // 3) Hash do conteúdo de cada criação: retry fiel pula, conteúdo diferente conflita.
+    for (const it of itens) {
+      if (it.id) continue;
+      it.hash = await hashDoPayload(entidade, it.dados);
+      const existente = doLote.get(it.indice);
+      if (!existente) continue;
+      if (existente.lote_hash && existente.lote_hash === it.hash) continue;
+      return Response.json({
+        error: 'O conteúdo deste índice difere da operação original. Nada foi gravado.',
+        lote_id,
+        lote_indice: it.indice,
+        registro_id: existente.id,
+      }, { status: 409 });
+    }
+
+    const pulados = new Set();
+    for (const it of itens) {
+      if (it.id) continue;
+      const existente = doLote.get(it.indice);
+      if (existente && existente.lote_hash === it.hash) pulados.add(it.indice);
+    }
+
+    // 4) Registros existentes (updates): todos precisam existir e ser da empresa.
     const idsAtualizar = itens.filter((it) => it.id).map((it) => it.id);
     const existentes = new Map();
     for (let i = 0; i < idsAtualizar.length; i += 100) {
@@ -161,10 +245,11 @@ export default async function(req) {
       }, { status: 400 });
     }
 
-    // 3) Valida todos os vínculos antes de iniciar qualquer gravação.
-    const refs = somarRefs(itens.map((it) => idsParaCarregar(entidade, it.dados, existentes.get(it.id) || null)));
+    // 5) Valida os vínculos de tudo que será gravado, antes de qualquer escrita.
+    const processaveis = itens.filter((it) => !pulados.has(it.indice));
+    const refs = somarRefs(processaveis.map((it) => idsParaCarregar(entidade, it.dados, existentes.get(it.id) || null)));
     const mapas = await carregarMapas(sdk, refs);
-    itens.forEach((it) => {
+    processaveis.forEach((it) => {
       const validacao = validarRegistro({
         entidade,
         dados: it.dados,
@@ -181,35 +266,53 @@ export default async function(req) {
       }, { status: 400 });
     }
 
-    // 4) Grava na ordem recebida. Sem transação atômica na plataforma: se uma
-    // gravação falhar, a resposta informa o que já foi gravado para que o
-    // chamador não repita o lote inteiro.
-    const resultados = [];
+    // 6) Grava na ordem recebida. Sem transação atômica na plataforma: cada
+    // criação guarda lote_id/lote_indice/lote_hash, então um reenvio do mesmo
+    // lote retoma do primeiro índice ausente sem duplicar.
+    const resultados = new Map();
+    pulados.forEach((indice) => resultados.set(indice, doLote.get(indice)));
     const criados = [];
-    for (const it of itens) {
+    let gravados = 0;
+    for (const it of processaveis) {
       try {
-        const registro = it.id
-          ? await sdk.entities[entidade].update(it.id, it.dados)
-          : await sdk.entities[entidade].create({ ...it.dados, empresa_id: empresaId });
-        resultados.push(registro);
-        if (!it.id) criados.push(registro.id);
+        let registro;
+        if (it.id) {
+          registro = await sdk.entities[entidade].update(it.id, it.dados);
+        } else {
+          const dadosFinais = {
+            ...it.dados,
+            empresa_id: empresaId,
+            lote_id,
+            lote_indice: it.indice,
+            lote_hash: it.hash,
+          };
+          if (entidade === 'AssinaturaDocumento') dadosFinais.status = 'pendente';
+          registro = await sdk.entities[entidade].create(dadosFinais);
+          criados.push(registro.id);
+        }
+        resultados.set(it.indice, registro);
+        gravados += 1;
       } catch (e) {
         console.error('[salvarRegistro] falha no lote', it.indice, e);
         return Response.json({
-          error: `Falha ao gravar o registro ${it.indice + 1} de ${itens.length}. `
-            + `${resultados.length} registro(s) já foram gravados — verifique antes de repetir.`,
-          gravados: resultados.length,
+          error: `Falha ao gravar o registro ${it.indice + 1}. `
+            + `${gravados} registro(s) já foram gravados nesta chamada. `
+            + 'Reenvie o mesmo lote para retomar — os índices já gravados não serão duplicados.',
+          lote_id,
+          gravados,
           criados,
           falhou_no_indice: it.indice,
         }, { status: 502 });
       }
     }
 
+    const lista = [...resultados.entries()].sort((a, b) => a[0] - b[0]).map(([, registro]) => registro);
     return Response.json({
       success: true,
-      registros: resultados,
-      gravados: resultados.length,
-      criados: criados.length,
+      registros: lista,
+      gravados,
+      pulados: pulados.size,
+      retomado: pulados.size > 0,
     });
   } catch (error) {
     return erroInterno('salvarRegistro', error);
