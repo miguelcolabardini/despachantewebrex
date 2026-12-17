@@ -72,9 +72,6 @@
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
-        },
-        {
-          "created_by_id": "{{user.id}}"
         }
       ]
     },
@@ -90,9 +87,6 @@
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
-        },
-        {
-          "created_by_id": "{{user.id}}"
         }
       ]
     },
@@ -108,9 +102,6 @@
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
-        },
-        {
-          "created_by_id": "{{user.id}}"
         }
       ]
     },
@@ -126,9 +117,6 @@
         },
         {
           "data.empresa_id": "{{user.data.empresa_id}}"
-        },
-        {
-          "created_by_id": "{{user.id}}"
         }
       ]
     }

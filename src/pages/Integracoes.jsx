@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PageHeader from '@/components/shared/PageHeader';
+import { useAuth } from '@/lib/AuthContext';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 import {
   FileText, Table2, Database, CheckCircle2, XCircle,
   Settings, RefreshCw, Activity, AlertCircle, Sparkles, Clock,
@@ -58,6 +60,7 @@ const INTEGRATIONS = [
 ];
 
 export default function Integracoes() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [configDialog, setConfigDialog] = useState(null);
@@ -131,6 +134,7 @@ export default function Integracoes() {
     try {
       const existing = data?.configs?.[configDialog.type];
       const payload = {
+        empresa_id: resolveEmpresaId(user),
         integration_type: configDialog.type,
         ativo: true,
         config: JSON.stringify(configValues),

@@ -6,8 +6,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { MessageCircle, Send, Eye, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { replaceVariables, buildTemplateData, openWhatsApp, STATUS_LABELS } from '@/utils/whatsappHelpers';
+import { useAuth } from '@/lib/AuthContext';
+import { resolveEmpresaId } from '@/utils/tenantHelper';
 
 export default function NotificarCliente({ processo, cliente, veiculo, tipoServico, modo, cobranca }) {
+  const { user } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [mensagemFinal, setMensagemFinal] = useState('');
@@ -76,6 +79,7 @@ export default function NotificarCliente({ processo, cliente, veiculo, tipoServi
     openWhatsApp(cliente.telefone, mensagemFinal);
 
     saveHistoricoMutation.mutate({
+      empresa_id: resolveEmpresaId(user),
       processo_id: processo.id,
       cliente_id: cliente.id,
       status_processo: processo.status,

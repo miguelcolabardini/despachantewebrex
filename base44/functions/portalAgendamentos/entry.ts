@@ -45,8 +45,15 @@ export default async function(req: Request): Promise<Response> {
         return Response.json({ error: 'Data/hora inválida.' }, { status: 400 });
       }
 
+      // Agendamento sem empresa não pode ser gravado (ficaria inacessível à empresa).
+      if (!cliente.empresa_id) {
+        return Response.json({
+          error: 'Não é possível agendar: o cadastro deste cliente não está vinculado a uma empresa. Fale com o despachante.',
+        }, { status: 400 });
+      }
+
       const novo = await sdk.entities.Agendamento.create({
-        empresa_id: cliente.empresa_id || '',
+        empresa_id: cliente.empresa_id,
         cliente_id: cliente.id,
         titulo: String(titulo).slice(0, 120),
         descricao: descricao ? String(descricao).slice(0, 300) : '',

@@ -1,5 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import { verificarLimiteIA, CREDITOS_POR_TIPO } from './limiteIA';
+import { getEmpresaId } from './tenantHelper';
 
 // =====================================================
 // SISTEMA DE IA COM GOVERNANÇA OBRIGATÓRIA
@@ -30,11 +31,14 @@ async function obterCache(tipo, referenciaId, hashContexto = null) {
 
 async function salvarCache(tipo, referenciaId, conteudo, hashContexto = null, horasValidade = 24) {
   try {
+    const empresaId = await getEmpresaId();
+    if (!empresaId) return;
     const agora = new Date();
     const expira = new Date(agora.getTime() + horasValidade * 3600000);
     const anteriores = await base44.entities.CacheIA.filter({ tipo, referencia_id: referenciaId });
     for (const a of anteriores) await base44.entities.CacheIA.delete(a.id);
     await base44.entities.CacheIA.create({
+      empresa_id: empresaId,
       tipo, referencia_id: referenciaId, conteudo,
       gerado_em: agora.toISOString(), expira_em: expira.toISOString(),
       hash_contexto: hashContexto,

@@ -67,7 +67,7 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
-          "created_by_id": "{{user.id}}"
+          "data.empresa_id": "{{user.data.empresa_id}}"
         }
       ]
     },
@@ -82,7 +82,7 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
-          "created_by_id": "{{user.id}}"
+          "data.empresa_id": "{{user.data.empresa_id}}"
         }
       ]
     },
@@ -97,7 +97,7 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
-          "created_by_id": "{{user.id}}"
+          "data.empresa_id": "{{user.data.empresa_id}}"
         }
       ]
     },
@@ -112,7 +112,7 @@
           "data.empresa_id": "{{user.id}}"
         },
         {
-          "created_by_id": "{{user.id}}"
+          "data.empresa_id": "{{user.data.empresa_id}}"
         }
       ]
     }
