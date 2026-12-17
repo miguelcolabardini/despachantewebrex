@@ -28,7 +28,7 @@
     ]
   },
   "trigger": {
-    "condition": "${ .trigger.data.operation == \"update\" and (.trigger.data.entity_name | IN(\"Cliente\",\"Cobranca\",\"Processo\",\"Documento\")) }",
+    "condition": "${ .trigger.data.operation == \"update\" and (.trigger.data.entity_name | IN(\"Cliente\",\"Cobranca\",\"Processo\",\"Documento\",\"Veiculo\",\"TipoServico\",\"AssinaturaDocumento\")) }",
     "config": {
       "trigger_type": "hook",
       "events": [],
