@@ -21,7 +21,12 @@ export default function PlacaInline({ processo, placa, editavel = true }) {
     if (limpa === (placa || '')) return;
     setSalvando(true);
     try {
-      await base44.entities.Processo.update(processo.id, { placa_veiculo: limpa });
+      await base44.functions.invoke('salvarRegistro', {
+        entidade: 'Processo',
+        operacao: 'update',
+        id: processo.id,
+        dados: { placa_veiculo: limpa },
+      });
       await queryClient.invalidateQueries({ queryKey: ['processos'] });
       toast.success('Placa salva.');
     } catch {

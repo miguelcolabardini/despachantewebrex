@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
-import { resolveEmpresaId } from '@/utils/tenantHelper';
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +15,6 @@ import BuscaClienteAvancada from '@/components/processos/BuscaClienteAvancada';
 
 export default function ProcessoNovo() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [form, setForm] = useState({
     cliente_id: '', veiculo_id: '', tipo_servico_id: '',
     prazo_estimado: '', valor_cobrado: '', desconto: '', observacoes: '',
@@ -72,27 +69,34 @@ export default function ProcessoNovo() {
       const valorBruto = parseFloat(data.valor_cobrado) || 0;
       const desconto = Math.min(parseFloat(data.desconto) || 0, valorBruto);
       const valorFinal = Math.max(0, valorBruto - desconto);
-      const processo = await base44.entities.Processo.create({
-        ...data,
-        numero,
-        empresa_id: resolveEmpresaId(user),
-        tipo_servico_id: servicosSelecionados[0] || data.tipo_servico_id,
-        tipo_servico_ids: servicosSelecionados,
-        status: 'aguardando_docs',
-        valor_cobrado: valorFinal || undefined,
-        desconto: desconto || 0,
-        documentos,
-        historico: [{ data: new Date().toISOString(), status_anterior: null, status_novo: 'aguardando_docs', observacao: 'Processo criado', usuario: 'Sistema' }],
+      const criacao = await base44.functions.invoke('salvarRegistro', {
+        entidade: 'Processo',
+        operacao: 'create',
+        dados: {
+          ...data,
+          numero,
+          tipo_servico_id: servicosSelecionados[0] || data.tipo_servico_id,
+          tipo_servico_ids: servicosSelecionados,
+          status: 'aguardando_docs',
+          valor_cobrado: valorFinal || undefined,
+          desconto: desconto || 0,
+          documentos,
+          historico: [{ data: new Date().toISOString(), status_anterior: null, status_novo: 'aguardando_docs', observacao: 'Processo criado', usuario: 'Sistema' }],
+        },
       });
+      const processo = criacao.data.registro;
       // Criar cobrança automática
       if (valorFinal > 0) {
-        await base44.entities.Cobranca.create({
-          processo_id: processo.id,
-          cliente_id: data.cliente_id,
-          empresa_id: resolveEmpresaId(user),
-          descricao: `Processo #${numero}`,
-          valor: valorFinal,
-          status: 'pendente',
+        await base44.functions.invoke('salvarRegistro', {
+          entidade: 'Cobranca',
+          operacao: 'create',
+          dados: {
+            processo_id: processo.id,
+            cliente_id: data.cliente_id,
+            descricao: `Processo #${numero}`,
+            valor: valorFinal,
+            status: 'pendente',
+          },
         });
       }
       return processo;

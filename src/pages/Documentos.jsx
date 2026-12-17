@@ -1,8 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
-import { resolveEmpresaId } from '@/utils/tenantHelper';
+// Escritas passam pela função salvarRegistro (validação de vínculos no servidor).
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,7 +53,6 @@ const tipoLabels = Object.fromEntries(TIPOS_DOC.map(t => [t.value, t.label]));
 
 export default function Documentos() {
   const qc = useQueryClient();
-  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('todos');
   const [open, setOpen] = useState(false);
@@ -92,7 +90,10 @@ export default function Documentos() {
   });
 
   const docUpdateMutation = useMutation({
-    mutationFn: ({ docId, data }) => base44.entities.Documento.update(docId, data),
+    mutationFn: async ({ docId, data }) => {
+      const res = await base44.functions.invoke('salvarRegistro', { entidade: 'Documento', operacao: 'update', id: docId, dados: data });
+      return res.data.registro;
+    },
     onSuccess: () => { qc.invalidateQueries(['documentos']); toast.success('Documento atualizado!'); },
   });
 
@@ -120,13 +121,18 @@ export default function Documentos() {
     if (pendentes.length === 0) return;
     setBulkLoading(true);
     try {
-      const updates = pendentes.map(d => ({
+      const validadoEm = new Date().toISOString();
+      const registros = pendentes.map(d => ({
         id: d.id,
-        status: 'aprovado',
-        validado_em: new Date().toISOString(),
-        validado_por: 'Despachante',
+        dados: { status: 'aprovado', validado_em: validadoEm, validado_por: 'Despachante' },
       }));
-      await base44.entities.Documento.bulkUpdate(updates);
+      for (let i = 0; i < registros.length; i += 500) {
+        await base44.functions.invoke('salvarRegistro', {
+          entidade: 'Documento',
+          operacao: 'lote',
+          registros: registros.slice(i, i + 500),
+        });
+      }
       qc.invalidateQueries(['documentos']);
       toast.success(`${pendentes.length} documento(s) aprovado(s)!`);
     } catch {
@@ -179,7 +185,7 @@ export default function Documentos() {
     const cliente = clientes.find(c => c.id === linkForm.cliente_id);
     if (cliente) data.nome_cliente = cliente.nome;
     try {
-      await base44.entities.Documento.update(docId, data);
+      await base44.functions.invoke('salvarRegistro', { entidade: 'Documento', operacao: 'update', id: docId, dados: data });
       qc.invalidateQueries(['documentos']);
       toast.success('Documento relacionado com sucesso!');
       setDocRelacionando(null);
@@ -255,19 +261,23 @@ export default function Documentos() {
     try { new URL(link); } catch { toast.error('Link inválido. Use um endereço completo (https://...).'); return; }
     setSalvando(true);
     try {
-      const novo = await base44.entities.Documento.create({
-        nome: form.nome,
-        tipo: form.tipo,
-        cliente_id: form.cliente_id || '',
-        processo_id: form.processo_id || '',
-        observacoes: form.observacoes || '',
-        obrigatorio: form.obrigatorio,
-        file_url: link,
-        ...(form.drive_file_id ? { tamanho_kb: form.tamanho_kb } : {}),
-        empresa_id: resolveEmpresaId(user),
-        status: 'enviado',
-        enviado_em: new Date().toISOString(),
+      const criacao = await base44.functions.invoke('salvarRegistro', {
+        entidade: 'Documento',
+        operacao: 'create',
+        dados: {
+          nome: form.nome,
+          tipo: form.tipo,
+          cliente_id: form.cliente_id || '',
+          processo_id: form.processo_id || '',
+          observacoes: form.observacoes || '',
+          obrigatorio: form.obrigatorio,
+          file_url: link,
+          ...(form.drive_file_id ? { tamanho_kb: form.tamanho_kb } : {}),
+          status: 'enviado',
+          enviado_em: new Date().toISOString(),
+        },
       });
+      const novo = criacao.data.registro;
       // O vínculo com o Drive é gravado e conferido pelo servidor.
       if (form.drive_file_id) {
         const v = await acaoDrive('vincular', { documento_id: novo.id, drive_file_id: form.drive_file_id });

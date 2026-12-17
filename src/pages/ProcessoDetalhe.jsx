@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
-import { resolveEmpresaId } from '@/utils/tenantHelper';
+// Escritas passam pela função salvarRegistro (validação de vínculos no servidor).
 import StatusBadge from '@/components/shared/StatusBadge';
 import NotificarCliente from '@/components/processos/NotificarCliente';
 import { Button } from '@/components/ui/button';
@@ -41,7 +40,6 @@ export default function ProcessoDetalhe() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { user } = useAuth();
   const [obs, setObs] = useState('');
   const [novoStatus, setNovoStatus] = useState('');
 
@@ -72,7 +70,10 @@ export default function ProcessoDetalhe() {
   const [pagamento, setPagamento] = useState(null);
 
   const updateMutation = useMutation({
-    mutationFn: (data) => base44.entities.Processo.update(id, data),
+    mutationFn: async (data) => {
+      const res = await base44.functions.invoke('salvarRegistro', { entidade: 'Processo', operacao: 'update', id, dados: data });
+      return res.data.registro;
+    },
     onSuccess: () => {
       qc.invalidateQueries(['processo', id]);
       qc.invalidateQueries(['processos']);
@@ -84,7 +85,10 @@ export default function ProcessoDetalhe() {
   });
 
   const cobrancaUpdateMutation = useMutation({
-    mutationFn: ({ cobId, data }) => base44.entities.Cobranca.update(cobId, data),
+    mutationFn: async ({ cobId, data }) => {
+      const res = await base44.functions.invoke('salvarRegistro', { entidade: 'Cobranca', operacao: 'update', id: cobId, dados: data });
+      return res.data.registro;
+    },
     onSuccess: () => { qc.invalidateQueries(['cobrancas']); toast.success('Cobrança atualizada!'); },
     onError: () => { toast.error('Erro ao atualizar cobrança.'); },
   });
@@ -117,13 +121,19 @@ export default function ProcessoDetalhe() {
   });
 
   const docMutation = useMutation({
-    mutationFn: ({ docId, data }) => base44.entities.Documento.update(docId, data),
+    mutationFn: async ({ docId, data }) => {
+      const res = await base44.functions.invoke('salvarRegistro', { entidade: 'Documento', operacao: 'update', id: docId, dados: data });
+      return res.data.registro;
+    },
     onSuccess: () => { qc.invalidateQueries(['documentos', id]); toast.success('Documento atualizado!'); },
     onError: () => { toast.error('Erro ao atualizar documento.'); },
   });
 
   const docCreateMutation = useMutation({
-    mutationFn: (data) => base44.entities.Documento.create(data),
+    mutationFn: async (data) => {
+      const res = await base44.functions.invoke('salvarRegistro', { entidade: 'Documento', operacao: 'create', dados: data });
+      return res.data.registro;
+    },
     onSuccess: () => { qc.invalidateQueries(['documentos', id]); toast.success('Solicitação criada!'); setNovoDocNome(''); setNovoDocTipo('outro'); },
     onError: () => { toast.error('Erro ao criar solicitação de documento.'); },
   });
@@ -167,7 +177,6 @@ export default function ProcessoDetalhe() {
       tipo: novoDocTipo,
       processo_id: id,
       cliente_id: processo.cliente_id,
-      empresa_id: resolveEmpresaId(user),
       status: 'pendente',
       obrigatorio: true,
       solicitado_em: new Date().toISOString(),
@@ -177,7 +186,10 @@ export default function ProcessoDetalhe() {
   const [assinaturaDocId, setAssinaturaDocId] = useState('');
 
   const assinaturaCreateMutation = useMutation({
-    mutationFn: (data) => base44.entities.AssinaturaDocumento.create(data),
+    mutationFn: async (data) => {
+      const res = await base44.functions.invoke('salvarRegistro', { entidade: 'AssinaturaDocumento', operacao: 'create', dados: data });
+      return res.data.registro;
+    },
     onSuccess: () => {
       qc.invalidateQueries(['assinaturas', id]);
       toast.success('Solicitação de assinatura criada!');
@@ -193,7 +205,6 @@ export default function ProcessoDetalhe() {
       documento_id: assinaturaDocId,
       processo_id: id,
       cliente_id: processo.cliente_id,
-      empresa_id: resolveEmpresaId(user),
       status: 'pendente',
     });
   }

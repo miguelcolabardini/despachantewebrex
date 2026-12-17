@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
-import { resolveEmpresaId } from '@/utils/tenantHelper';
+// Escritas passam pela função salvarRegistro (validação de vínculos no servidor).
 import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +16,6 @@ const emptyForm = { cliente_id: '', placa: '', renavam: '', chassi: '', ano: '',
 
 export default function Veiculos() {
   const qc = useQueryClient();
-  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -34,9 +32,12 @@ export default function Veiculos() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: (data) => editing
-      ? base44.entities.Veiculo.update(editing.id, data)
-      : base44.entities.Veiculo.create({ ...data, ano: Number(data.ano), empresa_id: resolveEmpresaId(user) }),
+    mutationFn: async (data) => {
+      const res = editing
+        ? await base44.functions.invoke('salvarRegistro', { entidade: 'Veiculo', operacao: 'update', id: editing.id, dados: data })
+        : await base44.functions.invoke('salvarRegistro', { entidade: 'Veiculo', operacao: 'create', dados: { ...data, ano: Number(data.ano) } });
+      return res.data.registro;
+    },
     onSuccess: () => {
       qc.invalidateQueries(['veiculos']);
       setOpen(false); setEditing(null); setForm(emptyForm);

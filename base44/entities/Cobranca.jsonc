@@ -46,18 +46,7 @@
   },
   "required": [],
   "rls": {
-    "create": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "super_admin"
-          }
-        },
-        {
-          "data.empresa_id": "{{user.data.empresa_id}}"
-        }
-      ]
-    },
+    "create": false,
     "read": {
       "$or": [
         {
@@ -73,28 +62,7 @@
         }
       ]
     },
-    "update": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "super_admin"
-          }
-        },
-        {
-          "data.empresa_id": "{{user.id}}"
-        },
-        {
-          "$and": [
-            {
-              "created_by_id": "{{user.id}}"
-            },
-            {
-              "data.empresa_id": "{{user.data.empresa_id}}"
-            }
-          ]
-        }
-      ]
-    },
+    "update": false,
     "delete": {
       "$or": [
         {

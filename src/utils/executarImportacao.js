@@ -68,7 +68,7 @@ async function vincularRelacionamentos(entidade, registros) {
   }
 }
 
-function cobrancasDosProcessos(criados, dadosLote, empresaId) {
+function cobrancasDosProcessos(criados, dadosLote) {
   return criados.flatMap((p, idx) => {
     const row = dadosLote[idx];
     const valorTotal = row.valor_total || row.valor_cobrado;
@@ -76,7 +76,6 @@ function cobrancasDosProcessos(criados, dadosLote, empresaId) {
     const valorPago = row.valor_pago || 0;
     const jaPago = valorPago >= valorTotal;
     return [{
-      empresa_id: empresaId,
       processo_id: p.id,
       cliente_id: p.cliente_id || '',
       descricao: `Processo #${p.numero || p.id.slice(-6).toUpperCase()}`,
@@ -89,26 +88,47 @@ function cobrancasDosProcessos(criados, dadosLote, empresaId) {
   });
 }
 
+// Toda gravação da importação passa pela função salvarRegistro, que valida os
+// vínculos de todos os registros antes de gravar. Lote inválido não grava nada
+// e devolve as linhas recusadas.
+async function gravarLote(entidade, registros) {
+  let resposta;
+  try {
+    resposta = await base44.functions.invoke('salvarRegistro', { entidade, operacao: 'lote', registros });
+  } catch (e) {
+    const data = e?.response?.data || {};
+    if (Array.isArray(data.invalidos) && data.invalidos.length) {
+      const detalhe = data.invalidos
+        .slice(0, 5)
+        .map((i) => {
+          const linha = registros[i.indice]?.linha;
+          return `${linha ? `linha ${linha}` : `registro ${i.indice + 1}`}: ${i.erro}`;
+        })
+        .join(' • ');
+      throw new Error(`${data.error || 'Importação recusada.'} ${detalhe}`);
+    }
+    throw new Error(data.error || e?.message || 'Não foi possível gravar o lote.');
+  }
+  return resposta.data?.registros || [];
+}
+
 // acaoDuplicados: 'atualizar' | 'ignorar' para linhas que já existem no sistema
 export async function executarImportacao({ entidade, linhas, acaoDuplicados }) {
   const validas = linhas.filter((l) => !l.erros.length);
   const novos = validas.filter((l) => !l.existenteId);
   const atualizar = acaoDuplicados === 'atualizar' ? validas.filter((l) => l.existenteId) : [];
-  const user = await base44.auth.me();
-  const empresaId = user.empresa_id || user.id;
 
   await vincularRelacionamentos(entidade, novos);
 
   for (const lote of lotes(novos)) {
-    const dadosLote = lote.map((l) => ({ ...l.dados, empresa_id: empresaId }));
-    const criados = await base44.entities[entidade].bulkCreate(dadosLote);
+    const criados = await gravarLote(entidade, lote.map((l) => ({ dados: l.dados, linha: l.linha })));
     if (entidade === 'Processo' && Array.isArray(criados)) {
-      const cobrancas = cobrancasDosProcessos(criados, dadosLote, empresaId);
-      if (cobrancas.length) await base44.entities.Cobranca.bulkCreate(cobrancas);
+      const cobrancas = cobrancasDosProcessos(criados, lote.map((l) => l.dados));
+      if (cobrancas.length) await gravarLote('Cobranca', cobrancas.map((c) => ({ dados: c })));
     }
   }
   for (const lote of lotes(atualizar)) {
-    await base44.entities[entidade].bulkUpdate(lote.map((l) => ({ id: l.existenteId, ...l.dados })));
+    await gravarLote(entidade, lote.map((l) => ({ id: l.existenteId, dados: l.dados, linha: l.linha })));
   }
   return {
     criados: novos.length,

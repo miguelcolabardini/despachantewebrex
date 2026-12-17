@@ -50,7 +50,10 @@ export default function Financeiro() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Cobranca.update(id, data),
+    mutationFn: async ({ id, data }) => {
+      const res = await base44.functions.invoke('salvarRegistro', { entidade: 'Cobranca', operacao: 'update', id, dados: data });
+      return res.data.registro;
+    },
     onSuccess: () => { qc.invalidateQueries(['cobrancas']); setPagamento(null); toast.success('Cobrança atualizada!'); },
     onError: (error) => { toast.error(error?.response?.data?.error || error?.data?.error || 'Erro ao atualizar cobrança.'); },
   });

@@ -95,8 +95,14 @@ export default function Processos() {
     const ids = Array.from(selected);
     setBulkLoading(true);
     try {
-      const updates = ids.map(id => ({ id, status: newStatus }));
-      await base44.entities.Processo.bulkUpdate(updates);
+      const registros = ids.map(id => ({ id, dados: { status: newStatus } }));
+      for (let i = 0; i < registros.length; i += 500) {
+        await base44.functions.invoke('salvarRegistro', {
+          entidade: 'Processo',
+          operacao: 'lote',
+          registros: registros.slice(i, i + 500),
+        });
+      }
       toast.success(`${ids.length} processo(s) atualizado(s) para "${BULK_STATUSES.find(s => s.value === newStatus)?.label}"`);
       setSelected(new Set());
       setBulkMode(false);
