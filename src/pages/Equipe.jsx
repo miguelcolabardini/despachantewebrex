@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { UserPlus, Mail, ShieldCheck, AlertCircle, Users, Clock, X, Info } from 'lucide-react';
+import { UserPlus, UserMinus, Mail, ShieldCheck, AlertCircle, Users, Clock, X, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { PERFIS, getPerfil, getPerfilLabel, getPerfilColor } from '@/utils/permissoes';
 
@@ -47,6 +47,29 @@ export default function Equipe() {
   const totalAssentos = funcionariosCount + convitesPendentes.length;
   const limiteOk = limiteUsuarios === -1 || totalAssentos < limiteUsuarios;
 
+  // Só o dono da empresa (ou super_admin) desliga funcionários.
+  const podeDesligar = !!user && (user.role === 'super_admin' || !user.empresa_id || user.empresa_id === user.id);
+
+  const desligarMutation = useMutation({
+    mutationFn: async (usuarioId) => {
+      const res = await base44.functions.invoke('desligarFuncionario', { usuario_id: usuarioId });
+      if (res.data?.error) throw new Error(res.data.error);
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries(['equipe_usuarios']);
+      qc.invalidateQueries(['convites_equipe']);
+      toast.success('Funcionário desligado da empresa.');
+    },
+    onError: (err) => toast.error(err?.response?.data?.error || err?.message || 'Erro ao desligar funcionário.'),
+  });
+
+  function confirmarDesligar(u) {
+    const nome = u.full_name || u.email;
+    if (!window.confirm(`Desligar ${nome}? Ele perde o acesso aos dados da empresa. O histórico permanece.`)) return;
+    desligarMutation.mutate(u.id);
+  }
+
   const updatePerfilMutation = useMutation({
     mutationFn: async ({ userId, perfil }) => {
       const res = await base44.functions.invoke('atualizarPerfilEquipe', { usuario_id: userId, perfil_interno: perfil });
@@ -77,37 +100,9 @@ export default function Equipe() {
     setInviting(true);
     try {
       const email = inviteEmail.trim().toLowerCase();
-      const empresaId = resolveEmpresaId(user);
-
-      // Verificar convite pendente duplicado
-      if (convites.some(c => c.email === email && c.status === 'pendente')) {
-        toast.error('Já existe um convite pendente para este e-mail.');
-        setInviting(false);
-        return;
-      }
-
-      // Criar registro de convite
-      await base44.entities.ConviteEquipe.create({
-        email,
-        empresa_id: empresaId,
-        perfil_interno: invitePerfil,
-        status: 'pendente',
-        criado_em: new Date().toISOString(),
-      });
-
-      // Enviar convite pela plataforma (cria o usuário no sistema)
-      try {
-        await base44.users.inviteUser(email, 'user');
-      } catch (_e) {
-        // Usuário já pode existir — o convite ainda será processado no próximo login
-      }
-
-      // Enviar e-mail com instruções claras
-      try {
-        await base44.functions.invoke('enviarConviteEquipe', { email });
-      } catch (_e) {
-        // E-mail de instruções é complementar — o convite da plataforma já foi enviado
-      }
+      // Criação, limite de assentos e envios ficam no servidor.
+      const res = await base44.functions.invoke('criarConviteEquipe', { email, perfil_interno: invitePerfil });
+      if (res.data?.error) throw new Error(res.data.error);
 
       toast.success(`Convite enviado para ${email}! O funcionário será vinculado automaticamente ao fazer login.`);
       qc.invalidateQueries(['convites_equipe']);
@@ -115,7 +110,7 @@ export default function Equipe() {
       setInviteEmail('');
       setInvitePerfil('funcionario');
     } catch (e) {
-      toast.error(e.message || 'Erro ao enviar convite.');
+      toast.error(e?.response?.data?.error || e.message || 'Erro ao enviar convite.');
     } finally {
       setInviting(false);
     }
@@ -234,6 +229,17 @@ export default function Equipe() {
                         ))}
                       </SelectContent>
                     </Select>
+                  )}
+                  {!isSelf && u.role !== 'super_admin' && podeDesligar && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 text-xs text-destructive hover:bg-red-50"
+                      onClick={() => confirmarDesligar(u)}
+                      disabled={desligarMutation.isPending}
+                    >
+                      <UserMinus className="w-3.5 h-3.5 mr-1" /> Desligar
+                    </Button>
                   )}
                 </div>
               );

@@ -19,6 +19,21 @@ export function ehDonoEmpresa(user) {
   return !user.empresa_id || user.empresa_id === user.id;
 }
 
+// Usuário desligado da empresa: o empresa_id guarda um valor com este prefixo,
+// que não corresponde a nenhuma empresa real. Assim ele não volta a ser tratado
+// como dono (o que aconteceria com empresa_id vazio, abrindo uma empresa nova)
+// e o RLS não encontra nenhum registro. Convites novos reconhecem o prefixo e
+// revinculam o usuário.
+export const PREFIXO_DESLIGADO = 'desligado:';
+
+export function empresaIdDesligada(empresaId) {
+  return `${PREFIXO_DESLIGADO}${empresaId}`;
+}
+
+export function estaDesligado(user) {
+  return String((user && user.empresa_id) || '').startsWith(PREFIXO_DESLIGADO);
+}
+
 // Pode executar rotinas administrativas da própria empresa:
 // super_admin, dono da empresa ou funcionário com perfil "administrador".
 export function ehAdministradorDaEmpresa(user) {

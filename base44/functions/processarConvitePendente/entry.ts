@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa } from '../../shared/seguranca.ts';
+import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, ehDonoEmpresa, estaDesligado } from '../../shared/seguranca.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -9,7 +9,9 @@ Deno.serve(async (req) => {
 
     // Nunca revincula contas que já pertencem a uma empresa (inclusive donos da própria empresa).
     // O vínculo automático vale só para contas novas, ainda sem empresa.
-    if (user.empresa_id) {
+    // Quem foi desligado da empresa tem empresa_id marcado (prefixo "desligado:")
+    // e pode ser revinculado por um novo convite.
+    if (user.empresa_id && !estaDesligado(user)) {
       return Response.json({ processado: false, motivo: 'ja_vinculado' });
     }
 
@@ -25,12 +27,29 @@ Deno.serve(async (req) => {
 
     const convite = convites[0];
 
-    // O convite só vale se quem o criou é administrador da empresa indicada
+    // O convite só vale se quem o criou é administrador da empresa indicada.
+    // Convites emitidos pela função criarConviteEquipe (service role) não têm
+    // criador usuário — o emissor já foi validado na criação — e aqui se confirma
+    // que a empresa indicada tem um dono válido.
     const criador = convite.created_by_id
       ? (await base44.asServiceRole.entities.User.filter({ id: convite.created_by_id }))[0]
       : null;
-    if (!criador || empresaDoUsuario(criador) !== convite.empresa_id || !ehAdministradorDaEmpresa(criador)) {
-      return Response.json({ processado: false, motivo: 'convite_invalido' });
+    if (criador) {
+      if (empresaDoUsuario(criador) !== convite.empresa_id || !ehAdministradorDaEmpresa(criador)) {
+        return Response.json({ processado: false, motivo: 'convite_invalido' });
+      }
+    } else {
+      const dono = (await base44.asServiceRole.entities.User.filter({ id: convite.empresa_id }))[0];
+      if (!dono || !ehDonoEmpresa(dono)) {
+        return Response.json({ processado: false, motivo: 'convite_invalido' });
+      }
+    }
+
+    // Convite vencido não vincula ninguém: é marcado como expirado.
+    // Convites antigos, sem expira_em, continuam válidos.
+    if (convite.expira_em && new Date(convite.expira_em).getTime() < Date.now()) {
+      await base44.asServiceRole.entities.ConviteEquipe.update(convite.id, { status: 'expirado' });
+      return Response.json({ processado: false, motivo: 'convite_expirado' });
     }
 
     // Update user with empresa_id and perfil_interno from the convite
