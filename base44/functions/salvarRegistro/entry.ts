@@ -22,6 +22,8 @@ import {
 
 const MAX_LOTE = 500;
 const MSG_SEM_PERMISSAO_APROVAR = 'Seu perfil não tem permissão para aprovar documentos.';
+// Lote é recusado por inteiro: a mensagem precisa deixar claro que nada foi gravado.
+const MSG_SEM_PERMISSAO_APROVAR_LOTE = `${MSG_SEM_PERMISSAO_APROVAR} Nada foi gravado.`;
 
 function respostaErro(mensagem, status) {
   return Response.json({ error: mensagem }, { status });
@@ -194,8 +196,11 @@ export default async function(req) {
       const filtro = filtrarCampos(entidade, dadosItem);
       if (filtro.erro) return respostaErro(`${filtro.erro} (registro ${i + 1})`, filtro.status);
 
+      // Aprovação/rejeição (inclusive em item de update de lote) é conferida aqui,
+      // na etapa 1, antes de qualquer escrita da etapa 6: um único item sem
+      // permissão recusa o lote inteiro e nada é gravado.
       if (ehAprovacaoDeDocumento(entidade, filtro.dados) && !ehAdministradorDaEmpresa(user)) {
-        return respostaErro(MSG_SEM_PERMISSAO_APROVAR, 403);
+        return respostaErro(MSG_SEM_PERMISSAO_APROVAR_LOTE, 403);
       }
 
       itens.push({ indice, id: idItem, dados: filtro.dados, hash: null });

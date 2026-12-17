@@ -27,6 +27,8 @@ import { excluirDocumentosSeguro } from '@/utils/documentosDrive';
 import { abrirArquivoSeguro } from '@/utils/arquivoSeguro';
 import PagamentoDialog from '@/components/financeiro/PagamentoDialog';
 import UltimaAlteracao from '@/components/shared/UltimaAlteracao';
+import { useAuth } from '@/lib/AuthContext';
+import { getPerfil } from '@/utils/permissoes';
 
 const STATUS_FLOW = ['aguardando_docs', 'em_andamento', 'aguardando_taxas', 'finalizado'];
 const STATUS_LABELS = {
@@ -37,10 +39,20 @@ const STATUS_LABELS = {
   cancelado: 'Cancelado',
 };
 
+const MSG_APROVACAO = 'Somente o proprietário ou administrador pode aprovar documentos.';
+
+function erroDeAprovacao(e) {
+  const msg = e?.response?.data?.error || e?.data?.error || e?.message || '';
+  return String(msg).includes('permissão para aprovar');
+}
+
 export default function ProcessoDetalhe() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { user } = useAuth();
+  // Mesma regra do servidor: super_admin, dono da empresa ou perfil administrador.
+  const podeAprovar = !!user && (getPerfil(user) === 'administrador' || !user.empresa_id || user.empresa_id === user.id);
   const [obs, setObs] = useState('');
   const [novoStatus, setNovoStatus] = useState('');
 
@@ -127,7 +139,7 @@ export default function ProcessoDetalhe() {
       return res.data.registro;
     },
     onSuccess: () => { qc.invalidateQueries(['documentos', id]); toast.success('Documento atualizado!'); },
-    onError: () => { toast.error('Erro ao atualizar documento.'); },
+    onError: (e) => { toast.error(erroDeAprovacao(e) ? MSG_APROVACAO : 'Erro ao atualizar documento.'); },
   });
 
   const docCreateMutation = useMutation({
@@ -487,7 +499,7 @@ export default function ProcessoDetalhe() {
                         <UltimaAlteracao registro={doc} className="mt-1" />
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
-                        {doc.status !== 'aprovado' && (
+                        {podeAprovar && doc.status !== 'aprovado' && (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -499,7 +511,7 @@ export default function ProcessoDetalhe() {
                             <CheckCircle className="w-3.5 h-3.5 mr-1" /> Aprovar
                           </Button>
                         )}
-                        {doc.status !== 'rejeitado' && (
+                        {podeAprovar && doc.status !== 'rejeitado' && (
                           <Button size="sm" variant="ghost" className="h-7 text-xs text-red-500 hover:bg-red-50" onClick={() => setDocRejeitando(doc.id)}>
                             <XCircle className="w-3.5 h-3.5 mr-1" /> Rejeitar
                           </Button>

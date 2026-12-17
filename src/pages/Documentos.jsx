@@ -22,6 +22,8 @@ import CompartilharDrive from '@/components/documentos/CompartilharDrive';
 import LinksAtivos from '@/components/documentos/LinksAtivos';
 import { acaoDrive, avisarAuditoria, excluirDocumentosSeguro } from '@/utils/documentosDrive';
 import { abrirArquivoSeguro, ehArquivoPrivado } from '@/utils/arquivoSeguro';
+import { useAuth } from '@/lib/AuthContext';
+import { getPerfil } from '@/utils/permissoes';
 
 const TIPOS_DOC = [
   { value: 'cnh', label: 'CNH' },
@@ -51,8 +53,18 @@ const STATUS_ICONS = {
 
 const tipoLabels = Object.fromEntries(TIPOS_DOC.map(t => [t.value, t.label]));
 
+const MSG_APROVACAO = 'Somente o proprietário ou administrador pode aprovar documentos.';
+
+function erroDeAprovacao(e) {
+  const msg = e?.response?.data?.error || e?.data?.error || e?.message || '';
+  return String(msg).includes('permissão para aprovar');
+}
+
 export default function Documentos() {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  // Mesma regra do servidor: super_admin, dono da empresa ou perfil administrador.
+  const podeAprovar = !!user && (getPerfil(user) === 'administrador' || !user.empresa_id || user.empresa_id === user.id);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('todos');
   const [open, setOpen] = useState(false);
@@ -95,6 +107,7 @@ export default function Documentos() {
       return res.data.registro;
     },
     onSuccess: () => { qc.invalidateQueries(['documentos']); toast.success('Documento atualizado!'); },
+    onError: (e) => { toast.error(erroDeAprovacao(e) ? MSG_APROVACAO : 'Erro ao atualizar documento.'); },
   });
 
   function aprovarDoc(docId) {
@@ -137,8 +150,8 @@ export default function Documentos() {
       }
       qc.invalidateQueries(['documentos']);
       toast.success(`${pendentes.length} documento(s) aprovado(s)!`);
-    } catch {
-      toast.error('Erro ao aprovar documentos.');
+    } catch (e) {
+      toast.error(erroDeAprovacao(e) ? MSG_APROVACAO : 'Erro ao aprovar documentos.');
     } finally {
       setBulkLoading(false);
     }
@@ -356,9 +369,11 @@ export default function Documentos() {
           <ChevronRight className="w-3.5 h-3.5" /> Recolher todos
         </Button>
         <div className="flex-1" />
-        <Button size="sm" variant="outline" onClick={aprovarTodos} disabled={bulkLoading || filtered.length === 0} className="text-xs gap-1 h-9 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
-          <CheckCheck className="w-3.5 h-3.5" /> Aprovar Todos
-        </Button>
+        {podeAprovar && (
+          <Button size="sm" variant="outline" onClick={aprovarTodos} disabled={bulkLoading || filtered.length === 0} className="text-xs gap-1 h-9 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
+            <CheckCheck className="w-3.5 h-3.5" /> Aprovar Todos
+          </Button>
+        )}
         <Button size="sm" variant="outline" onClick={excluirTodos} disabled={bulkLoading || filtered.length === 0} className="text-xs gap-1 h-9 text-destructive border-red-200 hover:bg-red-50">
           <Trash2 className="w-3.5 h-3.5" /> Excluir Todos
         </Button>
@@ -466,7 +481,7 @@ export default function Documentos() {
                                       <CompartilharDrive documento={d} onChange={() => qc.invalidateQueries(['documentos'])} />
                                     </>
                                   )}
-                                  {d.status === 'enviado' && (
+                                  {d.status === 'enviado' && podeAprovar && (
                                     <>
                                       <Button size="sm" variant="ghost" className="h-7 text-xs text-emerald-600 hover:bg-emerald-50" onClick={() => aprovarDoc(d.id)}>
                                         <CheckCircle className="w-3 h-3 mr-1" /> Aprovar
