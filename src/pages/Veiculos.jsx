@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Search, Car, Pencil, Trash2, Sheet } from 'lucide-react';
 import { exportarVeiculos } from '@/utils/exportacoes';
+import UltimaAlteracao from '@/components/shared/UltimaAlteracao';
 import { toast } from 'sonner';
 
 const emptyForm = { cliente_id: '', placa: '', renavam: '', chassi: '', ano: '', modelo: '', marca: '', cor: '' };
@@ -167,6 +168,7 @@ export default function Veiculos() {
               <Input value={form.chassi} onChange={e => setForm({ ...form, chassi: e.target.value })} className="mt-1" />
             </div>
           </div>
+          {editing && <UltimaAlteracao registro={editing} className="pb-1" />}
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
             <Button onClick={() => saveMutation.mutate(form)} disabled={!form.cliente_id || !form.placa || !form.modelo || saveMutation.isPending}>

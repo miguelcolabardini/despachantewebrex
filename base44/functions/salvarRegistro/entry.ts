@@ -3,7 +3,7 @@
 // esta função usa service role somente depois de validar identidade, empresa
 // e todos os vínculos (ver base44/shared/vinculos.ts).
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { erroInterno, empresaDoUsuario, ehDonoEmpresa, resolverDonos } from '../../shared/seguranca.ts';
+import { erroInterno, empresaDoUsuario, ehAdministradorDaEmpresa, ehDonoEmpresa, resolverDonos } from '../../shared/seguranca.ts';
 import {
   ENTIDADES_SUPORTADAS,
   OPERACOES_POR_ENTIDADE,
@@ -15,9 +15,13 @@ import {
   ehIdValido,
   hashDoPayload,
   agruparExistentesPorIndice,
+  ehAprovacaoDeDocumento,
+  camposDeAuditoria,
+  camposDeValidacao,
 } from '../../shared/vinculos.ts';
 
 const MAX_LOTE = 500;
+const MSG_SEM_PERMISSAO_APROVAR = 'Seu perfil não tem permissão para aprovar documentos.';
 
 function respostaErro(mensagem, status) {
   return Response.json({ error: mensagem }, { status });
@@ -86,6 +90,9 @@ export default async function(req) {
     }
     if (!empresaId) return respostaErro('Empresa não identificada.', 400);
 
+    // Data/hora do servidor: auditoria de tudo que for gravado nesta chamada.
+    const agora = new Date().toISOString();
+
     // empresa_id vindo do payload nunca é aceito para trocar de empresa.
     const conferirEmpresaDoPayload = (dadosDoRegistro) => {
       const informada = dadosDoRegistro?.empresa_id;
@@ -104,11 +111,21 @@ export default async function(req) {
       if (filtro.erro) return respostaErro(filtro.erro, filtro.status);
 
       const limpos = filtro.dados;
+      // Aprovar ou rejeitar documento é ato administrativo da empresa.
+      if (ehAprovacaoDeDocumento(entidade, limpos) && !ehAdministradorDaEmpresa(user)) {
+        return respostaErro(MSG_SEM_PERMISSAO_APROVAR, 403);
+      }
+
       const mapas = await carregarMapas(sdk, idsParaCarregar(entidade, limpos, null));
       const validacao = validarRegistro({ entidade, dados: limpos, existente: null, empresaId, mapas });
       if (validacao.erro) return respostaErro(validacao.erro, validacao.status);
 
-      const dadosCriacao = { ...limpos, empresa_id: empresaId };
+      const dadosCriacao = {
+        ...limpos,
+        empresa_id: empresaId,
+        ...camposDeAuditoria(entidade, user, agora),
+        ...camposDeValidacao(entidade, limpos, user, agora),
+      };
       // A solicitação nasce sempre pendente; a conclusão é do portal.
       if (entidade === 'AssinaturaDocumento') dadosCriacao.status = 'pendente';
 
@@ -132,11 +149,20 @@ export default async function(req) {
       if (filtro.erro) return respostaErro(filtro.erro, filtro.status);
 
       const limpos = filtro.dados;
+      // Aprovar ou rejeitar documento é ato administrativo da empresa.
+      if (ehAprovacaoDeDocumento(entidade, limpos) && !ehAdministradorDaEmpresa(user)) {
+        return respostaErro(MSG_SEM_PERMISSAO_APROVAR, 403);
+      }
+
       const mapas = await carregarMapas(sdk, idsParaCarregar(entidade, limpos, existente));
       const validacao = validarRegistro({ entidade, dados: limpos, existente, empresaId, mapas });
       if (validacao.erro) return respostaErro(validacao.erro, validacao.status);
 
-      const registro = await sdk.entities[entidade].update(id, limpos);
+      const registro = await sdk.entities[entidade].update(id, {
+        ...limpos,
+        ...camposDeAuditoria(entidade, user, agora),
+        ...camposDeValidacao(entidade, limpos, user, agora),
+      });
       return Response.json({ success: true, registro });
     }
 
@@ -167,6 +193,10 @@ export default async function(req) {
 
       const filtro = filtrarCampos(entidade, dadosItem);
       if (filtro.erro) return respostaErro(`${filtro.erro} (registro ${i + 1})`, filtro.status);
+
+      if (ehAprovacaoDeDocumento(entidade, filtro.dados) && !ehAdministradorDaEmpresa(user)) {
+        return respostaErro(MSG_SEM_PERMISSAO_APROVAR, 403);
+      }
 
       itens.push({ indice, id: idItem, dados: filtro.dados, hash: null });
     }
@@ -276,11 +306,16 @@ export default async function(req) {
     for (const it of processaveis) {
       try {
         let registro;
+        const extras = {
+          ...camposDeAuditoria(entidade, user, agora),
+          ...camposDeValidacao(entidade, it.dados, user, agora),
+        };
         if (it.id) {
-          registro = await sdk.entities[entidade].update(it.id, it.dados);
+          registro = await sdk.entities[entidade].update(it.id, { ...it.dados, ...extras });
         } else {
           const dadosFinais = {
             ...it.dados,
+            ...extras,
             empresa_id: empresaId,
             lote_id,
             lote_indice: it.indice,

@@ -34,7 +34,7 @@ const CAMPOS_POR_ENTIDADE = {
   Documento: [
     'processo_id', 'servico_id', 'cliente_id', 'nome_cliente', 'nome', 'tipo', 'file_url',
     'tamanho_kb', 'observacoes', 'status', 'obrigatorio', 'solicitado_em', 'enviado_em',
-    'validado_em', 'validado_por', 'motivo_rejeicao',
+    'motivo_rejeicao',
   ],
   Veiculo: ['cliente_id', 'placa', 'renavam', 'chassi', 'ano', 'modelo', 'marca', 'cor', 'observacoes'],
   // A conclusão da assinatura (status, assinado_em, ip, nome, cpf e evidência)
@@ -58,7 +58,12 @@ const CAMPOS_DO_SERVIDOR_POR_ENTIDADE = {
   AssinaturaDocumento: [
     'status', 'assinado_em', 'ip_assinatura', 'nome_assinante', 'cpf_assinante', 'evidencia',
   ],
+  // A validação do documento é registrada pelo servidor com o usuário da sessão.
+  Documento: ['validado_em', 'validado_por'],
 };
+
+// Entidades que guardam a auditoria da última alteração.
+export const ENTIDADES_COM_AUDITORIA = ['Processo', 'Cobranca', 'Documento', 'Veiculo'];
 
 export function ehIdValido(valor) {
   return typeof valor === 'string' && ID_VALIDO.test(valor);
@@ -66,6 +71,40 @@ export function ehIdValido(valor) {
 
 export function ehHashValido(valor) {
   return typeof valor === 'string' && /^[0-9a-f]{64}$/i.test(valor);
+}
+
+// Nome exibido na auditoria (nunca vem do payload: é o usuário da sessão).
+export function nomeDoUsuario(user) {
+  const nome = (user && (user.full_name || user.email)) || '';
+  return String(nome).trim() || 'Não identificado';
+}
+
+// Auditoria gravada em toda criação e atualização das entidades operacionais.
+// Fora da whitelist e do hash de idempotência: não entra no payload do frontend.
+export function camposDeAuditoria(entidade, user, agora) {
+  if (!ENTIDADES_COM_AUDITORIA.includes(entidade)) return {};
+  return {
+    ultima_alteracao_por_id: user?.id || '',
+    ultima_alteracao_por_nome: nomeDoUsuario(user),
+    ultima_alteracao_em: agora,
+  };
+}
+
+// Aprovar, rejeitar ou informar motivo de rejeição são atos de aprovação.
+export function ehAprovacaoDeDocumento(entidade, dados) {
+  if (entidade !== 'Documento') return false;
+  const status = dados?.status;
+  if (status === 'aprovado' || status === 'rejeitado') return true;
+  return Object.prototype.hasOwnProperty.call(dados || {}, 'motivo_rejeicao');
+}
+
+// validado_por/validado_em são gravados pelo servidor quando o status muda
+// para aprovado ou rejeitado. Fora do hash: retry fiel continua com o mesmo hash.
+export function camposDeValidacao(entidade, dados, user, agora) {
+  if (entidade !== 'Documento') return {};
+  const status = dados?.status;
+  if (status !== 'aprovado' && status !== 'rejeitado') return {};
+  return { validado_por: nomeDoUsuario(user), validado_em: agora };
 }
 
 export function erro(mensagem, status = 400) {
@@ -271,6 +310,13 @@ export function validarRegistro({ entidade, dados, existente, empresaId, mapas }
   }
 
   if (entidade === 'Documento') {
+    // file_url vindo do frontend: vazio ou referência privada sempre; um link
+    // http/https só é aceito se for exatamente o já gravado no registro.
+    const url = dados?.file_url;
+    if (existente && typeof url === 'string' && url && /^https?:\/\//i.test(url)
+      && url !== (existente.file_url || '')) {
+      return erro('O endereço do arquivo não pode ser trocado por outro link.');
+    }
     if (!tocou('processo_id') && !tocou('cliente_id')) return { ok: true };
 
     let processo = null;

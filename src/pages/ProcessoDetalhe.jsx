@@ -26,6 +26,7 @@ import { toast } from 'sonner';
 import { excluirDocumentosSeguro } from '@/utils/documentosDrive';
 import { abrirArquivoSeguro } from '@/utils/arquivoSeguro';
 import PagamentoDialog from '@/components/financeiro/PagamentoDialog';
+import UltimaAlteracao from '@/components/shared/UltimaAlteracao';
 
 const STATUS_FLOW = ['aguardando_docs', 'em_andamento', 'aguardando_taxas', 'finalizado'];
 const STATUS_LABELS = {
@@ -141,11 +142,7 @@ export default function ProcessoDetalhe() {
   function aprovarDoc(docId) {
     docMutation.mutate({
       docId,
-      data: {
-        status: 'aprovado',
-        validado_em: new Date().toISOString(),
-        validado_por: 'Despachante',
-      },
+      data: { status: 'aprovado' },
     });
   }
 
@@ -162,8 +159,6 @@ export default function ProcessoDetalhe() {
       data: {
         status: 'rejeitado',
         motivo_rejeicao: motivoRejeicao,
-        validado_em: new Date().toISOString(),
-        validado_por: 'Despachante',
       },
     });
     setMotivoRejeicao('');
@@ -363,6 +358,12 @@ export default function ProcessoDetalhe() {
             </div>
           ))}
         </div>
+
+        {processo.ultima_alteracao_em && (
+          <div className="mt-4 pt-3 border-t border-border">
+            <UltimaAlteracao registro={processo} />
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -483,6 +484,7 @@ export default function ProcessoDetalhe() {
                         {doc.motivo_rejeicao && (
                           <p className="text-xs text-red-600 mt-0.5">Motivo: {doc.motivo_rejeicao}</p>
                         )}
+                        <UltimaAlteracao registro={doc} className="mt-1" />
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         {doc.status !== 'aprovado' && (

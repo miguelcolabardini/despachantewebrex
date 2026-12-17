@@ -13,6 +13,7 @@ import EmptyState from '@/components/shared/EmptyState';
 import ImportDialog from '@/components/shared/ImportDialog';
 import ClearAllButton from '@/components/shared/ClearAllButton';
 import PagamentoDialog from '@/components/financeiro/PagamentoDialog';
+import UltimaAlteracao from '@/components/shared/UltimaAlteracao';
 
 import { exportarFinanceiro, pdfFinanceiro } from '@/utils/exportacoes';
 
@@ -211,6 +212,7 @@ export default function Financeiro() {
                     {falta > 0 && ` • Falta: R$ ${falta.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
                   </p>
                 )}
+                <UltimaAlteracao registro={c} className="mt-1" />
               </div>
               <p className="text-base font-bold text-foreground flex-shrink-0">
                 R$ {c.valor?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}

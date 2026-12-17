@@ -100,7 +100,7 @@ export default function Documentos() {
   function aprovarDoc(docId) {
     docUpdateMutation.mutate({
       docId,
-      data: { status: 'aprovado', validado_em: new Date().toISOString(), validado_por: 'Despachante' },
+      data: { status: 'aprovado' },
     });
   }
 
@@ -108,7 +108,7 @@ export default function Documentos() {
     if (!motivoRejeicao) return;
     docUpdateMutation.mutate({
       docId,
-      data: { status: 'rejeitado', motivo_rejeicao: motivoRejeicao, validado_em: new Date().toISOString(), validado_por: 'Despachante' },
+      data: { status: 'rejeitado', motivo_rejeicao: motivoRejeicao },
     });
     setMotivoRejeicao('');
     setDocRejeitando(null);
@@ -122,11 +122,10 @@ export default function Documentos() {
     setBulkLoading(true);
     try {
       const loteId = crypto.randomUUID().replace(/-/g, '').slice(0, 24);
-      const validadoEm = new Date().toISOString();
       const registros = pendentes.map((d, i) => ({
         id: d.id,
         indice: i,
-        dados: { status: 'aprovado', validado_em: validadoEm, validado_por: 'Despachante' },
+        dados: { status: 'aprovado' },
       }));
       for (let i = 0; i < registros.length; i += 500) {
         await base44.functions.invoke('salvarRegistro', {
