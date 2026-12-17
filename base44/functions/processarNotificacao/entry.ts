@@ -14,19 +14,19 @@ const ID_VALIDO = /^[0-9a-f]{24}$/i;
 // Sentinela: o registro existe, mas pertence a outra empresa.
 const OUTRA_EMPRESA = Symbol('outra_empresa');
 
-// Gatilhos que a função sabe processar (os mesmos já usados pelo aplicativo).
-const TRIGGERS_SUPORTADOS = new Set([
-  'boas_vindas',
-  'status_aguardando_docs',
-  'status_em_andamento',
-  'status_aguardando_taxas',
-  'status_finalizado',
-  'status_cancelado',
-  'cobranca_criada',
-  'documento_solicitado',
-  'assinatura_solicitada',
-  'lembrete_prazo',
-]);
+// Cada gatilho só é aceito a partir da sua entidade de origem.
+const ORIGEM_POR_GATILHO = {
+  boas_vindas: 'Processo',
+  status_aguardando_docs: 'Processo',
+  status_em_andamento: 'Processo',
+  status_aguardando_taxas: 'Processo',
+  status_finalizado: 'Processo',
+  status_cancelado: 'Processo',
+  lembrete_prazo: 'Processo',
+  cobranca_criada: 'Cobranca',
+  documento_solicitado: 'Documento',
+  assinatura_solicitada: 'AssinaturaDocumento',
+};
 
 // Entidades que podem originar o gatilho e servir de referência de deduplicação.
 const ENTIDADES_ORIGEM = ['Cobranca', 'Documento', 'AssinaturaDocumento'];
@@ -65,14 +65,14 @@ function formatPhone(telefone: string) {
   return '55' + digits;
 }
 
-// O gatilho é sempre derivado do evento quando existe. O trigger_type do
-// chamador só é aceito sem evento e precisa estar na lista de suportados.
+// O gatilho é sempre derivado do evento da entidade de origem. Sem evento,
+// apenas o lembrete de prazo é legítimo (chamado com data.id do processo):
+// trigger_type sozinho nunca substitui a validação da origem.
 function determineTrigger(payload) {
   const { event, data, changed_fields } = payload;
 
   if (!event) {
-    const informado = typeof payload.trigger_type === 'string' ? payload.trigger_type : null;
-    return informado && TRIGGERS_SUPORTADOS.has(informado) ? informado : null;
+    return payload.trigger_type === 'lembrete_prazo' ? 'lembrete_prazo' : null;
   }
 
   const entityName = event.entity_name;
@@ -94,15 +94,23 @@ function determineTrigger(payload) {
   return null;
 }
 
-// Empresa de contexto: a do próprio usuário. Super_admin só atua em outra
-// empresa informando o empresa_id explicitamente, e essa empresa precisa existir.
+// Empresa de contexto — regra única nas duas funções de notificação:
+// - sem empresa_id: a do próprio usuário (dono ou funcionário vinculado);
+// - empresa_id igual à do próprio usuário: aceito;
+// - empresa_id de outra empresa: somente super_admin, e a empresa precisa existir;
+// - usuário comum pedindo outra empresa: 403 (nunca trocado em silêncio).
 async function resolverEmpresa(sdk, user, empresaInformada) {
   const propria = empresaDoUsuario(user);
   if (!empresaInformada) return { empresaId: propria };
-  if (user.role !== 'super_admin') return { empresaId: propria };
-  if (typeof empresaInformada !== 'string' || !ID_VALIDO.test(empresaInformada)) return { empresaId: propria };
+  if (typeof empresaInformada !== 'string' || !ID_VALIDO.test(empresaInformada)) {
+    return { empresaId: null, erro: 'empresa_id inválido.', status: 400 };
+  }
+  if (empresaInformada === propria) return { empresaId: propria };
+  if (user.role !== 'super_admin') {
+    return { empresaId: null, erro: 'Sem permissão para indicar outra empresa.', status: 403 };
+  }
   const [empresa] = await sdk.entities.User.filter({ id: empresaInformada }).catch(() => []);
-  if (!empresa) return { empresaId: propria };
+  if (!empresa) return { empresaId: null, erro: 'Empresa não encontrada.', status: 404 };
   return { empresaId: empresaInformada };
 }
 
@@ -130,13 +138,27 @@ Deno.serve(async (req) => {
     const payload = await req.json();
 
     // Resolver empresa_id do chamador (dono ou funcionário vinculado)
-    const { empresaId } = await resolverEmpresa(sdk, user, payload.empresa_id);
+    const empresa = await resolverEmpresa(sdk, user, payload.empresa_id);
+    if (empresa.erro) {
+      return Response.json({ processed: false, error: empresa.erro }, { status: empresa.status });
+    }
+    const empresaId = empresa.empresaId;
     if (!empresaId) return Response.json({ processed: false, reason: 'empresa not identified' });
 
     const triggerType = determineTrigger(payload);
 
     if (!triggerType) {
       return Response.json({ processed: false, reason: 'no trigger determined' });
+    }
+
+    // Origem exigida pelo gatilho: precisa bater com a entidade do evento.
+    const entityName = payload.event?.entity_name;
+    const origemExigida = ORIGEM_POR_GATILHO[triggerType];
+    const origemValida = origemExigida === 'Processo'
+      ? (entityName === 'Processo' || (triggerType === 'lembrete_prazo' && !payload.event))
+      : entityName === origemExigida;
+    if (!origemValida) {
+      return Response.json({ processed: false, reason: 'trigger does not match origin entity' });
     }
 
     // Verificar configuração (sempre no escopo da empresa)
@@ -169,8 +191,7 @@ Deno.serve(async (req) => {
     const modelo = modelos[0];
 
     // Registro de origem: sempre re-buscado no banco, com vínculo de empresa.
-    const { event, data: entityData } = payload;
-    const entityName = event?.entity_name;
+    const { data: entityData } = payload;
     const idOrigem = typeof entityData?.id === 'string' ? entityData.id : '';
 
     let registroOrigem = null;

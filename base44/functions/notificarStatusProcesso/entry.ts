@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { erroInterno, empresaDoUsuario } from '../../shared/seguranca.ts';
-import { templateEmailWebrex, textoParaHtml } from '../../shared/emailTemplateWebrex.ts';
+import { templateEmailWebrex, textoParaHtml, limparLinha } from '../../shared/emailTemplateWebrex.ts';
 
 const STATUS_LABELS = {
   aguardando_docs: 'Aguardando Documentos',
@@ -9,6 +9,10 @@ const STATUS_LABELS = {
   finalizado: 'Finalizado',
   cancelado: 'Cancelado',
 };
+
+// Mesmo enum da entidade Processo: nenhum outro valor é aceito.
+const STATUS_PERMITIDOS = ['aguardando_docs', 'aguardando_taxas', 'em_andamento', 'finalizado', 'cancelado'];
+const OBSERVACAO_MAX = 500;
 
 const ID_VALIDO = /^[0-9a-f]{24}$/i;
 
@@ -47,17 +51,20 @@ function formatPhone(telefone: string) {
   return '55' + digits;
 }
 
-// Empresa de contexto: a do próprio usuário (dono ou funcionário vinculado).
-// Super_admin só atua em outra empresa informando o empresa_id explicitamente,
-// e essa empresa precisa existir.
+// Empresa de contexto — regra única nas duas funções de notificação:
+// - sem empresa_id: a do próprio usuário (dono ou funcionário vinculado);
+// - empresa_id igual à do próprio usuário: aceito;
+// - empresa_id de outra empresa: somente super_admin, e a empresa precisa existir;
+// - usuário comum pedindo outra empresa: 403 (nunca trocado em silêncio).
 async function resolverEmpresa(sdk, user, empresaInformada) {
   const propria = empresaDoUsuario(user);
   if (!empresaInformada) return { empresaId: propria };
-  if (user.role !== 'super_admin') {
-    return { empresaId: null, erro: 'Sem permissão para indicar outra empresa.', status: 403 };
-  }
   if (typeof empresaInformada !== 'string' || !ID_VALIDO.test(empresaInformada)) {
     return { empresaId: null, erro: 'empresa_id inválido.', status: 400 };
+  }
+  if (empresaInformada === propria) return { empresaId: propria };
+  if (user.role !== 'super_admin') {
+    return { empresaId: null, erro: 'Sem permissão para indicar outra empresa.', status: 403 };
   }
   const [empresa] = await sdk.entities.User.filter({ id: empresaInformada }).catch(() => []);
   if (!empresa) return { empresaId: null, erro: 'Empresa não encontrada.', status: 404 };
@@ -93,6 +100,25 @@ export default async function(req) {
     if (typeof processo_id !== 'string' || !ID_VALIDO.test(processo_id)) {
       return Response.json({ error: 'processo_id inválido.' }, { status: 400 });
     }
+    if (typeof status_novo !== 'string' || !STATUS_PERMITIDOS.includes(status_novo)) {
+      return Response.json({ error: 'status_novo inválido.' }, { status: 400 });
+    }
+    if (status_anterior !== undefined && status_anterior !== null && status_anterior !== ''
+      && (typeof status_anterior !== 'string' || !STATUS_PERMITIDOS.includes(status_anterior))) {
+      return Response.json({ error: 'status_anterior inválido.' }, { status: 400 });
+    }
+    if (observacao !== undefined && observacao !== null) {
+      if (typeof observacao !== 'string') {
+        return Response.json({ error: 'observacao inválida.' }, { status: 400 });
+      }
+      if (observacao.length > OBSERVACAO_MAX) {
+        return Response.json(
+          { error: `observacao deve ter no máximo ${OBSERVACAO_MAX} caracteres.` },
+          { status: 400 }
+        );
+      }
+    }
+    const obs = typeof observacao === 'string' ? observacao : '';
 
     const empresa = await resolverEmpresa(sdk, user, empresaInformada);
     if (empresa.erro) return Response.json({ error: empresa.erro }, { status: empresa.status });
@@ -104,6 +130,14 @@ export default async function(req) {
     // Processo: exige vínculo com a empresa autorizada (sem created_by_id)
     const [processo] = await sdk.entities.Processo.filter({ id: processo_id, empresa_id: empresaId });
     if (!processo) return Response.json({ error: 'Processo não encontrado.' }, { status: 404 });
+
+    // O frontend grava o novo status antes de chamar: o banco é a fonte da verdade.
+    if (processo.status !== status_novo) {
+      return Response.json(
+        { error: 'O status do processo não corresponde ao status informado.' },
+        { status: 409 }
+      );
+    }
 
     // Interruptor "Aviso de andamento ao cliente" definido pela própria empresa
     const configAuto = (await sdk.entities.ConfiguracaoEmpresa
@@ -145,7 +179,7 @@ export default async function(req) {
     const placa = veiculo?.placa || '';
 
     // Mensagem padrão (caso não haja modelo cadastrado)
-    const mensagemPadrao = `Olá ${nomeCliente}, o status do seu processo ${numProcesso} (${tipoServicoNome}) foi atualizado para: ${statusLabel}.${placa ? ` Veículo: ${placa}.` : ''}${observacao ? ` Observação: ${observacao}` : ''}`;
+    const mensagemPadrao = `Olá ${nomeCliente}, o status do seu processo ${numProcesso} (${tipoServicoNome}) foi atualizado para: ${statusLabel}.${placa ? ` Veículo: ${placa}.` : ''}${obs ? ` Observação: ${obs}` : ''}`;
 
     // --- EMAIL ---
     const emailBody = [
@@ -157,7 +191,7 @@ export default async function(req) {
       `Serviço: ${tipoServicoNome}`,
       `Novo status: ${statusLabel}`,
       placa ? `Veículo: ${placa}` : '',
-      observacao ? `Observação: ${observacao}` : '',
+      obs ? `Observação: ${obs}` : '',
       '',
       'Acompanhe seu processo pelo Portal do Cliente.',
       '',
@@ -184,13 +218,16 @@ export default async function(req) {
     let emailEnviado = false;
     if (cliente?.email) {
       try {
-        await sdk.integrations.Core.SendEmail({
+        const envio = await sdk.integrations.Core.SendEmail({
           to: cliente.email,
-          subject: `Atualização do Processo #${numProcesso} — ${statusLabel}`,
+          subject: `Atualização do Processo #${limparLinha(numProcesso)} — ${limparLinha(statusLabel)}`,
           html: templateEmailWebrex(textoParaHtml(emailBody)),
         });
-        emailEnviado = true;
-      } catch (e) { /* cliente pode não ser usuário registrado */ }
+        // Contrato da integração: { success: true } no envio; { success: false, reason }
+        // quando o destinatário está bloqueado (nada é enviado). Retorno inesperado
+        // não é presumido como sucesso.
+        emailEnviado = envio?.success === true;
+      } catch (e) { /* falha de envio: segue como não enviado */ }
     }
 
     await sdk.entities.HistoricoNotificacao.update(historicoEmail.id, {
@@ -232,7 +269,7 @@ export default async function(req) {
         veiculo: veiculo ? [veiculo.marca, veiculo.modelo, veiculo.ano].filter(Boolean).join(' ') : '',
         despachante: empresaNome,
         data_atual: new Date().toLocaleDateString('pt-BR'),
-        observacao: observacao || '',
+        observacao: obs,
       };
 
       if (modelos && modelos.length > 0) {
