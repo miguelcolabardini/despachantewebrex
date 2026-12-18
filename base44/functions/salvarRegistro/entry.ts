@@ -65,28 +65,44 @@ export default async function(req) {
       return respostaErro('Operação não permitida.', 400);
     }
 
-    // Empresa resolvida no servidor. Super_admin precisa indicar a empresa de
-    // destino explicitamente e passa pelas mesmas validações de integridade.
+    // Empresa resolvida no servidor. Super_admin indica a empresa de destino
+    // explicitamente (criações) ou herda a do próprio registro (atualizações),
+    // sempre passando pelas mesmas validações de integridade.
     const propria = empresaDoUsuario(user);
     let empresaId = propria;
     if (user.role === 'super_admin') {
-      if (!ehIdValido(empresaInformada)) {
+      // Numa atualização, a empresa de destino é a do próprio registro: as telas
+      // não têm seletor de empresa e o super_admin precisa poder editar o que vê.
+      let destino = empresaInformada;
+      if (!ehIdValido(destino) && operacao === 'update' && ehIdValido(id)) {
+        const [alvo] = await sdk.entities[entidade].filter({ id });
+        if (alvo && ehIdValido(alvo.empresa_id)) destino = alvo.empresa_id;
+      }
+      // Criação: a empresa é a do registro referenciado, nunca a do payload.
+      if (!ehIdValido(destino) && operacao === 'create' && dados) {
+        for (const [refEntidade, refId] of [['Processo', dados.processo_id], ['Cliente', dados.cliente_id]]) {
+          if (!ehIdValido(refId)) continue;
+          const [ref] = await sdk.entities[refEntidade].filter({ id: refId });
+          if (ref && ehIdValido(ref.empresa_id)) { destino = ref.empresa_id; break; }
+        }
+      }
+      if (!ehIdValido(destino)) {
         return respostaErro('Informe a empresa de destino.', 400);
       }
-      const [empresa] = await sdk.entities.User.filter({ id: empresaInformada });
+      const [empresa] = await sdk.entities.User.filter({ id: destino });
       if (!empresa) return respostaErro('Empresa não encontrada.', 404);
       // Destino tem de ser uma empresa (dono), não um funcionário qualquer.
       if (!ehDonoEmpresa(empresa)) {
-        const donos = await resolverDonos(sdk, [empresaInformada]);
-        const dono = donos.get(empresaInformada);
+        const donos = await resolverDonos(sdk, [destino]);
+        const dono = donos.get(destino);
         return respostaErro(
-          dono && dono.id !== empresaInformada
+          dono && dono.id !== destino
             ? `O usuário informado não é uma empresa. Use o id do proprietário (${dono.id}).`
             : 'O usuário informado não é uma empresa.',
           403,
         );
       }
-      empresaId = empresaInformada;
+      empresaId = destino;
     } else if (empresaInformada && empresaInformada !== propria) {
       return respostaErro('Sem permissão para indicar outra empresa.', 403);
     }
