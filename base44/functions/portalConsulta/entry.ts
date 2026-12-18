@@ -104,7 +104,7 @@ export default async function(req) {
     // Empresa — filtra pelo empresa_id do cliente/processo para evitar vazamento entre inquilinos
     const empresaId = cliente.empresa_id || (todosProcessos[0]?.empresa_id || '');
     const empresa = empresaId
-      ? await sdk.entities.ConfiguracaoEmpresa.filter({ created_by_id: empresaId }).catch(() => [])
+      ? await sdk.entities.ConfiguracaoEmpresa.filter({ empresa_id: empresaId }).catch(() => [])
       : [];
     const empresaData = empresa?.length > 0 ? empresa[0] : null;
 
